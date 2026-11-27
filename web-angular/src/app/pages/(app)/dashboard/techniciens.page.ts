@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
@@ -55,6 +56,7 @@ interface TechnicianRow {
 @Component({
   selector: "app-techniciens-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     AvatarComponent,
     CheckListComponent,
@@ -181,11 +183,8 @@ interface TechnicianRow {
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="agriculture" [size]="26" /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("techniciens.empty.title") }}</p>
-            <p class="sub max-w-md">{{ rows().length ? t()("techniciens.empty.filtered") : t()("techniciens.empty.none") }}</p>
-          </div>
+          <ui-empty-state icon="agriculture" [title]="t()('techniciens.empty.title')"
+              [description]="rows().length ? t()('techniciens.empty.filtered') : t()('techniciens.empty.none')" />
         }
       </section>
 

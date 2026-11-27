@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -66,6 +67,7 @@ const DAY = 86_400_000;
 @Component({
   selector: "app-reunions-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     DetailModalComponent,
     GlobalFiltersComponent,
@@ -423,23 +425,8 @@ const DAY = 86_400_000;
             </div>
             <ui-pagination class="px-5 pb-5" [pager]="pager" />
           } @else {
-            <div class="flex flex-col items-center gap-3 p-10 text-center">
-              <span
-                class="grid size-14 place-items-center rounded-[16px]"
-                style="background: var(--v2-sauge); color: var(--v2-foret)"
-                ><ui-icon name="event" [size]="26"
-              /></span>
-              <p class="text-[16px] font-extrabold">{{ t()("reunions.empty.title") }}</p>
-              <p class="sub max-w-md">
-                {{
-                  mine().length
-                    ? t()("reunions.empty.filtered")
-                    : canManage()
-                      ? t()("reunions.empty.create")
-                      : t()("reunions.empty.readonly")
-                }}
-              </p>
-            </div>
+            <ui-empty-state icon="event" [title]="t()('reunions.empty.title')"
+              [description]="mine().length ? t()('reunions.empty.filtered') : canManage() ? t()('reunions.empty.create') : t()('reunions.empty.readonly')" />
           }
         </section>
       }

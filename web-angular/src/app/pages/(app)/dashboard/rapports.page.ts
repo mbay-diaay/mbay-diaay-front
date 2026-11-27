@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, DOCUMENT, afterNextRender, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
@@ -93,7 +94,7 @@ const fileName = (r: GeneratedReport, ext: string) =>
  */
 @Component({
   selector: "app-rapports-page",
-  imports: [PaginationComponent, AppShellComponent, IconComponent, SelectComponent],
+  imports: [UiEmptyStateComponent, PaginationComponent, AppShellComponent, IconComponent, SelectComponent],
   styles: `
     .mono {
       font-family: var(--v2-font-mono);
@@ -926,7 +927,7 @@ const fileName = (r: GeneratedReport, ext: string) =>
             }
           </div>
           @if (previewReport.rows.length === 0) {
-            <p class="sub px-6 pb-6">{{ t()("rapports.result.empty") }}</p>
+            <ui-empty-state [compact]="true" icon="folder_open" [title]="t()('rapports.result.empty')" />
           } @else {
             <div
               class="max-h-[480px] overflow-auto border-t"

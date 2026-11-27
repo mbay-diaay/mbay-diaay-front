@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -45,6 +46,7 @@ type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "s
 @Component({
   selector: "app-utilisateurs-page",
   imports: [
+    UiEmptyStateComponent,
     AccountActionsComponent,
     AppShellComponent,
     CheckListComponent,
@@ -182,10 +184,7 @@ type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "s
             </div>
             <ui-pagination class="px-5 pb-5" [pager]="usersPager" />
           } @else {
-            <div class="flex flex-col items-center gap-3 p-10 text-center">
-              <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="group" [size]="26" /></span>
-              <p class="text-[16px] font-extrabold">{{ t()("utilisateurs.v2.empty") }}</p>
-            </div>
+            <ui-empty-state icon="group" [title]="t()('utilisateurs.v2.empty')" />
           }
         </section>
 

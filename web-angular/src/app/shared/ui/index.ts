@@ -15,6 +15,7 @@ export * from "./detail-hero.component";
 export * from "./detail-modal.component";
 export * from "./dialog.component";
 export * from "./empty.component";
+export * from "./empty-state.component";
 export * from "./event-calendar.component";
 export * from "./field-presets";
 export * from "./file-slots.component";

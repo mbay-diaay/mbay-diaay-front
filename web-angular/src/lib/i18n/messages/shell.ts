@@ -246,4 +246,7 @@ export const shell = {
   "nav.group.vie": "Vie de la coopérative",
   "nav.group.terrain": "Terrain et qualité",
   "nav.group.bientot": "Bientôt",
+  "emptyState.title": "Rien à afficher pour le moment",
+  "emptyState.filtered.title": "Aucun résultat",
+  "emptyState.filtered.description": "Aucune ligne ne correspond à votre recherche ou à vos filtres. Modifiez-les pour élargir la liste.",
 } as const;

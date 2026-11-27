@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 
 import { isPhoneInputAccepted } from "@/lib/phone-sn";
@@ -43,6 +44,7 @@ type StaffErrors = Partial<Record<"firstName" | "lastName" | "email" | "phone" |
 @Component({
   selector: "app-personnel-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     AvatarComponent,
     IconComponent,
@@ -227,11 +229,8 @@ type StaffErrors = Partial<Record<"firstName" | "lastName" | "email" | "phone" |
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="group" [size]="26" /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("personnel.empty.title") }}</p>
-            <p class="sub max-w-md">{{ rows().length ? t()("personnel.empty.filtered") : t()("personnel.empty.none") }}</p>
-          </div>
+          <ui-empty-state icon="group" [title]="t()('personnel.empty.title')"
+              [description]="rows().length ? t()('personnel.empty.filtered') : t()('personnel.empty.none')" />
         }
       </section>
 

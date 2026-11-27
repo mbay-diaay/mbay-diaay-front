@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -52,6 +53,7 @@ const STATUS_TONE: Record<CorrectionStatus, { bg: string; fg: string }> = {
 @Component({
   selector: "app-qualite-corrections-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     IconComponent,
     ModalComponent,
@@ -275,14 +277,7 @@ const STATUS_TONE: Record<CorrectionStatus, { bg: string; fg: string }> = {
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span
-              class="grid size-14 place-items-center rounded-[16px]"
-              style="background: var(--v2-sauge); color: var(--v2-foret)"
-              ><ui-icon name="task_alt" [size]="26"
-            /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("qualite.corrections.empty") }}</p>
-          </div>
+          <ui-empty-state icon="task_alt" [title]="t()('qualite.corrections.empty')" />
         }
       </section>
 

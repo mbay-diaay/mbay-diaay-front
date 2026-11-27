@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -68,7 +69,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  */
 @Component({
   selector: "app-appareils-page",
-  imports: [AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent, TextFieldComponent],
+  imports: [UiEmptyStateComponent, AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent, TextFieldComponent],
   styles: [
     V2_PAGE_STYLES,
     `
@@ -186,11 +187,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="search" [size]="26" /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("appareils.empty.title") }}</p>
-            <p class="sub max-w-md">{{ t()("appareils.empty.desc") }}</p>
-          </div>
+          <ui-empty-state icon="search" [title]="t()('appareils.empty.title')"
+              [description]="t()('appareils.empty.desc')" />
         }
       </section>
 

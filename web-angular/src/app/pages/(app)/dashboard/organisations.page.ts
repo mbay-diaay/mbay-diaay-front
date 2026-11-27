@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute } from "@angular/router";
@@ -62,6 +63,7 @@ const typeTone = (type: string | null) =>
 @Component({
   selector: "app-organisations-page",
   imports: [
+    UiEmptyStateComponent,
     GlobalFiltersComponent,
     AppShellComponent,
     ContactScoopModalComponent,
@@ -291,15 +293,8 @@ const typeTone = (type: string | null) =>
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span
-              class="grid size-14 place-items-center rounded-[16px]"
-              style="background: var(--v2-sauge); color: var(--v2-foret)"
-              ><ui-icon name="search" [size]="26"
-            /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("organisations.empty.none") }}</p>
-            <p class="sub">{{ t()("organisations.empty.noneHint") }}</p>
-          </div>
+          <ui-empty-state icon="search" [title]="t()('organisations.empty.none')"
+              [description]="t()('organisations.empty.noneHint')" />
         }
       </section>
 

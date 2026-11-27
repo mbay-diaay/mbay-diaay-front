@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 
@@ -128,6 +129,7 @@ interface QueueRow {
 @Component({
   selector: "app-qualite-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     IconComponent,
     PaginationComponent,
@@ -428,16 +430,7 @@ interface QueueRow {
             </div>
             <ui-pagination class="px-5 pb-5" [pager]="pager" />
           } @else {
-            <div class="flex flex-col items-center gap-3 p-10 text-center">
-              <span
-                class="grid size-14 place-items-center rounded-[16px]"
-                style="background: var(--v2-sauge); color: var(--v2-foret)"
-                ><ui-icon name="task_alt" [size]="26"
-              /></span>
-              <p class="max-w-md text-[16px] font-extrabold">
-                {{ t()(allRows().length ? "qualite.hub.emptyFilter" : "qualite.hub.empty") }}
-              </p>
-            </div>
+            <ui-empty-state icon="task_alt" [title]="t()(allRows().length ? 'qualite.hub.emptyFilter' : 'qualite.hub.empty')" />
           }
         </section>
       }

@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 
@@ -133,6 +134,7 @@ const CASE_TONE: Record<CaseStatus, { bg: string; fg: string }> = {
 @Component({
   selector: "app-qualite-doublons-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     ContactScoopModalComponent,
     IconComponent,
@@ -677,7 +679,7 @@ const CASE_TONE: Record<CaseStatus, { bg: string; fg: string }> = {
               }
             </section>
           } @empty {
-            <p class="card sub p-10 text-center">{{ t()("qualite.real.dbl.empty") }}</p>
+            <ui-empty-state class="card" icon="task_alt" [title]="t()('qualite.real.dbl.empty')" />
           }
         </div>
         <ui-pagination class="mt-4 block" [pager]="groupPager" />

@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, linkedSignal, signal, untracked } from "@angular/core";
 import { ActivatedRoute, type ParamMap, Router } from "@angular/router";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -112,6 +113,7 @@ const STATUS = {
 @Component({
   selector: "app-producteurs-page",
   imports: [
+    UiEmptyStateComponent,
     GlobalFiltersComponent,
     AppShellComponent,
     AvatarComponent,
@@ -496,12 +498,10 @@ const STATUS = {
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span
-              class="grid size-14 place-items-center rounded-[16px]"
-              style="background: var(--v2-sauge); color: var(--v2-foret)"
-              ><ui-icon name="search" [size]="26"
-            /></span>
+          <ui-empty-state
+            [icon]="loadError() ? 'warning' : activeCount() > 0 ? 'search' : 'person'"
+            [title]="loadError() ? t()('producteurs.index.loadError') : t()('producteurs.index.empty')"
+          >
             @if (loadError()) {
               <p class="text-[15px] font-semibold" style="color: var(--v2-ardoise)" role="alert">
                 {{ t()("producteurs.index.loadError") }}
@@ -517,7 +517,7 @@ const STATUS = {
                 {{ t()("producteurs.index.reset") }}
               </button>
             }
-          </div>
+          </ui-empty-state>
         }
       </section>
 

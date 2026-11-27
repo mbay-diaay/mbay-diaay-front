@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
@@ -30,7 +31,7 @@ const ALL = "tous";
  */
 @Component({
   selector: "app-super-admin-comptes-page",
-  imports: [AccountActionsComponent, AppShellComponent, IconComponent, PaginationComponent, UserRoleDialogComponent],
+  imports: [UiEmptyStateComponent, AccountActionsComponent, AppShellComponent, IconComponent, PaginationComponent, UserRoleDialogComponent],
   styles: [
     V2_PAGE_STYLES,
     `
@@ -153,7 +154,7 @@ const ALL = "tous";
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <p class="sub p-8 text-center">{{ t()("utilisateurs.v2.empty") }}</p>
+          <ui-empty-state icon="group" [title]="t()('utilisateurs.v2.empty')" />
         }
       </section>
 

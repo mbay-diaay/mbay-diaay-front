@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
@@ -82,6 +83,7 @@ const isCancelled = (payment: { voided: unknown; reversalOf?: string | null }) =
 @Component({
   selector: "app-cotisations-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     DetailModalComponent,
     IconComponent,
@@ -330,11 +332,8 @@ const isCancelled = (payment: { voided: unknown; reversalOf?: string | null }) =
               </table>
             </div>
           } @else {
-            <div class="flex flex-col items-center gap-3 p-10 text-center">
-              <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="link" [size]="26" /></span>
-              <p class="text-[16px] font-extrabold">{{ t()("cotisations.links.empty.title") }}</p>
-              <p class="sub max-w-md">{{ t()("cotisations.links.empty.text") }}</p>
-            </div>
+            <ui-empty-state icon="link" [title]="t()('cotisations.links.empty.title')"
+              [description]="t()('cotisations.links.empty.text')" />
           }
         </section>
       }
@@ -663,14 +662,7 @@ const isCancelled = (payment: { voided: unknown; reversalOf?: string | null }) =
             </div>
             <ui-pagination class="px-5 pb-5" [pager]="journalPager" />
           } @else {
-            <div class="flex flex-col items-center gap-3 p-10 text-center">
-              <span
-                class="grid size-14 place-items-center rounded-[16px]"
-                style="background: var(--v2-sauge); color: var(--v2-foret)"
-                ><ui-icon name="receipt_long" [size]="26"
-              /></span>
-              <p class="text-[16px] font-extrabold">{{ t()("cotisations.journal.empty") }}</p>
-            </div>
+            <ui-empty-state icon="receipt_long" [title]="t()('cotisations.journal.empty')" />
           }
         </section>
       }

@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
@@ -108,6 +109,7 @@ const ALL = "__all";
 @Component({
   selector: "app-audit-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     DetailModalComponent,
     IconComponent,
@@ -375,15 +377,8 @@ const ALL = "__all";
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span
-              class="grid size-14 place-items-center rounded-[16px]"
-              style="background: var(--v2-sauge); color: var(--v2-foret)"
-              ><ui-icon name="search" [size]="26"
-            /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("audit.empty.title") }}</p>
-            <p class="sub max-w-md">{{ t()("audit.empty.text") }}</p>
-          </div>
+          <ui-empty-state icon="search" [title]="t()('audit.empty.title')"
+              [description]="t()('audit.empty.text')" />
         }
       </section>
 

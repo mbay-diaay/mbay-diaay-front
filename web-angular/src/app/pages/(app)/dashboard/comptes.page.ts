@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -80,7 +81,7 @@ const norm = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").t
  */
 @Component({
   selector: "app-comptes-page",
-  imports: [AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent],
+  imports: [UiEmptyStateComponent, AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent],
   styles: [
     V2_PAGE_STYLES,
     `
@@ -203,11 +204,8 @@ const norm = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").t
                 </div>
                 <ui-pagination class="px-5 pb-5" [pager]="matchPager" />
               } @else {
-                <div class="flex flex-col items-center gap-3 p-10 text-center">
-                  <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="check" [size]="26" /></span>
-                  <p class="text-[16px] font-extrabold">{{ needle() ? t()("comptes.empty.noAccount") : t()("comptes.empty.allMatched") }}</p>
-                  <p class="sub">{{ needle() ? t()("comptes.empty.editSearch") : t()("comptes.empty.allMatchedDesc") }}</p>
-                </div>
+                <ui-empty-state icon="check" [title]="needle() ? t()('comptes.empty.noAccount') : t()('comptes.empty.allMatched')"
+              [description]="needle() ? t()('comptes.empty.editSearch') : t()('comptes.empty.allMatchedDesc')" />
               }
             }
             @case ("candidats") {
@@ -305,11 +303,8 @@ const norm = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").t
                 </div>
                 <ui-pagination class="px-5 pb-5" [pager]="linkedPager" />
               } @else {
-                <div class="flex flex-col items-center gap-3 p-10 text-center">
-                  <span class="grid size-14 place-items-center rounded-[16px]" style="background: var(--v2-sauge); color: var(--v2-foret)"><ui-icon name="link" [size]="26" /></span>
-                  <p class="text-[16px] font-extrabold">{{ needle() ? t()("comptes.empty.noLink") : t()("comptes.empty.noConfirmed") }}</p>
-                  <p class="sub max-w-md">{{ needle() ? t()("comptes.empty.editSearch") : t()("comptes.empty.noConfirmedDesc") }}</p>
-                </div>
+                <ui-empty-state icon="link" [title]="needle() ? t()('comptes.empty.noLink') : t()('comptes.empty.noConfirmed')"
+              [description]="needle() ? t()('comptes.empty.editSearch') : t()('comptes.empty.noConfirmedDesc')" />
               }
             }
           }

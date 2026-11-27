@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -86,6 +87,7 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 @Component({
   selector: "app-qualite-alertes-page",
   imports: [
+    UiEmptyStateComponent,
     AppShellComponent,
     CniResolveModalComponent,
     ContactScoopModalComponent,
@@ -346,14 +348,7 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
           </div>
           <ui-pagination class="px-5 pb-5" [pager]="pager" />
         } @else {
-          <div class="flex flex-col items-center gap-3 p-10 text-center">
-            <span
-              class="grid size-14 place-items-center rounded-[16px]"
-              style="background: var(--v2-sauge); color: var(--v2-foret)"
-              ><ui-icon name="task_alt" [size]="26"
-            /></span>
-            <p class="text-[16px] font-extrabold">{{ t()("qualite.alertes.empty") }}</p>
-          </div>
+          <ui-empty-state icon="task_alt" [title]="t()('qualite.alertes.empty')" />
         }
       </section>
 
@@ -489,14 +484,7 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
               </div>
               <ui-pagination class="px-5 pb-5" [pager]="cniPager" />
             } @else {
-              <div class="flex flex-col items-center gap-3 p-10 text-center">
-                <span
-                  class="grid size-14 place-items-center rounded-[16px]"
-                  style="background: var(--v2-sauge); color: var(--v2-foret)"
-                  ><ui-icon name="task_alt" [size]="26"
-                /></span>
-                <p class="max-w-md text-[16px] font-extrabold">{{ t()("cni.page.empty") }}</p>
-              </div>
+              <ui-empty-state icon="task_alt" [title]="t()('cni.page.empty')" />
             }
           </section>
           <app-cni-resolve-modal [alert]="cniResolving()" (closed)="cniResolving.set(null)" (resolved)="afterCniResolved()" />
@@ -628,16 +616,7 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
             </div>
             <ui-pagination class="px-5 pb-5" [pager]="realPager" />
           } @else {
-            <div class="flex flex-col items-center gap-3 p-10 text-center">
-              <span
-                class="grid size-14 place-items-center rounded-[16px]"
-                style="background: var(--v2-sauge); color: var(--v2-foret)"
-                ><ui-icon name="task_alt" [size]="26"
-              /></span>
-              <p class="max-w-md text-[16px] font-extrabold">
-                {{ t()(realPoints().length ? "qualite.real.emptyFilter" : "qualite.real.empty") }}
-              </p>
-            </div>
+            <ui-empty-state icon="task_alt" [title]="t()(realPoints().length ? 'qualite.real.emptyFilter' : 'qualite.real.empty')" />
           }
         </section>
       }

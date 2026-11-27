@@ -1,3 +1,4 @@
+import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { isPhoneInputAccepted } from "@/lib/phone-sn";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -137,6 +138,7 @@ const initials = (name: string) =>
 @Component({
   selector: "app-cooperative-detail-page",
   imports: [
+    UiEmptyStateComponent,
     RouterLink,
     AppShellComponent,
     ContactScoopModalComponent,
@@ -1514,23 +1516,8 @@ const initials = (name: string) =>
                     <ui-pagination class="px-5 pb-5" [pager]="techPager" />
                   </div>
                 } @else {
-                  <div class="card flex flex-col items-center gap-3 p-10 text-center">
-                    <span
-                      class="grid size-14 place-items-center rounded-[16px]"
-                      style="background: var(--v2-sauge); color: var(--v2-foret)"
-                      ><ui-icon name="person" [size]="26"
-                    /></span>
-                    <p class="text-[16px] font-extrabold">
-                      {{ t()("cooperatives.fiche.techniciens.empty.title") }}
-                    </p>
-                    <p class="sub max-w-md">
-                      {{
-                        canReadTechnicians()
-                          ? t()("cooperatives.fiche.techniciens.empty.text")
-                          : t()("cooperatives.fiche.techniciens.unavailable")
-                      }}
-                    </p>
-                  </div>
+                  <ui-empty-state class="card" icon="person" [title]="t()('cooperatives.fiche.techniciens.empty.title')"
+              [description]="canReadTechnicians() ? t()('cooperatives.fiche.techniciens.empty.text') : t()('cooperatives.fiche.techniciens.unavailable')" />
                 }
               </section>
             }
