@@ -85,6 +85,7 @@ import {
       }
       .stage:fullscreen {
         height: 100vh;
+        min-height: 0;
         width: 100vw;
         border-radius: 0;
         border: 0;
@@ -103,12 +104,9 @@ import {
         gap: 12px;
       }
       .stage:fullscreen .fs-top {
+        position: relative;
         flex: 1;
         min-height: 0;
-        padding-top: 140px;
-        display: flex;
-        justify-content: flex-end;
-        align-items: flex-start;
       }
       .stage:fullscreen .fs-bottom {
         pointer-events: auto;
@@ -195,9 +193,12 @@ import {
         max-height: calc(100% - 148px);
       }
       .stage:fullscreen .fs-coops {
+        position: absolute;
+        top: 140px;
+        right: 0;
         pointer-events: auto;
         width: 265px;
-        max-height: 100%;
+        max-height: calc(100% - 140px);
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -206,6 +207,11 @@ import {
         background: color-mix(in oklab, var(--v2-blanc) 95%, transparent);
         backdrop-filter: blur(10px);
         box-shadow: var(--v2-ombre-flottant);
+      }
+      @media (max-height: 520px) {
+        .stage:fullscreen .fs-coops {
+          display: none;
+        }
       }
       .stage:fullscreen .fs-coops .side-head {
         padding: 12px 14px 10px;
