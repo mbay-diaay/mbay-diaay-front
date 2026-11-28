@@ -7,12 +7,15 @@ import { fetchAllPages } from "./pagination";
 import { fetchScoopStats, listScoops, managerRowsFromScoops, scoopFromApi } from "./scoops";
 import { clearTokens, getAccessToken } from "./tokens";
 
-type MeResponse = {
+export type MeResponse = {
   id: string;
   email: string;
   name: string;
   role: RoleId;
   scoopId: string | null;
+  phone?: string | null;
+  sex?: "F" | "H" | null;
+  age?: number | null;
   /** Coopératives du périmètre (vide pour un rôle de réseau). */
   scoopIds?: string[];
   /** Droits appliqués par le serveur (matrice modifiable par le super administrateur). */
@@ -20,6 +23,17 @@ type MeResponse = {
   /** Pages explicitement autorisées pour un rôle créé (nul : déduit des droits). */
   allowedPages?: string[] | null;
 };
+
+/** Récupère les informations du compte actuellement connecté auprès de l'API. */
+export const fetchMe = () => apiFetch<MeResponse>("/me");
+
+/** Met à jour les informations personnelles modifiables du compte connecté. */
+export const updateMe = (body: {
+  name?: string;
+  phone?: string | null;
+  sex?: "F" | "H" | null;
+  age?: number | null;
+}) => apiFetch<MeResponse>("/me", { method: "PATCH", body });
 
 /**
  * Retrouve la session auprès de l'API : le jeton d'accès n'est qu'en mémoire, donc au chargement (ou dans un

@@ -81,11 +81,12 @@ const SCREEN_ICONS: Record<string, IconName> = {
   "/dashboard/appareils": "devices",
   "/dashboard/referentiels": "dataset",
   "/dashboard/imports": "upload_file",
-  "/dashboard/donnees": "database",
   "/dashboard/audit": "history",
   "/dashboard/super-admin/roles": "admin_panel_settings",
   "/dashboard/super-admin/comptes": "manage_accounts",
   "/dashboard/super-admin/parametres": "settings",
+  "/dashboard/profil": "person",
+  "/dashboard/super-admin/profil": "person",
 };
 
 /** Menu organisé module par module (note de cadrage), puis les blocs transversaux. */

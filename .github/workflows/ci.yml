@@ -38,9 +38,9 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # Front Angular (Analog).
+  # Front Angular (Angular CLI).
   angular:
-    name: Angular (check:host, types, tests, build)
+    name: Angular (types, tests, build)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -56,8 +56,7 @@ jobs:
           node-version-file: web-angular/.nvmrc
           cache: pnpm
           cache-dependency-path: web-angular/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --ignore-workspace
-      - run: pnpm check:host
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

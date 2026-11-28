@@ -10,8 +10,7 @@
   },
   "scripts": {
     "e2e": "playwright test",
-    "e2e:install": "playwright install --with-deps chromium",
-    "i18n:coverage": "node scripts/i18n.mjs coverage"
+    "e2e:install": "playwright install --with-deps chromium"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

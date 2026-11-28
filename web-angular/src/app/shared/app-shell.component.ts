@@ -64,7 +64,11 @@ export class AppShellComponent {
     if (session.allowedPages) {
       const path = this.router.url.split("?")[0];
       const home = `/dashboard/${session.role}`;
-      if (path !== home && !session.allowedPages.some((p) => path === p || path.startsWith(`${p}/`))) {
+      if (
+        path !== home &&
+        path !== "/dashboard/profil" &&
+        !session.allowedPages.some((p) => path === p || path.startsWith(`${p}/`))
+      ) {
         return false;
       }
     }

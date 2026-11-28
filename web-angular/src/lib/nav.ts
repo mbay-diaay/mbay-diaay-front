@@ -30,6 +30,7 @@ import {
   BellRing,
   HardHat,
   KeyRound,
+  User,
 } from "lucide-angular";
 // NOTE: `lucide-angular` is the deprecated package, kept deliberately for its
 // `<lucide-angular [img]="data">` generic-by-value rendering, which matches
@@ -315,6 +316,12 @@ export const NAV: NavGroup[] = [
         icon: KeyRound,
         perm: "role.configure",
       }),
+      entry({
+        to: "/dashboard/profil",
+        labelKey: "nav.item.superadminProfil",
+        icon: User,
+        perm: "role.configure",
+      }),
     ],
   },
   {
@@ -345,18 +352,14 @@ export const NAV: NavGroup[] = [
         labelKey: "nav.item.referentiels",
         icon: BookMarked,
         perm: "config.manage",
+        // Masquée : les réglages n'ont pas encore de route serveur (rien ne s'enregistre en mode API). À reprendre plus tard.
+        hidden: true,
       }),
       entry({
         to: "/dashboard/imports",
         labelKey: "nav.item.imports",
         icon: Upload,
         perm: "import.manage",
-      }),
-      entry({
-        to: "/dashboard/donnees",
-        labelKey: "nav.item.donnees",
-        icon: Archive,
-        perm: "data.backup",
       }),
       entry({
         to: "/dashboard/roles-cooperative",
@@ -368,7 +371,7 @@ export const NAV: NavGroup[] = [
         to: "/dashboard/audit",
         labelKey: "nav.item.audit",
         icon: ScrollText,
-        perm: ["audit.read", "audit.read.scoop"],
+        perm: "role.configure",
       }),
     ],
   },

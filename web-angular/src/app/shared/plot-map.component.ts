@@ -86,7 +86,6 @@ export class PlotMapComponent implements OnDestroy {
     const el = this.host()?.nativeElement;
     if (!el || this.map) return;
     this.L = await import("leaflet");
-    await import("leaflet/dist/leaflet.css");
     const L = this.L;
 
     // Garde défensive canvas : ignore redraw après démontage.

@@ -19,11 +19,13 @@ import { mapboxToken } from "@/lib/api/config";
 import type { SigCooperativeDto, SigFeature } from "@/lib/api/sig";
 import { FAM_VAR } from "@/lib/mapColors";
 
-export type SigBasemap = "standard" | "clair" | "sat";
+export type SigBasemap = "standard" | "chemins" | "clair" | "sat";
 
 const STYLES: Record<SigBasemap, string> = {
   /** Relief, bâtiments en 3D et éclairage : le rendu par défaut. */
   standard: "mapbox://styles/mapbox/standard",
+  /** Routes, chemins et villages bien marqués, avec relief : utile en zone rurale. */
+  chemins: "mapbox://styles/mapbox/outdoors-v12",
   clair: "mapbox://styles/mapbox/light-v11",
   sat: "mapbox://styles/mapbox/satellite-streets-v12",
 };
@@ -103,6 +105,11 @@ const BEARING = -14;
             <span><em>{{ item.emoji }}</em>{{ item.label }}<small>{{ item.count }}</small></span>
           }
         </div>
+      } @else if (!selectedScoopId()) {
+        <div class="legend legend-empty" aria-label="Légende des cultures">
+          <strong>Cultures</strong>
+          <p class="legend-hint">Sélectionner une coopérative</p>
+        </div>
       }
     }
   `,
@@ -112,6 +119,7 @@ const BEARING = -14;
       position: absolute;
       left: 12px;
       bottom: 28px;
+      z-index: 5;
       display: grid;
       gap: 3px;
       padding: 10px 14px;
@@ -127,6 +135,21 @@ const BEARING = -14;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--v2-ardoise);
+    }
+    .legend-empty {
+      display: none;
+    }
+    :host-context(.stage:fullscreen) .legend {
+      display: none;
+    }
+    :host ::ng-deep .mapboxgl-ctrl-logo {
+      display: none !important;
+    }
+    .legend-hint {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--v2-gris-texte);
     }
     .legend span {
       display: flex;
@@ -164,6 +187,8 @@ export class SigMapComponent implements OnDestroy {
   readonly plotClicked = output<string>();
   /** Parcelle ouverte : mise en relief et cadrage. */
   readonly selectedPlotId = input<string | null>(null);
+  /** Conteneur mis en plein écran (permet de garder les cartes superposées visibles). */
+  readonly fullscreenContainer = input<HTMLElement | null>(null);
 
   protected readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly token = mapboxToken();
@@ -227,7 +252,6 @@ export class SigMapComponent implements OnDestroy {
     const element = this.host()?.nativeElement;
     if (!element || this.map || !this.token) return;
     const mapboxgl = (await import("mapbox-gl")).default;
-    await import("mapbox-gl/dist/mapbox-gl.css");
     mapboxgl.accessToken = this.token;
     this.currentStyle = this.basemap();
     const map = new mapboxgl.Map({
@@ -238,10 +262,12 @@ export class SigMapComponent implements OnDestroy {
       pitch: this.view3d() ? PITCH : 0,
       bearing: this.view3d() ? BEARING : 0,
       antialias: true,
+      attributionControl: false,
     });
     this.map = map;
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), "top-right");
-    map.addControl(new mapboxgl.FullscreenControl(), "top-right");
+    const fsContainer = this.fullscreenContainer();
+    map.addControl(new mapboxgl.FullscreenControl(fsContainer ? { container: fsContainer } : undefined), "top-right");
     map.addControl(new mapboxgl.ScaleControl({ unit: "metric" }), "bottom-right");
     map.on("style.load", () => this.setupLayers());
     map.on("moveend", () => this.emitView());
@@ -307,10 +333,39 @@ export class SigMapComponent implements OnDestroy {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   }
 
+  /**
+   * Le style Standard est très pâle : en zone rurale, routes, chemins et villages se perdent. On renforce leurs couleurs
+   * (chemins bruns, routes orangées, terrain légèrement verdi, noms de villages foncés) ; chaque réglage est protégé
+   * (une version de Mapbox qui ne le connaît pas ne doit pas casser la carte).
+   */
+  private styleStandard(map: MapboxMap) {
+    const settings: Record<string, string | number | boolean> = {
+      colorRoads: "hsl(28, 45%, 38%)",
+      colorTrunks: "hsl(22, 75%, 45%)",
+      colorMotorways: "hsl(14, 80%, 48%)",
+      roadsBrightness: 0.15,
+      colorLand: "hsl(70, 30%, 90%)",
+      colorGreenspace: "hsl(110, 45%, 74%)",
+      colorBuildings: "hsl(28, 35%, 78%)",
+      colorPlaceLabels: "hsl(150, 70%, 14%)",
+      colorRoadLabels: "hsl(28, 60%, 22%)",
+      densityPointOfInterestLabels: 4,
+      showPedestrianRoads: true,
+    };
+    for (const [name, value] of Object.entries(settings)) {
+      try {
+        map.setConfigProperty("basemap", name, value);
+      } catch {
+        // réglage inconnu de cette version : on garde le style par défaut
+      }
+    }
+  }
+
   /** Relief, ciel et couches : refaits à chaque changement de fond de carte (le style repart de zéro). */
   private setupLayers() {
     const map = this.map;
     if (!map) return;
+    if (this.currentStyle === "standard") this.styleStandard(map);
     const foret = this.token_("--v2-foret", "#0f3d2a");
     const citron = this.token_("--v2-citron", "#c6f05a");
     if (!map.getSource("mapbox-dem")) {
