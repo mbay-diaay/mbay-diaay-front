@@ -252,6 +252,8 @@ export class SigMapComponent implements OnDestroy {
     const element = this.host()?.nativeElement;
     if (!element || this.map || !this.token) return;
     const mapboxgl = (await import("mapbox-gl")).default;
+    // Évite la minification esbuild du worker en Blob (sinon ReferenceError en build de production).
+    (mapboxgl as unknown as { workerUrl?: string }).workerUrl = "/mapbox-gl-csp-worker.js";
     mapboxgl.accessToken = this.token;
     this.currentStyle = this.basemap();
     const map = new mapboxgl.Map({
@@ -369,7 +371,12 @@ export class SigMapComponent implements OnDestroy {
     const foret = this.token_("--v2-foret", "#0f3d2a");
     const citron = this.token_("--v2-citron", "#c6f05a");
     if (!map.getSource("mapbox-dem")) {
-      map.addSource("mapbox-dem", { type: "raster-dem", url: "mapbox://mapbox.mapbox-dem", tileSize: 512, maxzoom: 14 });
+      map.addSource("mapbox-dem", {
+        type: "raster-dem",
+        url: "mapbox://mapbox.mapbox-terrain-dem-v1",
+        tileSize: 512,
+        maxzoom: 14,
+      });
     }
     if (this.currentStyle !== "standard") map.setTerrain({ source: "mapbox-dem", exaggeration: 1.6 });
     if (this.currentStyle === "sat") {
