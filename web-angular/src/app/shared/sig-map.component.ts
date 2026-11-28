@@ -94,7 +94,7 @@ const BEARING = -14;
       <div class="grid h-full place-items-center text-xs">…</div>
     } @else if (!token) {
       <div class="grid h-full place-items-center p-6 text-center text-sm font-semibold">
-        Jeton Mapbox absent : ajoutez VITE_MAPBOX_TOKEN dans web-angular/.env.local, puis relancez le site.
+        Jeton Mapbox absent : configurez mapboxToken dans web-angular/src/environments/environment.local.ts (ou VITE_MAPBOX_TOKEN au build de production).
       </div>
     } @else {
       <div #host class="h-full w-full"></div>
