@@ -391,19 +391,12 @@ function sparkPaths(series: number[]): { line: string; area: string } {
             <ui-icon name="verified" [size]="24" style="color: var(--v2-vert-pousse)" />
           </div>
           <div class="mt-5 flex items-center gap-6">
-            <div
-              class="relative grid size-[132px] shrink-0 place-items-center rounded-full"
-              [style.background]="quality().ring"
-              role="img"
-              [attr.aria-label]="quality().pct + ' % ' + t()('dashboard.quality.ring')"
-            >
-              <div
-                class="grid size-[100px] place-items-center rounded-full text-center"
-                style="background: var(--v2-blanc)"
-              >
+            <div class="relative size-[148px] shrink-0">
+              <ui-chart type="doughnut" [data]="quality().chartData" [options]="quality().chartOptions" />
+              <div class="pointer-events-none absolute inset-0 grid place-items-center text-center">
                 <span>
-                  <span class="block text-[28px] font-extrabold leading-none tracking-[-0.03em]"
-                    >{{ quality().pct }}<span class="text-[16px]"> %</span></span
+                  <span class="block text-[26px] font-extrabold leading-none tracking-[-0.03em]"
+                    >{{ quality().pct }}<span class="text-[15px]"> %</span></span
                   >
                   <span
                     class="mt-1 block text-[11px] font-semibold"
@@ -1148,15 +1141,65 @@ export default class IndexPage {
     const grandTotal = server ? server.qualityTotal : ps.length;
     const total = grandTotal || 1;
     let acc = 0;
-    const stops = rows.map((r) => {
-      const from = (acc / total) * 100;
-      acc += r.n;
-      return `${r.color} ${from}% ${(acc / total) * 100}%`;
-    });
+    const hasData = grandTotal > 0;
+    const fmt = (v: number) => this.localeService.formatNumber(v);
+    const chartData: ChartConfiguration["data"] = {
+      labels: hasData ? rows.map((r) => r.label) : ["Aucune donnée"],
+      datasets: [
+        {
+          data: hasData ? rows.map((r) => r.n) : [1],
+          backgroundColor: hasData ? rows.map((r) => r.color) : ["var(--v2-lin)"],
+          borderColor: "#ffffff",
+          borderWidth: 2,
+          hoverOffset: hasData ? 8 : 0,
+        },
+      ],
+    };
+    const chartOptions = {
+      cutout: "72%",
+      layout: { padding: 6 },
+      animation: {
+        duration: 650,
+        easing: "easeOutQuart",
+      },
+      onHover: (event, elements) => {
+        const target = event.native?.target as HTMLElement | null;
+        if (target) target.style.cursor = hasData && elements.length ? "pointer" : "default";
+      },
+      onClick: (_event, elements, chart) => {
+        if (!hasData || !elements.length) return;
+        const active = [{ datasetIndex: elements[0]!.datasetIndex, index: elements[0]!.index }];
+        chart.setActiveElements(active);
+        chart.tooltip?.setActiveElements(active, { x: elements[0]!.element.x, y: elements[0]!.element.y });
+        chart.update();
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: hasData,
+          backgroundColor: "#143d2b",
+          titleColor: "#f4ff9c",
+          bodyColor: "#ffffff",
+          padding: 10,
+          cornerRadius: 12,
+          displayColors: true,
+          boxPadding: 5,
+          callbacks: {
+            label: (ctx) => {
+              const row = rows[ctx.dataIndex];
+              if (!row) return "";
+              const share = Math.round((row.n / total) * 100);
+              return ` ${fmt(row.n)} (${share} %)`;
+            },
+          },
+        },
+      },
+    } as ChartConfiguration["options"];
     return {
       rows,
       pct: Math.round((rows[0]!.n / total) * 100),
-      ring: grandTotal ? `conic-gradient(${stops.join(", ")})` : "var(--v2-lin)",
+      chartData,
+      chartOptions,
     };
   });
 

@@ -1,13 +1,15 @@
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
+import type { ChartConfiguration } from "chart.js";
+
 import { isApiMode } from "@/lib/api/config";
 import type { ProducerStats } from "@/lib/api/producers";
 import { getStatsOverview, type StatsOverview } from "@/lib/api/stats";
 import { nf } from "@/lib/format";
 import { LocaleService } from "@shared/locale.service";
 import { StoreService } from "@shared/store.service";
-import { IconComponent, type IconName } from "@shared/ui";
+import { IconComponent, UiChartComponent, type IconName } from "@shared/ui";
 
 type SourceChoice = "ALL" | "KOBO" | "CONSOLIDE" | "APPLICATION";
 
@@ -30,7 +32,7 @@ const AGE_ORDER = ["18-24", "25-34", "35-49", "50-64", "65+", "unknown"] as cons
  */
 @Component({
   selector: "app-producers-overview",
-  imports: [IconComponent, RouterLink],
+  imports: [IconComponent, RouterLink, UiChartComponent],
   styles: `
     .card {
       border-radius: 24px;
@@ -163,7 +165,9 @@ const AGE_ORDER = ["18-24", "25-34", "35-49", "50-64", "65+", "unknown"] as cons
               <article class="card p-5 sm:p-6" [attr.aria-label]="pie.title">
                 <h3 class="text-[16px] font-extrabold tracking-[-0.01em]">{{ pie.title }}</h3>
                 <div class="mt-4 flex flex-wrap items-center gap-6">
-                  <div class="pie" [style.background]="pie.gradient" role="img" [attr.aria-label]="pie.title"></div>
+                  <div class="pie">
+                    <ui-chart type="pie" [data]="pie.chartData" [options]="pie.chartOptions" />
+                  </div>
                   <ul class="legend flex min-w-[220px] flex-1 flex-col gap-2.5">
                     @for (slice of pie.slices; track slice.key) {
                       <li>
@@ -315,6 +319,69 @@ export class ProducersOverviewComponent {
     return { slices, gradient: total ? `conic-gradient(${stops.join(", ")})` : "var(--v2-lin)" };
   }
 
+  private buildPieChart(slices: Slice[]): {
+    chartData: ChartConfiguration["data"];
+    chartOptions: ChartConfiguration["options"];
+  } {
+    const hasData = slices.length > 0;
+    const labels = hasData ? slices.map((s) => s.label) : ["Aucune donnée"];
+    const values = hasData ? slices.map((s) => s.count) : [1];
+    const colors = hasData ? slices.map((s) => s.color) : ["var(--v2-lin)"];
+    return {
+      chartData: {
+        labels,
+        datasets: [
+          {
+            data: values,
+            backgroundColor: colors,
+            borderColor: "#ffffff",
+            borderWidth: 2,
+            hoverOffset: hasData ? 12 : 0,
+            hoverBorderWidth: 2,
+          },
+        ],
+      },
+      chartOptions: {
+        layout: { padding: 10 },
+        animation: {
+          duration: 650,
+          easing: "easeOutQuart",
+        },
+        onHover: (event, elements) => {
+          const target = event.native?.target as HTMLElement | null;
+          if (target) target.style.cursor = hasData && elements.length ? "pointer" : "default";
+        },
+        onClick: (_event, elements, chart) => {
+          if (!hasData || !elements.length) return;
+          const active = [{ datasetIndex: elements[0]!.datasetIndex, index: elements[0]!.index }];
+          chart.setActiveElements(active);
+          chart.tooltip?.setActiveElements(active, { x: elements[0]!.element.x, y: elements[0]!.element.y });
+          chart.update();
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            enabled: hasData,
+            backgroundColor: "#143d2b",
+            titleColor: "#f4ff9c",
+            bodyColor: "#ffffff",
+            padding: 10,
+            cornerRadius: 12,
+            displayColors: true,
+            boxPadding: 5,
+            callbacks: {
+              label: (ctx) => {
+                const slice = slices[ctx.dataIndex];
+                if (!slice) return "";
+                return ` ${nf.format(slice.count)} (${slice.pct} %)`;
+              },
+            },
+          },
+        },
+      },
+    };
+  }
+
   protected readonly pies = computed(() => {
     const t = this.t();
     const stats = this.stats();
@@ -332,8 +399,8 @@ export class ProducersOverviewComponent {
       { key: "unknown", label: t("dashboard.producers.unknown"), count: stats?.sexUnknown ?? 0, color: "var(--v2-gris-trait)" },
     ]);
     return [
-      { key: "age", title: t("dashboard.producers.byAge"), ...age },
-      { key: "sex", title: t("dashboard.producers.bySex"), ...sex },
+      { key: "age", title: t("dashboard.producers.byAge"), ...age, ...this.buildPieChart(age.slices) },
+      { key: "sex", title: t("dashboard.producers.bySex"), ...sex, ...this.buildPieChart(sex.slices) },
     ];
   });
 }
