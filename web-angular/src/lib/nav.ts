@@ -26,7 +26,7 @@ import {
   CalendarDays,
   Leaf,
   ClipboardList,
-  // Map, // module SIG masqué
+  Map,
   BellRing,
   HardHat,
   KeyRound,
@@ -283,14 +283,13 @@ export const NAV: NavGroup[] = [
         perm: "dashboard.read",
         module: "agronomique",
       }),
-      // Module SIG (M5) masqué pour l'instant : la route /dashboard/carte reste en place.
-      // entry({
-      //   to: "/dashboard/carte",
-      //   labelKey: "nav.item.carte",
-      //   icon: Map,
-      //   perm: "dashboard.read",
-      //   module: "sig",
-      // }),
+      entry({
+        to: "/dashboard/carte",
+        labelKey: "nav.item.carte",
+        icon: Map,
+        perm: "dashboard.read",
+        module: "sig",
+      }),
     ],
   },
   {

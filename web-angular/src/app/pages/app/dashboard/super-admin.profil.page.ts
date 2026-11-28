@@ -1,14 +1,16 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
+import { ApiError } from "@/lib/api/client";
 import { isApiMode } from "@/lib/api/config";
 import { fetchDevices, type ApiDevice } from "@/lib/api/devices";
 import { fetchAllPages } from "@/lib/api/pagination";
-import { fetchMe, type MeResponse } from "@/lib/api/session";
-import { listUsers, type ApiUser } from "@/lib/api/users";
+import { fetchMe, updateMe, type MeResponse } from "@/lib/api/session";
+import { listUsers, updateUser, type ApiUser } from "@/lib/api/users";
 import { fmtDateTime, nf } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import type { Permission } from "@/lib/permissions";
+import { actions } from "@/lib/store";
 import { AppShellComponent } from "@shared/app-shell.component";
 import { LocaleService } from "@shared/locale.service";
 import { StoreService } from "@shared/store.service";
@@ -22,10 +24,11 @@ import {
 } from "@shared/ui";
 
 type ProfileTab = "info" | "permissions" | "devices";
+type SexValue = "F" | "H" | "";
 
 /**
- * Super administration › Mon profil (charte V2) : fiche complète du compte connecté
- * (identité, rôle actif, périmètre, session, droits effectifs et appareils associés).
+ * Mon profil (charte V2) : fiche complète du compte connecté
+ * (identité modifiable, coordonnées, rôle actif, périmètre, session, droits effectifs et appareils associés).
  */
 @Component({
   selector: "app-super-admin-profil-page",
@@ -156,6 +159,90 @@ type ProfileTab = "info" | "permissions" | "devices";
         color: var(--v2-encre);
         word-break: break-word;
       }
+      .field-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--v2-ardoise);
+      }
+      .field-input {
+        width: 100%;
+        height: 44px;
+        border-radius: 13px;
+        border: 1.5px solid var(--v2-gris-trait);
+        background: var(--v2-blanc);
+        padding: 0 14px;
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--v2-encre);
+        outline: none;
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .field-input:focus {
+        border-color: var(--v2-foret);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--v2-foret) 12%, transparent);
+      }
+      .field-locked {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 44px;
+        border-radius: 13px;
+        border: 1px dashed var(--v2-gris-trait);
+        background: var(--v2-creme);
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--v2-ardoise);
+      }
+      .lock-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 999px;
+        background: var(--v2-blanc);
+        border: 1px solid var(--v2-bord-carte);
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--v2-gris-texte);
+        white-space: nowrap;
+      }
+      .sex-seg {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        height: 44px;
+        border-radius: 13px;
+        background: var(--v2-creme);
+        padding: 4px;
+      }
+      .sex-seg button {
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--v2-gris-texte);
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .sex-seg button:hover {
+        color: var(--v2-encre);
+      }
+      .sex-seg button.on {
+        background: var(--v2-blanc);
+        color: var(--v2-foret);
+        box-shadow: 0 1px 3px color-mix(in oklab, var(--v2-foret) 15%, transparent);
+      }
       .perm-pill {
         display: flex;
         align-items: flex-start;
@@ -196,6 +283,83 @@ type ProfileTab = "info" | "permissions" | "devices";
         font-weight: 600;
         color: var(--v2-encre);
         outline: none;
+      }
+      @keyframes dockIn {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .save-dock {
+        position: sticky;
+        bottom: 18px;
+        z-index: 40;
+        margin: 28px auto 0;
+        width: fit-content;
+        max-width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        border-radius: 22px;
+        border: 1px solid color-mix(in oklab, var(--v2-citron) 28%, transparent);
+        background: var(--v2-foret);
+        color: var(--v2-blanc);
+        padding: 10px 12px 10px 20px;
+        box-shadow: var(--v2-ombre-flottant);
+        animation: dockIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .save-dot {
+        height: 9px;
+        width: 9px;
+        flex-shrink: 0;
+        border-radius: 999px;
+        background: var(--v2-citron);
+        box-shadow: 0 0 0 4px color-mix(in oklab, var(--v2-citron) 25%, transparent);
+      }
+      .btn-discard {
+        height: 40px;
+        border-radius: 13px;
+        border: 1.5px solid color-mix(in oklab, var(--v2-blanc) 30%, transparent);
+        background: transparent;
+        padding: 0 14px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--v2-blanc);
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+      }
+      .btn-discard:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--v2-blanc) 12%, transparent);
+      }
+      .btn-save {
+        display: inline-flex;
+        height: 40px;
+        align-items: center;
+        gap: 8px;
+        border-radius: 13px;
+        background: var(--v2-citron);
+        padding: 0 16px;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--v2-foret);
+        cursor: pointer;
+        transition:
+          filter 0.15s ease,
+          transform 0.1s ease;
+      }
+      .btn-save:hover:not(:disabled) {
+        filter: brightness(1.04);
+      }
+      .btn-save:disabled,
+      .btn-discard:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
       }
     `,
   ],
@@ -243,15 +407,15 @@ type ProfileTab = "info" | "permissions" | "devices";
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div class="avatar">
                 @if (p.photoUrl) {
-                  <img [src]="p.photoUrl" [alt]="p.name" />
+                  <img [src]="p.photoUrl" [alt]="displayName()" />
                 } @else {
-                  {{ initialsOf(p.name) }}
+                  {{ initialsOf(displayName()) }}
                 }
               </div>
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2.5">
                   <h2 class="truncate text-[22px] font-extrabold tracking-[-0.02em] sm:text-[26px]" style="color: var(--v2-encre)">
-                    {{ p.name }}
+                    {{ displayName() }}
                   </h2>
                   <span
                     class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
@@ -267,10 +431,10 @@ type ProfileTab = "info" | "permissions" | "devices";
                     <ui-icon name="mail" [size]="15" />
                     {{ p.email }}
                   </span>
-                  @if (p.phone) {
+                  @if (draftPhone().trim()) {
                     <span class="inline-flex items-center gap-1.5">
                       <ui-icon name="call" [size]="15" />
-                      {{ p.phone }}
+                      {{ draftPhone().trim() }}
                     </span>
                   }
                 </p>
@@ -400,39 +564,126 @@ type ProfileTab = "info" | "permissions" | "devices";
         <!-- Contenu de l'onglet actif -->
         @if (tab() === "info") {
           <div class="rise mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <!-- Identité & coordonnées modifiables -->
             <section class="card p-6">
-              <div class="mb-4 flex items-center gap-2.5">
+              <div class="mb-1.5 flex items-center gap-2.5">
                 <span class="grid size-9 place-items-center rounded-[12px]" style="background: var(--v2-sauge); color: var(--v2-foret)">
-                  <ui-icon name="person" [size]="18" />
+                  <ui-icon name="edit" [size]="18" />
                 </span>
                 <h3 class="text-[17px] font-extrabold tracking-[-0.01em]">{{ t()("superadmin.profil.card.identity") }}</h3>
               </div>
-              <div>
-                <div class="kv-row">
-                  <span class="kv-k">{{ t()("superadmin.profil.field.name") }}</span>
-                  <span class="kv-v">{{ p.name }}</span>
+              <p class="mb-5 text-[13px] font-medium" style="color: var(--v2-gris-texte)">
+                {{ t()("superadmin.profil.editHint") }}
+              </p>
+
+              <div class="grid gap-4">
+                <div>
+                  <label class="field-label" for="profil-name">
+                    <span>{{ t()("superadmin.profil.field.name") }}</span>
+                  </label>
+                  <input
+                    id="profil-name"
+                    type="text"
+                    class="field-input"
+                    [value]="draftName()"
+                    (input)="draftName.set($any($event.target).value)"
+                    [placeholder]="t()('superadmin.profil.field.namePh')"
+                  />
                 </div>
-                <div class="kv-row">
-                  <span class="kv-k">{{ t()("superadmin.profil.field.email") }}</span>
-                  <span class="kv-v">{{ p.email }}</span>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label class="field-label" for="profil-phone">
+                      <span>{{ t()("superadmin.profil.field.phone") }}</span>
+                    </label>
+                    <input
+                      id="profil-phone"
+                      type="tel"
+                      class="field-input"
+                      [value]="draftPhone()"
+                      (input)="draftPhone.set($any($event.target).value)"
+                      [placeholder]="t()('superadmin.profil.field.phonePh')"
+                    />
+                  </div>
+                  <div>
+                    <label class="field-label" for="profil-age">
+                      <span>{{ t()("superadmin.profil.field.age") }}</span>
+                    </label>
+                    <input
+                      id="profil-age"
+                      type="number"
+                      min="16"
+                      max="110"
+                      class="field-input"
+                      [value]="draftAge()"
+                      (input)="draftAge.set($any($event.target).value)"
+                      [placeholder]="t()('superadmin.profil.field.agePh')"
+                    />
+                  </div>
                 </div>
-                <div class="kv-row">
-                  <span class="kv-k">{{ t()("superadmin.profil.field.phone") }}</span>
-                  <span class="kv-v">{{ p.phone || t()("superadmin.profil.notSet") }}</span>
+
+                <div>
+                  <span class="field-label">{{ t()("superadmin.profil.field.sex") }}</span>
+                  <div class="sex-seg" role="radiogroup" [attr.aria-label]="t()('superadmin.profil.field.sex')">
+                    <button
+                      type="button"
+                      role="radio"
+                      [class.on]="draftSex() === ''"
+                      [attr.aria-checked]="draftSex() === ''"
+                      (click)="draftSex.set('')"
+                    >
+                      {{ t()("superadmin.profil.field.sexNone") }}
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      [class.on]="draftSex() === 'F'"
+                      [attr.aria-checked]="draftSex() === 'F'"
+                      (click)="draftSex.set('F')"
+                    >
+                      {{ t()("superadmin.profil.field.sexF") }}
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      [class.on]="draftSex() === 'H'"
+                      [attr.aria-checked]="draftSex() === 'H'"
+                      (click)="draftSex.set('H')"
+                    >
+                      {{ t()("superadmin.profil.field.sexH") }}
+                    </button>
+                  </div>
                 </div>
-                <div class="kv-row">
-                  <span class="kv-k">{{ t()("superadmin.profil.field.status") }}</span>
-                  <span class="kv-v">{{ p.active ? t()("superadmin.profil.status.active") : t()("superadmin.profil.status.inactive") }}</span>
+
+                <div class="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
+                  <div>
+                    <span class="field-label">{{ t()("superadmin.profil.field.email") }}</span>
+                    <div class="field-locked">
+                      <span class="truncate">{{ p.email }}</span>
+                      <span class="lock-tag"><ui-icon name="lock" [size]="12" />{{ t()("superadmin.profil.locked") }}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="field-label">{{ t()("superadmin.profil.field.status") }}</span>
+                    <div class="field-locked">
+                      <span>{{ p.active ? t()("superadmin.profil.status.active") : t()("superadmin.profil.status.inactive") }}</span>
+                      <span class="lock-tag"><ui-icon name="lock" [size]="12" />{{ t()("superadmin.profil.locked") }}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
 
+            <!-- Rôle & périmètre (lecture seule) -->
             <section class="card p-6">
-              <div class="mb-4 flex items-center gap-2.5">
-                <span class="grid size-9 place-items-center rounded-[12px]" style="background: var(--v2-sauge); color: var(--v2-foret)">
-                  <ui-icon name="admin_panel_settings" [size]="18" />
-                </span>
-                <h3 class="text-[17px] font-extrabold tracking-[-0.01em]">{{ t()("superadmin.profil.card.role") }}</h3>
+              <div class="mb-4 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="grid size-9 place-items-center rounded-[12px]" style="background: var(--v2-sauge); color: var(--v2-foret)">
+                    <ui-icon name="admin_panel_settings" [size]="18" />
+                  </span>
+                  <h3 class="text-[17px] font-extrabold tracking-[-0.01em]">{{ t()("superadmin.profil.card.role") }}</h3>
+                </div>
+                <span class="lock-tag"><ui-icon name="lock" [size]="12" />{{ t()("superadmin.profil.locked") }}</span>
               </div>
               <div>
                 <div class="kv-row">
@@ -553,6 +804,31 @@ type ProfileTab = "info" | "permissions" | "devices";
           </section>
         }
       }
+
+      <!-- Barre flottante en bas au centre dès qu'une modification n'est pas enregistrée -->
+      @if (changesCount() > 0) {
+        <div class="save-dock" role="region" aria-live="polite">
+          <span class="flex items-center gap-2.5 text-[14px] font-bold">
+            <span class="save-dot"></span>
+            <span>
+              {{
+                changesCount() === 1
+                  ? t()("superadmin.profil.bar.one")
+                  : t()("superadmin.profil.bar.many", { count: changesCount() })
+              }}
+            </span>
+          </span>
+          <span class="flex items-center gap-2">
+            <button type="button" class="btn-discard" [disabled]="saving()" (click)="discard()">
+              {{ t()("superadmin.profil.bar.discard") }}
+            </button>
+            <button type="button" class="btn-save" [disabled]="saving()" (click)="save()">
+              <ui-icon [name]="saving() ? 'refresh' : 'check'" [size]="17" [class.animate-spin]="saving()" />
+              <span>{{ saving() ? t()("superadmin.profil.bar.saving") : t()("superadmin.profil.bar.save") }}</span>
+            </button>
+          </span>
+        </div>
+      }
     </app-shell>
   `,
 })
@@ -570,11 +846,17 @@ export default class SuperAdminProfilPage {
   protected readonly tab = signal<ProfileTab>("info");
   protected readonly permQuery = signal("");
   protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
   private readonly meData = signal<MeResponse | null>(null);
   private readonly userDetail = signal<ApiUser | null>(null);
   private readonly devices = signal<ApiDevice[]>([]);
+
+  protected readonly draftName = signal("");
+  protected readonly draftPhone = signal("");
+  protected readonly draftSex = signal<SexValue>("");
+  protected readonly draftAge = signal("");
 
   protected readonly profile = computed(() => {
     const session = this.store.state().session;
@@ -593,11 +875,15 @@ export default class SuperAdminProfilPage {
             ? (session.scope.scoopIds ?? [])
             : [];
 
+    const ageVal = me?.age ?? apiUser?.age ?? localUser?.age ?? null;
+
     return {
       id: me?.id ?? apiUser?.id ?? localUser?.id ?? "",
       name: me?.name ?? session.name,
       email: me?.email ?? session.email,
-      phone: apiUser?.phone ?? localUser?.phone ?? null,
+      phone: me?.phone ?? apiUser?.phone ?? localUser?.phone ?? "",
+      sex: (me?.sex ?? apiUser?.sex ?? localUser?.sex ?? "") as SexValue,
+      age: ageVal !== null && ageVal !== undefined ? String(ageVal) : "",
       photoUrl: apiUser?.photoUrl ?? null,
       active: apiUser?.active ?? localUser?.active ?? true,
       role: me?.role ?? session.role,
@@ -607,6 +893,19 @@ export default class SuperAdminProfilPage {
       scoopIds,
       expiresAt: session.expiresAt,
     };
+  });
+
+  protected readonly displayName = computed(() => this.draftName().trim() || this.profile()?.name || "");
+
+  protected readonly changesCount = computed(() => {
+    const p = this.profile();
+    if (!p) return 0;
+    let count = 0;
+    if (this.draftName().trim() !== p.name.trim()) count++;
+    if (this.draftPhone().trim() !== (p.phone ?? "").trim()) count++;
+    if (this.draftSex() !== p.sex) count++;
+    if (this.draftAge().trim() !== p.age.trim()) count++;
+    return count;
   });
 
   protected readonly scopeSummary = computed(() => {
@@ -656,8 +955,99 @@ export default class SuperAdminProfilPage {
   }
 
   constructor() {
+    effect(() => {
+      const p = this.profile();
+      if (!p || this.saving()) return;
+      this.syncDraft(p);
+    });
+
     if (this.apiMode) {
       void this.reload(false);
+    }
+  }
+
+  private syncDraft(p: NonNullable<ReturnType<typeof this.profile>>) {
+    this.draftName.set(p.name);
+    this.draftPhone.set(p.phone ?? "");
+    this.draftSex.set(p.sex);
+    this.draftAge.set(p.age);
+  }
+
+  protected discard() {
+    const p = this.profile();
+    if (p) this.syncDraft(p);
+  }
+
+  protected async save() {
+    const p = this.profile();
+    if (!p || this.changesCount() === 0) return;
+
+    const cleanName = this.draftName().trim();
+    if (cleanName.length < 2) {
+      this.snackbar.show("error", this.t()("superadmin.profil.nameRequired"));
+      return;
+    }
+
+    const cleanPhone = this.draftPhone().trim() || null;
+    const cleanSex = this.draftSex() || null;
+    const parsedAge = this.draftAge().trim() ? Number(this.draftAge().trim()) : null;
+    const cleanAge = parsedAge !== null && Number.isFinite(parsedAge) ? Math.round(parsedAge) : null;
+
+    this.saving.set(true);
+    try {
+      if (this.apiMode) {
+        let updated: MeResponse;
+        try {
+          updated = await updateMe({
+            name: cleanName,
+            phone: cleanPhone,
+            sex: cleanSex,
+            age: cleanAge,
+          });
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404 && p.id && p.permissions.includes("user.manage")) {
+            const patched = await updateUser(p.id, {
+              name: cleanName,
+              phone: cleanPhone,
+              sex: cleanSex,
+              age: cleanAge,
+            });
+            this.userDetail.set(patched);
+            updated = {
+              id: patched.id,
+              email: patched.email,
+              name: patched.name,
+              role: patched.role,
+              scoopId: patched.scoopId,
+              phone: patched.phone,
+              sex: patched.sex,
+              age: patched.age,
+              scoopIds: patched.scoopIds ?? p.scoopIds,
+              permissions: p.permissions,
+              allowedPages: p.allowedPages,
+            };
+          } else {
+            throw err;
+          }
+        }
+        this.meData.set(updated);
+        actions.login(
+          updated.name,
+          updated.email,
+          updated.role,
+          updated.permissions,
+          updated.scoopIds ?? (updated.scoopId ? [updated.scoopId] : []),
+          updated.allowedPages,
+        );
+      } else {
+        actions.login(cleanName, p.email, p.role, p.permissions, p.scoopIds, p.allowedPages);
+      }
+
+      this.snackbar.show("success", this.t()("superadmin.profil.saved"));
+    } catch {
+      this.snackbar.show("error", this.t()("superadmin.profil.saveError"));
+    } finally {
+      this.saving.set(false);
     }
   }
 
