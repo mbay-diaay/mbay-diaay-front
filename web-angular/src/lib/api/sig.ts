@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import { mediaSrc } from "./media";
 import { withPage, type PageMeta } from "./pagination";
 
 export type SigFeature = {
@@ -62,7 +63,20 @@ export type SigPlotDetailDto = {
   photos: { id: string; role: string; url: string }[];
 };
 
-export const getSigPlot = (id: string) => apiFetch<SigPlotDetailDto>(`/sig/plots/${encodeURIComponent(id)}`);
+export async function getSigPlot(id: string): Promise<SigPlotDetailDto> {
+  const detail = await apiFetch<SigPlotDetailDto>(`/sig/plots/${encodeURIComponent(id)}`);
+  return {
+    ...detail,
+    producer: {
+      ...detail.producer,
+      portraitUrl: mediaSrc(detail.producer.portraitUrl),
+    },
+    photos: detail.photos.map((photo) => ({
+      ...photo,
+      url: mediaSrc(photo.url) ?? photo.url,
+    })),
+  };
+}
 
 export const getSigStats = () => apiFetch<SigStatsDto>("/sig/stats");
 
