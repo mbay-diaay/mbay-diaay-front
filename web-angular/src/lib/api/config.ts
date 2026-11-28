@@ -42,8 +42,9 @@ export function paymentProvider(): string | null {
 
 /** Jeton public Mapbox GL JS. */
 export function mapboxToken(): string | null {
-  const raw = environment.mapboxToken;
-  return raw?.trim() ? raw.trim() : null;
+  const runtime = (globalThis as { __MBAY_CONFIG__?: { mapboxToken?: string | null } }).__MBAY_CONFIG__?.mapboxToken;
+  const raw = runtime ?? environment.mapboxToken;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }
 
 /** URL optionnelle de remontée des erreurs navigateur. */

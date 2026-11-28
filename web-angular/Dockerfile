@@ -19,4 +19,5 @@ RUN TOKEN="${VITE_MAPBOX_TOKEN:-$MAPBOX_TOKEN}"; \
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/client /usr/share/nginx/html
+RUN printf '#!/bin/sh\nTOKEN="${VITE_MAPBOX_TOKEN:-$MAPBOX_TOKEN}"\nif [ -n "$TOKEN" ]; then\n  ESCAPED=$(printf "%%s" "$TOKEN" | sed "s/\\\\/\\\\\\\\/g; s/\\"/\\\\\\"/g")\n  printf "window.__MBAY_CONFIG__ = { mapboxToken: \\"%%s\\" };\\n" "$ESCAPED" > /usr/share/nginx/html/env.js\nfi\n' > /docker-entrypoint.d/99-mapbox-env.sh && chmod +x /docker-entrypoint.d/99-mapbox-env.sh
 EXPOSE 80
