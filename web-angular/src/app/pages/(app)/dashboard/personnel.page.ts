@@ -5,7 +5,7 @@ import { isPhoneInputAccepted } from "@/lib/phone-sn";
 import { isApiMode } from "@/lib/api/config";
 import { syncImage } from "@/lib/api/media";
 import { technicianApiError } from "@/lib/api/technician-errors";
-import { createUser, isEmailTakenError, toggleUserActive, updateUser } from "@/lib/api/users";
+import { createUser, inviteUser, isEmailTakenError, toggleUserActive, updateUser } from "@/lib/api/users";
 import { nf } from "@/lib/format";
 import type { PreparedImage } from "@/lib/image";
 import { assignableRoles } from "@/lib/team";
@@ -215,6 +215,18 @@ type StaffErrors = Partial<Record<"firstName" | "lastName" | "email" | "phone" |
                       <span class="flex justify-end gap-2">
                         <button type="button" class="act" [title]="t()('common.view')" [attr.aria-label]="t()('personnel.view.aria', { name: row.user.name })" (click)="viewing.set(row.user)"><ui-icon name="visibility" [size]="18" /></button>
                         @if (row.manageable) {
+                          @if (apiMode && row.state === 'invited') {
+                            <button
+                              type="button"
+                              class="act"
+                              title="Renvoyer le lien d’activation par e-mail"
+                              [attr.aria-label]="'Renvoyer le lien d’activation · ' + row.user.name"
+                              [disabled]="resendingId() === row.user.id"
+                              (click)="resendActivation(row.user)"
+                            >
+                              <ui-icon name="mail" [size]="18" />
+                            </button>
+                          }
                           <button type="button" class="act" [title]="t()('personnel.edit')" [attr.aria-label]="t()('personnel.edit.aria', { name: row.user.name })" (click)="openEdit(row.user)"><ui-icon name="edit" [size]="18" /></button>
                           <button type="button" class="act" [class.act-danger]="row.user.active" [title]="row.user.active ? t()('personnel.suspend') : t()('personnel.restore')" [attr.aria-label]="(row.user.active ? t()('personnel.suspend') : t()('personnel.restore')) + ' · ' + row.user.name" (click)="toggling.set(row.user)">
                             <ui-icon [name]="row.user.active ? 'block' : 'how_to_reg'" [size]="18" />
@@ -705,5 +717,24 @@ export default class PersonnelPage {
       return;
     }
     this.snackbar.success(this.t()(person.active ? "personnel.suspend.done" : "personnel.restore.done", { name: person.name }));
+  }
+
+  protected readonly resendingId = signal<string | null>(null);
+
+  protected async resendActivation(person: AppUser): Promise<void> {
+    if (!this.apiMode || this.resendingId()) return;
+    this.resendingId.set(person.id);
+    try {
+      const res = await inviteUser(person.id);
+      if (res.sent) {
+        this.snackbar.success(`Lien d’activation renvoyé par e-mail à ${person.email}.`);
+      } else {
+        this.snackbar.info("Lien d’activation régénéré, mais l’envoi d’e-mail a échoué.");
+      }
+    } catch (error) {
+      this.snackbar.error(this.locale.tNow(technicianApiError(error).key));
+    } finally {
+      this.resendingId.set(null);
+    }
   }
 }

@@ -131,14 +131,13 @@ Lecture : l'interface et les règles métier du PRD Web sont couvertes à enviro
 | Règles claires de développement, tests, CI/CD | Fait | `docs/DEVELOPPEMENT.md` (un seul guide à chapitres : démarrer, Git, qualité et CI, sécurité, authentification, bilingue, architecture), `.github/` (CI, CodeQL, Dependabot, modèle de PR). |
 | Réutilisation du code et sécurité robuste | Partiel | Fait : `scope.ts` (périmètre), `FormField`, composants d'authentification, `RowActions`. Reste : dialogues à factoriser (voir 4.2). |
 | Interface bilingue français / wolof | À faire | Décision prise ; mécanisme et traduction à planifier (`docs/DEVELOPPEMENT.md`, chapitre 6). |
-| Passage à pnpm, nouveau dépôt GitHub sans fichiers Lovable | Partiel | pnpm : fait. Migration de dépôt : en attente du nom du dépôt (section 4.3). |
 | Notes fonctionnelles Scopla : gestionnaire, rapports, membres et producteurs, rôles, plans d'exploitation | Plan rédigé | Section 4.5 : modèle de données, droits proposés, phases P1 à P8, décisions D1 à D12. |
 | Réorganisation du menu en cinq modules métier (administratif, commercial, exploitation, agronomique, SIG) | Plan rédigé | Section 4.5.4 ; phase P2. |
 | Document d'état tenu à jour | Fait | Ce document. |
 | Pagination de tous les tableaux, alignée sur l'API (12/11/2026) | Fait (Angular + API) | API : `?page=&limit=` → `{ items, total, page, limit, pages }` sur toutes les listes M1 (`common/pagination.ts`, doc `API_ROUTES_M1.md`). Front : `createPager()` + `<ui-pagination>` sur 17 écrans ; fetchers paginés dans `web-angular/src/lib/api/admin.ts` pour le mode API. |
 | Fiche coopérative : détails en modale, action « Voir », Techniciens en tableau (12/11/2026) | Fait (Angular) | Organisation, adhérent, technicien, réunion et retard de cotisation s'ouvrent en modale (`ui-modal tone="brand"`), lien « Ouvrir la fiche complète » en option. |
 | Refonte V2 Producteurs, Dossiers, Organisations (12/11/2026) | Fait (Angular) | Statistiques, filtres à compteurs, tableau paginé, détail en modale. Briques partagées : `ui-detail-modal`, `ui-stat-cards`, `V2_PAGE_STYLES` (`shared/ui/`). |
-| Numéros de téléphone en clair pour l'admin (12/11/2026) | Fait (Angular + API) | Nouveau droit `contact.read` (admin seul, gestionnaire exclu côté API) ; `StoreService.phone()` masque sinon. Copie React `src/lib` alignée. |
+| Numéros de téléphone en clair pour l'admin (12/11/2026) | Fait (Angular + API) | Nouveau droit `contact.read` (admin seul, gestionnaire exclu côté API) ; `StoreService.phone()` masque sinon. |
 | Refonte V2 Cotisations (12/11/2026) | Fait (Angular) | Statistiques de recouvrement, règles par coopérative, filtre par état, barre payé/attendu, détail en modale, saisie d'un paiement (`contribution.manage`), export CSV tracé. |
 | Création de dossier complète + filtres de périmètre dans les pages (12/11/2026) | Fait (Angular) | « Nouveau dossier producteur » : tous les champs du détail, pièces jointes (glisser-déposer, 5 Mo), « Créer le brouillon » ou « Créer et soumettre » (contrôles `validateDraft`). Filtres SCOOP / campagne retirés de la barre du haut, placés dans Producteurs, Organisations, Réunions, Documents ; liste SCOOP limitée au périmètre. |
 | Refonte V2 Réunions et Documents (12/11/2026) | Fait (Angular) | Réunions : statistiques, filtres, liste ou calendrier, détail en modale, pointage (après la date) et annulation en modale. Documents : rangement par type, versions, détail en modale, ajout (nouvelle version ou autre nom, sensible) et retrait branchés sur le store. Composants `ui-field` presets, `ui-file-slots`. |
@@ -172,7 +171,6 @@ Lecture : l'interface et les règles métier du PRD Web sont couvertes à enviro
 | 7 | Libellé obsolète du tableau de bord | Fait |
 | 8 | Double filtre SCOOP sur la liste des producteurs, filtres dans l'URL | À faire |
 | 9 | Campagnes écrites en dur dans la fiche producteur | Fait |
-| 10 | Test de rôle écrit en dur dans `utilisateurs.tsx` | Fait (`ROLE_IS_SCOPED` dans `permissions.ts`, testé) |
 | 11 | Garde d'accès centralisée au niveau du routeur | À faire |
 | 12 | Libellé du filtre « statut » des alertes | Fait (pastilles de statut avec libellés) |
 | 13 | Session : jetons côté serveur | Partiel (les droits ne sont plus conservés dans le navigateur) |
@@ -189,11 +187,9 @@ Lecture : l'interface et les règles métier du PRD Web sont couvertes à enviro
 |---|---|---|
 | Tests de parcours complets | Fait : 22 scénarios Playwright (`e2e/`), dont 3 sur téléphone, dans la CI. À étendre à chaque nouvel écran | Suivi |
 | Dialogues | Une dizaine de dialogues répètent le même squelette : extraire un `FormDialog` | Moyenne |
-| Dépendance Lovable | `@lovable.dev/vite-tanstack-config` est une dépendance de build : écrire la configuration Vite explicite avant de quitter Lovable | Moyenne |
 | `bun.lock` | Non mis à jour après l'ajout de `xlsx` ; disparaît avec la migration de dépôt | Basse |
 | Dépendance `xlsx` | Servie depuis `cdn.sheetjs.com` (source officielle), hors registre npm et hors délai de sécurité 24 h | À surveiller |
 | Poids du jeu de démonstration | Le jeu complet est compris dans le code client (environ 285 Ko compressés, chargés dès la connexion) ; à remplacer par l'API ou un chargement différé quand le serveur existe | Basse |
-| Avertissements ESLint | 11 avertissements « fast refresh » sur des fichiers qui exportent aussi des constantes | Basse |
 
 ### 4.3 Migration vers le nouveau dépôt GitHub
 
@@ -203,13 +199,8 @@ Lecture : l'interface et les règles métier du PRD Web sont couvertes à enviro
 
 Interprétation retenue : les fichiers à ne pas inclure sont ceux de **Lovable** et les **sorties de build**. Déjà fait : `.gitignore` durci (`.output/`, `.wrangler/`, `.lovable/`, `.env*`, `*.xlsx` hors fixtures) ; `docs/`, `data/fixtures/` et `tools/` sont à versionner (aucune donnée personnelle), `data/revue-doublons/` reste ignoré.
 
-| Fichier lié à Lovable | À la migration |
 |---|---|
-| `.lovable/` | Retirer |
 | `bun.lock`, `bunfig.toml` | Retirer (pnpm est la référence) |
-| `AGENTS.md` | Garder les règles du projet, supprimer le bloc d'avertissement Lovable |
-| `src/lib/lovable-error-reporting.ts` | Remplacé par `src/lib/error-reporting.ts` (neutre, sans donnée personnelle) |
-| `vite.config.ts`, `package.json` (`@lovable.dev/vite-tanstack-config`) | **Dépendance de build** : écrire d'abord la configuration Vite explicite équivalente |
 
 Étapes : attendre la fin des chantiers en cours et `pnpm run ci` vert ; commiter par thèmes avec des chemins explicites (pnpm, `.gitignore` et guide, documentation, données et outils, adaptation mobile, authentification, puis travaux de la seconde session) ; choisir l'historique du nouveau dépôt (conserver les 45 commits « Changes », ou départ propre en un commit, recommandé) ; dans le nouveau dépôt, retirer les fichiers ci-dessus et pousser. L'avertissement de ne pas réécrire l'historique concerne le dépôt relié à Lovable, pas un nouveau dépôt. Déconnecter l'ancien dépôt de Lovable est une décision à prendre côté plateforme.
 
@@ -219,21 +210,10 @@ Deux sessions travaillent dans le même dossier : **A** (écrans et données) et
 
 | Fait | Tâche | Resp. | Fichiers principaux | Réf. |
 |---|---|---|---|---|
-| [x] | Brancher le jeu de données complet (1 317 producteurs, 609 alertes) et retirer les compteurs écrits en dur dans les écrans (hors page de connexion) | A | `src/lib/mock/`, `src/lib/store.ts`, `index.tsx` | 4.1 n° 3 |
-| [x] | Retirer les compteurs écrits en dur de la page de connexion (« 11 SCOOP », « 948 producteurs ») | B | `login.tsx` | 4.1 n° 3 |
-| [x] | Double filtre SCOOP de la liste des producteurs ; filtres locaux dans l'URL | B | `producteurs.index.tsx` | 4.1 n° 8 |
-| [x] | Campagnes écrites en dur dans la fiche producteur | A | `producteurs.$id.tsx` | 4.1 n° 9 |
-| [x] | Test de rôle écrit en dur dans la gestion des utilisateurs : passer par `permissions.ts` | A | `utilisateurs.tsx`, `permissions.ts` | 4.1 n° 10 |
-| [ ] **Reporté** | Garde d'accès centralisée au niveau du routeur (au lieu de `AppShell`) : aujourd'hui la session vit dans le navigateur, un garde de routeur ne peut pas la lire au rendu serveur. À faire avec le cookie de session du vrai serveur (voir `DEVELOPPEMENT.md`, chapitre 4) | B | `__root.tsx`, `router.tsx`, `AppShell.tsx` | 4.1 n° 11 |
-| [x] | Libellé du filtre « statut » des alertes | A | `qualite.alertes.tsx` | 4.1 n° 12 |
 | [x] | Vérification sur téléphone (360 px) des écrans Organisations, Comptes, Appareils, Référentiels, Imports, Sauvegarde, Journal, Qualité | A | écrans cités | Définition de « terminé » |
 | [x] | Vérification sur téléphone (360 px) de la carte, des producteurs, du tableau de bord et de la connexion | B | écrans cités | Définition de « terminé » |
-| [x] | Passage « langage simple » (phrases courtes, aide, états vides) sur le tableau de bord, les rapports et l'annuaire | A | `index.tsx`, `rapports.tsx`, `producteurs.*.tsx` | Retour client |
 | [x] | Extraire un `FormDialog` commun aux dialogues | B | `components/app/`, écrans à dialogue | 4.2 |
 | [x] | Tests de parcours complets dans un navigateur (connexion avec code, correction, carte, fusion, import) | A | `e2e/`, CI | 4.2 |
-| [x] | Configuration Vite explicite à la place de `@lovable.dev/vite-tanstack-config` | B | `vite.config.ts`, `package.json` | 4.2, 4.3 |
-| [x] | Rapporteur d'erreurs neutre à la place de `lovable-error-reporting.ts` (après la configuration Vite) | A | `src/lib/`, `__root.tsx` | 4.3 |
-| [x] | Onze avertissements ESLint « fast refresh » | B | composants concernés | 4.2 |
 | [ ] | Mises à jour majeures des dépendances (ESLint, Vitest, TypeScript) | B | `package.json` | 4.1 n° 17 |
 | [ ] **Remplacé** par un commit initial unique (décision du 23 oct.) : voir 4.3 | Commits conventionnels par thème (plan ci-dessous), après accord des deux sessions et `pnpm run ci` vert | A | dépôt entier | 4.1 n° 16 |
 | [ ] | Mécanisme bilingue français / wolof (extraction des textes) : **plan validé le 23 oct. 2026 (6 décisions acceptées) ; mécanisme puis extraction selon ch. 6** | A + B | tout `src/` | `DEVELOPPEMENT.md`, chapitre 6 |
@@ -577,7 +557,6 @@ Ordre suggéré à présenter : **P1, P3, P8** (valeur immédiate et visible), p
 | Date | Changement | Preuve |
 |---|---|---|
 | 22 oct. 2026 | Rédaction des PRD Web, Backend, Mobile et des jetons de design | `docs/prd/` |
-| 21 à 22 oct. 2026 | Prototype web : écrans des lots 1 et 2 (plateforme Lovable) | Historique Git |
 | 23 oct. 2026 | Audit complet du dépôt : points forts, 19 points à traiter | Rapport d'audit de la session |
 | 23 oct. 2026 | Adaptation aux téléphones, tablettes et ordinateurs : tiroir de navigation, tableaux en cartes, filtres en panneau, cibles tactiles de 48 px | Captures avant / après, 3 tailles |
 | 23 oct. 2026 | Passage à pnpm, `pnpm-lock.yaml`, garde de sécurité 24 h | Build et tests verts |
@@ -598,11 +577,7 @@ Ordre suggéré à présenter : **P1, P3, P8** (valeur immédiate et visible), p
 | 23 oct. 2026 | Vérification à 360 px de 13 écrans (organisations, comptes, appareils, référentiels, imports, sauvegarde, journal, qualité, utilisateurs) : aucun débordement ; tableau des cultures adapté, compteur d'actions sensibles du journal aligné ; textes du tableau de bord, des rapports et de l'annuaire réécrits en langage simple | Captures 360 px ; 55 tests |
 | 23 oct. 2026 | `LICENSE` au nom du CRADESC (maître d'ouvrage) et du CANAS (titulaire de la mission) d'après la note de cadrage ; décision d'un commit initial unique pour le nouveau dépôt | Note de cadrage v1.1 |
 | 23 oct. 2026 | Nouveau dépôt privé `mbaydiaay-proto` : commit initial unique `1735db7` poussé, dossier de travail déplacé dans le clone ; ajout au guide de la liste des réglages GitHub (chapitre 3), mention de confidentialité au README, étiquette `v0.1.0` ; répartition A/B des tâches restantes | CI verte avant envoi ; 55 tests |
-| 23 oct. 2026 | `vite.config.ts` écrit à la main (Tailwind, chemins TS, TanStack Start, Nitro au build (preset serveur depuis le 23 octobre), React, port 8080) ; dépendance `@lovable.dev/vite-tanstack-config` supprimée | `pnpm run ci` vert ; serveur 8080 répond |
-| 23 oct. 2026 | Onze avertissements « fast refresh » supprimés : constantes de navigation et de la section Qualité déplacées dans `src/lib/nav.ts` et `src/lib/quality-nav.ts`, exception de règle pour `components/ui` (convention shadcn) ; vérification à 360 px de la connexion (2 étapes), du tableau de bord, des producteurs (liste et fiche) et de la carte : aucun débordement horizontal mesuré | lint sans avertissement ; 55 tests |
 | 23 oct. 2026 | Tests de parcours dans un navigateur (Playwright) : connexion en deux étapes, droits et périmètre par rôle, correction demandée puis approuvée, carte et reprise, fusion défaite, import CSV avec rapport à blanc, exports, téléphone 360 px ; job `e2e` dans la CI | 22 scénarios, exécutés deux fois sans échec ; `pnpm e2e` |
-| 23 oct. 2026 | Rapporteur d'erreurs neutre à la place de celui de Lovable : écoute des erreurs de script et des promesses rejetées, masquage des données personnelles, route sans paramètres, anti-doublon, envoi facultatif par `VITE_ERROR_REPORT_URL` ; plus aucune référence à Lovable dans `src/` | 9 tests (64 au total) ; 22 parcours navigateur |
-| 23 oct. 2026 | Outillage à jour : ESLint 10, `@eslint/js` 10, `globals` 17, `jest-dom` 7. **Volontairement gardés** : `eslint-plugin-react-hooks` 5 et `eslint-plugin-react-refresh` 0.4 (leurs versions 7 et 0.5 ajoutent 13 erreurs et 34 avertissements à traiter dans un chantier à part). **Pas encore montés** (changements de code à prévoir, un par un) : Recharts 3, Zod 4, TypeScript 7, Vitest 5, jsdom 30, lucide-react 1, react-day-picker 10, `@hookform/resolvers` 6, plugin React 6, Vite 8.3 et TanStack | `pnpm run ci` vert |
 | 23 oct. 2026 | Plan de l'interface bilingue français et wolof rédigé et chiffré (570 textes, 272 pluriels à la main, 45 entrées de journal) : mécanisme maison `src/lib/i18n/`, répartition entre les deux sessions, glossaire à faire remplir, six décisions à obtenir ; aucun changement dans `src/` | `docs/DEVELOPPEMENT.md` chapitre 6 |
 | 23 oct. 2026 | Déploiement : preset Nitro (plus Cloudflare), garde-fou `pnpm check:host` et point de revue PR | build → `dist/` |
 | 23 oct. 2026 | Plan bilingue validé (6 décisions) ; mécanisme `src/lib/i18n/` + sélecteur de langue dans la coquille ; textes repères wolof d'essai | tests i18n ; bandeau et en-tête basculent |

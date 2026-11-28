@@ -1,8 +1,7 @@
 // Outils du bilingue (chapitre 6 de docs/DEVELOPPEMENT.md).
 //   node scripts/i18n.mjs coverage    couverture du wolof par rapport au français
-//   node scripts/i18n.mjs inventory   textes visibles encore écrits en dur, par fichier (--md : tableau Markdown)
 // Lecture seule : ce script ne modifie ni fr.ts ni wo.ts et ne produit aucune traduction.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { createRequire } from "node:module";
 
@@ -30,15 +29,9 @@ const load = (file) => {
   return mod.exports;
 };
 
-const walk = (dir) =>
-  readdirSync(dir).flatMap((n) => {
-    const p = join(dir, n);
-    return statSync(p).isDirectory() ? walk(p) : [p];
-  });
-
 function coverage() {
-  const { fr } = load("src/lib/i18n/fr.ts");
-  const { wo, REVIEWED_WO, TO_TRANSLATE } = load("src/lib/i18n/wo.ts");
+  const { fr } = load("web-angular/src/lib/i18n/fr.ts");
+  const { wo, REVIEWED_WO, TO_TRANSLATE } = load("web-angular/src/lib/i18n/wo.ts");
   const keys = Object.keys(fr);
   const reviewed = keys.filter((k) => REVIEWED_WO.includes(k));
   const marker = keys.filter((k) => !REVIEWED_WO.includes(k) && /^\[.*\]$/.test(wo[k] ?? ""));
@@ -64,73 +57,9 @@ function coverage() {
   if (missing.length) process.exitCode = 1;
 }
 
-const ATTRS = new Set([
-  "title",
-  "placeholder",
-  "aria-label",
-  "label",
-  "description",
-  "alt",
-  "eyebrow",
-  "submitLabel",
-  "cancelLabel",
-  "hint",
-  "error",
-  "footerNote",
-]);
-const WORD = /[A-Za-zÀ-ÿ]{3,}/;
-
-function inventory(md) {
-  const files = ["src/routes", "src/components"]
-    .flatMap((d) => walk(join(ROOT, d)))
-    .filter((f) => f.endsWith(".tsx") && !f.includes("/components/ui/"));
-  const rows = [];
-  for (const f of files) {
-    const sf = ts.createSourceFile(
-      f,
-      readFileSync(f, "utf8"),
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    );
-    let texts = 0;
-    let attrs = 0;
-    let toasts = 0;
-    const visit = (n) => {
-      if (ts.isJsxText(n) && WORD.test(n.text)) texts++;
-      else if (ts.isJsxAttribute(n) && n.initializer && ts.isStringLiteral(n.initializer)) {
-        if (ATTRS.has(n.name.getText(sf)) && WORD.test(n.initializer.text)) attrs++;
-      } else if (
-        ts.isCallExpression(n) &&
-        /^toast\.(success|error|info|warning|message)$/.test(n.expression.getText(sf)) &&
-        n.arguments[0] &&
-        ts.isStringLiteralLike(n.arguments[0])
-      )
-        toasts++;
-      ts.forEachChild(n, visit);
-    };
-    visit(sf);
-    if (texts + attrs + toasts) rows.push({ file: relative(ROOT, f), texts, attrs, toasts });
-  }
-  rows.sort((a, b) => b.texts + b.attrs + b.toasts - (a.texts + a.attrs + a.toasts));
-  const total = rows.reduce((s, r) => s + r.texts + r.attrs + r.toasts, 0);
-  if (md) {
-    console.log("| Fichier | Textes | Attributs | Messages |\n|---|---:|---:|---:|");
-    for (const r of rows) console.log(`| ${r.file} | ${r.texts} | ${r.attrs} | ${r.toasts} |`);
-    console.log(`| **Total (${rows.length} fichiers)** | | | **${total}** |`);
-  } else {
-    for (const r of rows)
-      console.log(
-        `${String(r.texts + r.attrs + r.toasts).padStart(4)}  ${r.file}  (texte ${r.texts}, attributs ${r.attrs}, messages ${r.toasts})`,
-      );
-    console.log(`\n${total} textes en dur dans ${rows.length} fichiers.`);
-  }
-}
-
-const [cmd, flag] = process.argv.slice(2);
+const [cmd] = process.argv.slice(2);
 if (cmd === "coverage") coverage();
-else if (cmd === "inventory") inventory(flag === "--md");
 else {
-  console.error("Usage : node scripts/i18n.mjs coverage | inventory [--md]");
+  console.error("Usage : node scripts/i18n.mjs coverage");
   process.exitCode = 2;
 }

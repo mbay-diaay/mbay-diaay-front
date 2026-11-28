@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
  * Comptes de démonstration (web-angular/src/lib/auth/demo-service.ts, docs/COMPTES_DEMO.md).
  * Ils ne sont plus listés sur la page de connexion : les tests saisissent e-mail et mot de passe.
  */
-export const DEMO_PASSWORD = "Demonstration2026";
+export const DEMO_PASSWORD = "/";
 export const ROLES = {
   admin: "aissatou.ndiaye@cradesc.example",
   gestionnaire: "babacar.fall@scoop-kms.example",

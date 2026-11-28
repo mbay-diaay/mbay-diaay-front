@@ -20,8 +20,8 @@ import { siteGateGuard } from "@shared/site-gate.guard";
 export const routeMeta: RouteMeta = { canActivate: [siteGateGuard] };
 
 /**
- * Port de src/routes/invitation.tsx — activation de compte (premier mot de passe).
- * Le jeton est retiré de l’URL après lecture (replace), comme en React.
+ * Activation de compte (premier mot de passe).
+ * Le jeton est retiré de l’URL après lecture (replace).
  */
 @Component({
   selector: "app-invitation-page",

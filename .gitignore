@@ -13,7 +13,6 @@ dist
 dist-ssr
 .output
 .vinxi
-.tanstack/**
 .nitro
 *.local
 
@@ -40,7 +39,6 @@ data/revue-doublons/
 .output/
 .wrangler/
 .nitro/
-.tanstack/
 *.tsbuildinfo
 coverage/
 

@@ -1106,7 +1106,9 @@ const initials = (name: string) =>
                           }
                           <th class="px-5 py-3">{{ t()("cooperatives.fiche.gie.col.name") }}</th>
                           <th class="px-3 py-3">{{ t()("cooperatives.fiche.gie.col.type") }}</th>
-                          <th class="px-3 py-3">{{ t()("qualite.source.col") }}</th>
+                          @if (store.canSeeSource()) {
+                            <th class="px-3 py-3">{{ t()("qualite.source.col") }}</th>
+                          }
                           <th class="px-3 py-3">{{ t()("cooperatives.fiche.gie.col.village") }}</th>
                           <th class="px-3 py-3 text-right">
                             {{ t()("cooperatives.fiche.gie.col.producers") }}
@@ -1166,7 +1168,9 @@ const initials = (name: string) =>
                                 >
                               }
                             </td>
-                            <td class="px-3 py-3.5"><app-source-badge [record]="org.record" [showPlace]="true" /></td>
+                            @if (store.canSeeSource()) {
+                              <td class="px-3 py-3.5"><app-source-badge [record]="org.record" [showPlace]="true" /></td>
+                            }
                             <td class="px-3 py-3.5 font-medium">{{ org.village || "—" }}</td>
                             <td
                               class="px-3 py-3.5 text-right font-extrabold tabular-nums"
@@ -1280,7 +1284,9 @@ const initials = (name: string) =>
                           <th class="px-3 py-3">
                             {{ t()("cooperatives.fiche.membres.col.status") }}
                           </th>
-                          <th class="px-3 py-3">{{ t()("qualite.source.col") }}</th>
+                          @if (store.canSeeSource()) {
+                            <th class="px-3 py-3">{{ t()("qualite.source.col") }}</th>
+                          }
                           <th class="px-3 py-3">{{ t()("cooperatives.fiche.membres.joined") }}</th>
                           <th class="px-3 py-3">
                             {{ t()("cooperatives.fiche.membres.col.dues") }}
@@ -1330,7 +1336,9 @@ const initials = (name: string) =>
                                 >{{ t()(member.status.label) }}</span
                               >
                             </td>
-                            <td class="px-3 py-3"><app-source-badge [record]="member.record" [showPlace]="true" /></td>
+                            @if (store.canSeeSource()) {
+                              <td class="px-3 py-3"><app-source-badge [record]="member.record" [showPlace]="true" /></td>
+                            }
                             <td class="px-3 py-3 font-medium tabular-nums">{{ member.joined }}</td>
                             <td class="px-3 py-3">
                               @if (member.due) {

@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Tests de parcours dans un navigateur (chapitre 3 de docs/DEVELOPPEMENT.md).
- * Cible l'app production Analog (`web-angular/`), pas l'archive React racine.
+ * Cible l'app production Analog (`web-angular/`).
  * En local : `pnpm e2e` démarre le serveur de développement sur le port 4173, ou réutilise celui qui tourne.
  * `E2E_BASE_URL` vise un serveur déjà lancé et évite d'en démarrer un.
  */

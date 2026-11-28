@@ -120,7 +120,7 @@ const RULE_DEFS: {
   },
 ];
 
-/** Port de src/routes/referentiels.tsx — accordéons simplifiés en `<details>`. */
+/** Référentiels : accordéons simplifiés en `<details>`. */
 @Component({
   selector: "app-referentiels-page",
   imports: [

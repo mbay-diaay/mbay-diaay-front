@@ -25,7 +25,7 @@ type Step =
 export const routeMeta: RouteMeta = { canActivate: [siteGateGuard] };
 
 /**
- * Port allégé de src/routes/mot-de-passe-oublie.tsx — réinitialisation en
+ * Réinitialisation en
  * trois étapes via AuthService (démo ou API).
  */
 @Component({

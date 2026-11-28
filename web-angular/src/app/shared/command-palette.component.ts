@@ -24,7 +24,7 @@ const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 const digits = (s: string) => s.replace(/\D/g, "");
 
 /**
- * Port Angular simplifié de `src/components/app/CommandPalette.tsx` — ⌘K / Ctrl+K,
+ * Palette de commandes : ⌘K / Ctrl+K,
  * pages autorisées + producteurs / organisations filtrés par recherche texte (ou téléphone si droit).
  */
 @Component({

@@ -190,7 +190,9 @@ const STATUS_TONE: Record<CorrectionStatus, { bg: string; fg: string }> = {
               <thead>
                 <tr>
                   <th>{{ t()("qualite.corrections.col.producer") }}</th>
-                  <th>{{ t()("qualite.source.col") }}</th>
+                  @if (store.canSeeSource()) {
+                    <th>{{ t()("qualite.source.col") }}</th>
+                  }
                   <th>{{ t()("qualite.corrections.col.changes") }}</th>
                   <th>{{ t()("qualite.corrections.col.motif") }}</th>
                   <th>{{ t()("qualite.corrections.col.requester") }}</th>
@@ -215,19 +217,21 @@ const STATUS_TONE: Record<CorrectionStatus, { bg: string; fg: string }> = {
                         </span>
                       </span>
                     </td>
-                    <td>
-                      @if (sourceOfProducerId(request.producerId); as source) {
-                        <span
-                          class="badge"
-                          [style.background]="source.bg"
-                          [style.color]="source.fg"
-                          [title]="sourceDetail(source)"
-                          ><ui-icon [name]="source.icon" [size]="14" />{{ t()(source.labelKey) }}</span
-                        >
-                      } @else {
-                        <span class="sub">—</span>
-                      }
-                    </td>
+                    @if (store.canSeeSource()) {
+                      <td>
+                        @if (sourceOfProducerId(request.producerId); as source) {
+                          <span
+                            class="badge"
+                            [style.background]="source.bg"
+                            [style.color]="source.fg"
+                            [title]="sourceDetail(source)"
+                            ><ui-icon [name]="source.icon" [size]="14" />{{ t()(source.labelKey) }}</span
+                          >
+                        } @else {
+                          <span class="sub">—</span>
+                        }
+                      </td>
+                    }
                     <td>
                       <span class="block font-bold">{{
                         t()("qualite.v2.corr.changes", { count: request.changes.length })

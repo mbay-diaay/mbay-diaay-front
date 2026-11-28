@@ -377,6 +377,7 @@ const ALL = "__tous";
         [title]="t()('documents.add.title')"
         [description]="t()('documents.add.description')"
         icon="upload_file"
+        tone="brand"
         [width]="640"
         [closeLabel]="t()('common.close')"
         (closed)="addOpen.set(false)"

@@ -8,7 +8,6 @@ bun.lock
 routeTree.gen.ts
 .wrangler
 .nitro
-.tanstack
 .lovable
 coverage
 data

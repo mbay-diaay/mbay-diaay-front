@@ -358,6 +358,7 @@ const emptyForm = (scoopId: string): NewForm => ({
         [title]="t()('dossiers.new.title')"
         [description]="t()('dossiers.new.draftHint')"
         icon="folder_shared"
+        tone="brand"
         [width]="780"
         [closeLabel]="t()('common.close')"
         (closed)="newOpen.set(false)"

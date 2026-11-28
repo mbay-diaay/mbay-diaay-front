@@ -386,7 +386,9 @@ const STATUS = {
                   <th class="hidden lg:table-cell">{{ t()("producteurs.col.phone") }}</th>
                   <th>{{ t()("producteurs.col.status") }}</th>
                   <th>{{ t()("producteurs.col.quality") }}</th>
-                  <th>{{ t()("qualite.source.col") }}</th>
+                  @if (store.canSeeSource()) {
+                    <th>{{ t()("qualite.source.col") }}</th>
+                  }
                   <th class="text-right">{{ t()("producteurs.index.colActions") }}</th>
                 </tr>
               </thead>
@@ -473,7 +475,9 @@ const STATUS = {
                         >{{ t()(quality[producer.quality].label) }}</span
                       >
                     </td>
-                    <td><app-source-badge [record]="producer" [showPlace]="true" /></td>
+                    @if (store.canSeeSource()) {
+                      <td><app-source-badge [record]="producer" [showPlace]="true" /></td>
+                    }
                     <td>
                       <span class="flex justify-end">
                         <button
@@ -503,19 +507,9 @@ const STATUS = {
             [title]="loadError() ? t()('producteurs.index.loadError') : t()('producteurs.index.empty')"
           >
             @if (loadError()) {
-              <p class="text-[15px] font-semibold" style="color: var(--v2-ardoise)" role="alert">
-                {{ t()("producteurs.index.loadError") }}
-              </p>
-              <button type="button" class="reset" (click)="retry()">{{ t()("rapports.api.retry") }}</button>
-            } @else {
-            <p class="text-[15px] font-semibold" style="color: var(--v2-ardoise)">
-              {{ t()("producteurs.index.empty") }}
-            </p>
-            }
-            @if (activeCount() > 0 && !loadError()) {
-              <button type="button" class="reset" (click)="resetFilters()">
-                {{ t()("producteurs.index.reset") }}
-              </button>
+              <button type="button" class="btn btn-primary" (click)="retry()">{{ t()("rapports.api.retry") }}</button>
+            } @else if (activeCount() > 0) {
+              <button type="button" class="btn btn-ghost" (click)="resetFilters()">{{ t()("producteurs.index.reset") }}</button>
             }
           </ui-empty-state>
         }
@@ -608,7 +602,7 @@ export default class ProducteursPage {
     if (this.cniAlerts.canView()) untracked(() => void this.cniAlerts.refresh());
   });
 
-  /** Route query (leaf) — same keys as React `validateSearch` on `/dashboard/producteurs/`. */
+  /** Paramètres d'URL de `/dashboard/producteurs/`. */
   private readonly queryState = toSignal(
     this.route.queryParamMap.pipe(map(parseProducteursQuery)),
     { initialValue: parseProducteursQuery(this.route.snapshot.queryParamMap) },
@@ -728,14 +722,18 @@ export default class ProducteursPage {
         CROPS.map((c) => [c, c]),
       ),
       // Base d'origine enregistrée par le serveur (Kobo, consolidée, saisie dans l'application).
-      withCounts(
-        def(
-          "source",
-          t("qualite.source.filter.label"),
-          "database",
-          SOURCE_FILTER_IDS.map((id) => [id, t(SOURCE_LABEL[id])]),
-        ),
-      ),
+      ...(this.store.canSeeSource()
+        ? [
+            withCounts(
+              def(
+                "source",
+                t("qualite.source.filter.label"),
+                "database",
+                SOURCE_FILTER_IDS.map((id) => [id, t(SOURCE_LABEL[id])]),
+              ),
+            ),
+          ]
+        : []),
     ];
   });
 

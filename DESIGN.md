@@ -149,7 +149,7 @@ Success / warning / danger / info — paires bg/fg dédiées ; qualité et alert
 - **Label / Eyebrow** (600, 12px, uppercase tracking): `eyebrow`, métadonnées.
 
 ### Named Rules
-**The Cap Rule.** Ne pas utiliser `text-3xl` (ou tailles hors tokens) pour les KPI : `text-xl` → `sm:text-2xl` max, comme React.
+**The Cap Rule.** Ne pas utiliser `text-3xl` (ou tailles hors tokens) pour les KPI : `text-xl` → `sm:text-2xl` max.
 
 ## Layout
 

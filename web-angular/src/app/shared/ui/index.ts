@@ -30,6 +30,7 @@ export * from "./page-header.component";
 export * from "./pagination.component";
 export * from "./photo-slideshow.component";
 export * from "./pill.component";
+export * from "./producer-select.component";
 export * from "./select.component";
 export * from "./sheet.component";
 export * from "./snackbar.component";

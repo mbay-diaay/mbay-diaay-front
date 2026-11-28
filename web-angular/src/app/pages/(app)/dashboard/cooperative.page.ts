@@ -9,7 +9,7 @@ import { LocaleService } from "@shared/locale.service";
 import { StoreService } from "@shared/store.service";
 
 /**
- * Port de src/routes/cooperative.tsx — redirection vers la fiche SCOOP unique du périmètre
+ * Redirection vers la fiche SCOOP unique du périmètre
  * ou vers la liste, selon la session et le paramètre `scoop` de l’URL.
  */
 @Component({

@@ -35,7 +35,7 @@ const SENSITIVE =
   /Révélation|Export|Sauvegarde|Restauration|Téléchargement|Fusion|Révocation|Déconnexion forcée/i;
 
 type Family = "sensibles" | "qualite" | "donnees" | "admin" | "connexions";
-/** Familles d'actions, pour filtrer d'un clic sans connaître les intitulés exacts (mêmes règles que l'archive React). */
+/** Familles d'actions, pour filtrer d'un clic sans connaître les intitulés exacts (règles communes avec l'API). */
 const FAMILIES: {
   key: Family;
   label: MessageKey;

@@ -12,3 +12,9 @@ export function apiBaseUrl(): string | null {
 export function isApiMode(): boolean {
   return apiBaseUrl() !== null;
 }
+
+/** Jeton public Mapbox GL JS (`VITE_MAPBOX_TOKEN`). */
+export function mapboxToken(): string | null {
+  const raw = import.meta.env["VITE_MAPBOX_TOKEN"] as string | undefined;
+  return raw?.trim() ? raw.trim() : null;
+}

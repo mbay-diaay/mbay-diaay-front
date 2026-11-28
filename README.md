@@ -38,7 +38,7 @@ L’app s’ouvre en général sur [http://localhost:8080](http://localhost:8080
 
 Autres commandes utiles :
 
-> En local, on utilise pnpm (`pnpm-lock.yaml`, réglages dans `pnpm-workspace.yaml`). Ne pas lancer `npm install`.
+> En local, on utilise pnpm (`pnpm-lock.yaml`). Ne pas lancer `npm install`.
 
 | Commande       | Rôle                                  |
 | -------------- | ------------------------------------- |
@@ -61,13 +61,12 @@ Un bandeau **« Mode démonstration »** rappelle que les données sont fictives
 
 ## Stack
 
-- **React 19** + **TypeScript**
-- **TanStack Start / Router / Query**
-- **Vite 8** + **Tailwind CSS 4**
-- **Leaflet** (carte, chargée en lazy après mount — compatible SSR)
-- UI : composants type shadcn / Radix
+- **Angular 22** (Analog.js) + **TypeScript**
+- **Vite** + **Tailwind CSS 4**
+- **Leaflet** et **Mapbox GL** (cartes, chargées après le montage client)
+- UI : kit de composants maison (`web-angular/src/app/shared/ui/`)
 
-Les permissions UI passent par `src/lib/permissions.ts` (stand-in d’un futur endpoint serveur). Les données vivent dans `src/lib/mock` et `src/lib/store.ts`.
+Les permissions UI passent par `web-angular/src/lib/permissions.ts` (stand-in d’un futur endpoint serveur). Les données vivent dans `web-angular/src/lib/mock` et `web-angular/src/lib/store.ts`.
 
 ---
 
@@ -75,23 +74,22 @@ Les permissions UI passent par `src/lib/permissions.ts` (stand-in d’un futur e
 
 ```text
 /
-├── src/                 # Application web
-│   ├── routes/          # Pages (TanStack Router)
-│   ├── components/      # UI + shell + carte
-│   ├── lib/             # store, mock, permissions
-│   └── styles.css       # tokens CSS (primitive → semantic → component)
+├── web-angular/         # Application web (Angular / Analog)
+│   └── src/
+│       ├── app/pages/   # Pages (routage par fichiers)
+│       ├── app/shared/  # shell, navigation, kit UI, cartes
+│       ├── lib/         # store, mock, permissions, i18n
+│       └── styles.css   # tokens CSS (primitive → semantic → component)
+├── e2e/                 # Parcours Playwright
 ├── public/              # Assets statiques (favicon, robots)
 ├── docs/
 │   ├── cadrage/         # Briefs, notes, présentations
 │   ├── prd/             # PRD web / API / mobile + design-tokens
 │   └── notes/
-├── tools/               # Scripts (ex. import dry-run)
-└── data/
-    ├── fixtures/        # Jeux de données fictifs JSON
-    └── revue-doublons/  # Local / confidentiel (ignoré par git)
+└── scripts/             # Vérifications (hôte, couverture wolof)
 ```
 
-Le code applicatif reste à la **racine** ; `docs/`, `tools/` et `data/` regroupent le cadrage et les outils hors runtime.
+Le code applicatif vit dans `web-angular/` ; `docs/` regroupe le cadrage et `scripts/` les vérifications ; les jeux de données fictifs sont dans `web-angular/data/`.
 
 ---
 
@@ -103,7 +101,6 @@ Le code applicatif reste à la **racine** ; `docs/`, `tools/` et `data/` regroup
 | PRD Backend / API                                | [`docs/prd/PRD_Backend_API_Mbay_Diaay_v0.1.md`](docs/prd/PRD_Backend_API_Mbay_Diaay_v0.1.md)     |
 | Design tokens                                    | [`docs/prd/design-tokens.json`](docs/prd/design-tokens.json)                                     |
 | Brief de cadrage                                 | [`docs/cadrage/Brief_cadrage_Mbay_Diaay_v0.1.md`](docs/cadrage/Brief_cadrage_Mbay_Diaay_v0.1.md) |
-| Roadmap prototype                                | [`roadmap.md`](roadmap.md)                                                                       |
 | Règles projet (agents)                           | [`AGENTS.md`](AGENTS.md)                                                                         |
 | **État du projet** (fait, à faire, propositions) | [`docs/ETAT_DU_PROJET.md`](docs/ETAT_DU_PROJET.md)                                               |
 
@@ -111,9 +108,9 @@ Le code applicatif reste à la **racine** ; `docs/`, `tools/` et `data/` regroup
 
 ## Conventions à respecter
 
-- **Couleurs / tailles / polices** : uniquement via les variables CSS de `src/styles.css` (miroir de `design-tokens.json`). Pour une nouvelle charte, ne modifier que le bloc **primitive**.
-- **Permissions** : lire `src/lib/permissions.ts` — ne jamais hardcoder des contrôles de rôle dans les composants.
-- **Carte** : n’importer Leaflet que via `React.lazy` après le montage client.
+- **Couleurs / tailles / polices** : uniquement via les variables CSS de `web-angular/src/styles.css` (miroir de `design-tokens.json`). Pour une nouvelle charte, ne modifier que le bloc **primitive**.
+- **Permissions** : lire `web-angular/src/lib/permissions.ts` — ne jamais hardcoder des contrôles de rôle dans les composants.
+- **Carte** : n’importer Leaflet et Mapbox GL que par import dynamique, après le montage client.
 
 ---
 

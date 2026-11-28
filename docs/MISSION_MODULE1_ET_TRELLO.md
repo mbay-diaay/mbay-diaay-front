@@ -30,7 +30,7 @@ Le Module 1 couvre la **vie administrative** de la coopérative : les personnes 
 | **M4 Agronomique** | Plans, campagnes, calendriers, suivi des cultures |
 | **M5 SIG** | Carte interactive, fiche parcelle dédiée |
 
-Sur la page d’accueil des modules, M2–M5 apparaissent comme **« à venir »**. L’archive React `src/` reste locale pour rollback.
+Sur la page d’accueil des modules, M2–M5 apparaissent comme **« à venir »**.
 
 ---
 

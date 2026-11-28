@@ -543,7 +543,9 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
                   <tr>
                     <th>{{ t()("qualite.real.col.producer") }}</th>
                     <th>{{ t()("qualite.real.col.scoop") }}</th>
-                    <th>{{ t()("qualite.source.col") }}</th>
+                    @if (store.canSeeSource()) {
+                      <th>{{ t()("qualite.source.col") }}</th>
+                    }
                     <th>{{ t()("qualite.real.col.where") }}</th>
                     <th>{{ t()("qualite.real.col.point") }}</th>
                     <th class="text-right">{{ t()("organisations.col.actions") }}</th>
@@ -557,17 +559,19 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
                         <span class="sub block">{{ point.producerCode }}</span>
                       </td>
                       <td class="font-medium">{{ scoopName(point.scoopId) }}</td>
-                      <td>
-                        @if (sourceOfPoint(point); as source) {
-                          <span
-                            class="badge"
-                            [style.background]="source.bg"
-                            [style.color]="source.fg"
-                            [title]="sourceDetail(source)"
-                            ><ui-icon [name]="source.icon" [size]="14" />{{ t()(source.labelKey) }}</span
-                          >
-                        }
-                      </td>
+                      @if (store.canSeeSource()) {
+                        <td>
+                          @if (sourceOfPoint(point); as source) {
+                            <span
+                              class="badge"
+                              [style.background]="source.bg"
+                              [style.color]="source.fg"
+                              [title]="sourceDetail(source)"
+                              ><ui-icon [name]="source.icon" [size]="14" />{{ t()(source.labelKey) }}</span
+                            >
+                          }
+                        </td>
+                      }
                       <td>
                         <span
                           class="badge"

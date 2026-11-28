@@ -17,6 +17,8 @@ type MeResponse = {
   scoopIds?: string[];
   /** Droits appliqués par le serveur (matrice modifiable par le super administrateur). */
   permissions?: Permission[];
+  /** Pages explicitement autorisées pour un rôle créé (nul : déduit des droits). */
+  allowedPages?: string[] | null;
 };
 
 /**
@@ -36,7 +38,14 @@ export async function hydrateSessionFromApi(): Promise<boolean> {
   }
   try {
     const me = await apiFetch<MeResponse>("/me");
-    actions.login(me.name, me.email, me.role, me.permissions, me.scoopIds ?? (me.scoopId ? [me.scoopId] : []));
+    actions.login(
+      me.name,
+      me.email,
+      me.role,
+      me.permissions,
+      me.scoopIds ?? (me.scoopId ? [me.scoopId] : []),
+      me.allowedPages,
+    );
     await Promise.all([loadScoopsFromApi(), loadPreferences()]);
     return true;
   } catch {

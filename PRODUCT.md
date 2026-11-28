@@ -1,6 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
 
 ## Platform
 
@@ -27,7 +26,7 @@ Un seul outil web pour les coopératives des Niayes et leur faîtière, borné a
 ## Operating Context
 
 - Client / maître d’ouvrage : **CRADESC** ; mission CANAS.
-- UI de référence fonctionnelle : **Angular Analog** (`web-angular/`). React `src/` n'est plus qu'une archive, bientôt supprimée.
+- UI de référence fonctionnelle : **Angular Analog** (`web-angular/`).
 - Données : mock / store en mémoire jusqu’à branchement API Nest (`mbay-diaay-api`).
 - Auth démo OTP ; session perdue au rechargement en mode démo.
 - Locales : français (défaut) et wolof (jamais traduit automatiquement).

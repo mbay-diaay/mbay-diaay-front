@@ -873,12 +873,12 @@ export class AppLayoutComponent {
       if (this.session()?.email && this.ready()) untracked(() => this.loadForRoute(this.router.url));
     });
 
-    // Redirect to /login if there's no session (mirrors the React useEffect).
+    // Redirige vers /login s'il n'y a pas de session.
     effect(() => {
       if (this.ready() && !this.session()) void this.router.navigateByUrl("/login");
     });
 
-    // Ferme le menu mobile au changement de route (équivalent React `useEffect` sur `path`).
+    // Ferme le menu mobile au changement de route (sur chaque changement de `path`).
     effect(() => {
       this.path();
       this.mobileOpen.set(false);

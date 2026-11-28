@@ -215,8 +215,17 @@ export default class RolesCooperativePage {
     this.saving.set(true);
     try {
       if (isApiMode()) {
-        if (edited) await updateScoopRole(scoopId, edited.id, value);
-        else {
+        if (edited) {
+          await updateScoopRole(scoopId, edited.id, {
+            name: value.name,
+            description: value.description,
+            allowedPages: value.allowedPages,
+          });
+          if (value.permissions) {
+            await setScoopRolePermissions(scoopId, edited.id, value.permissions);
+          }
+          await this.reload(scoopId);
+        } else {
           const created = await createScoopRole(scoopId, value);
           await this.reload(scoopId);
           this.selectedRole.set(created.id);

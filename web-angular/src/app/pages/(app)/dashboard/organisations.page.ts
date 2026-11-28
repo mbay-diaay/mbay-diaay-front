@@ -164,15 +164,17 @@ const typeTone = (type: string | null) =>
             </button>
           }
         </div>
-        <ui-select
-          class="min-w-[200px]"
-          variant="compact"
-          leadingIcon="database"
-          [label]="t()('qualite.source.filter.label')"
-          [options]="sourceOptions()"
-          [value]="source()"
-          (valueChange)="source.set($event)"
-        />
+        @if (store.canSeeSource()) {
+          <ui-select
+            class="min-w-[200px]"
+            variant="compact"
+            leadingIcon="database"
+            [label]="t()('qualite.source.filter.label')"
+            [options]="sourceOptions()"
+            [value]="source()"
+            (valueChange)="source.set($event)"
+          />
+        }
         <app-global-filters />
       </div>
 
@@ -204,7 +206,9 @@ const typeTone = (type: string | null) =>
                   <th>{{ t()("organisations.col.org") }}</th>
                   <th>{{ t()("organisations.col.type") }}</th>
                   <th>{{ t()("organisations.col.scoop") }}</th>
-                  <th>{{ t()("qualite.source.col") }}</th>
+                  @if (store.canSeeSource()) {
+                    <th>{{ t()("qualite.source.col") }}</th>
+                  }
                   <th class="text-right">{{ t()("organisations.col.producers") }}</th>
                   <th class="text-right">{{ t()("organisations.col.plots") }}</th>
                   <th class="text-right">{{ t()("producteurs.quality.à vérifier") }}</th>
@@ -252,7 +256,9 @@ const typeTone = (type: string | null) =>
                     <td class="max-w-44 truncate font-medium" [title]="org.scoop">
                       {{ org.scoop }}
                     </td>
-                    <td><app-source-badge [record]="org.record" [showPlace]="true" /></td>
+                    @if (store.canSeeSource()) {
+                      <td><app-source-badge [record]="org.record" [showPlace]="true" /></td>
+                    }
                     <td
                       class="text-right font-extrabold tabular-nums"
                       [class.zero]="!org.producers"

@@ -810,6 +810,7 @@ type StatusFilter = "all" | "enabled" | "paused";
           [title]="t()(editing() ? 'rappels.form.editTitle' : 'rappels.form.createTitle')"
           [description]="t()('rappels.form.description')"
           icon="notifications_active"
+          tone="brand"
           [width]="880"
           [closeLabel]="t()('common.close')"
           (closed)="closeForm()"

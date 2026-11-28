@@ -313,18 +313,20 @@ interface QueueRow {
               (valueChange)="scoopFilter.set($event)"
             />
           </div>
-          <div>
-            <p class="lbl mb-1">{{ t()("qualite.source.filter.label") }}</p>
-            <ui-select
-              class="min-w-[210px]"
-              variant="compact"
-              leadingIcon="database"
-              [label]="t()('qualite.source.filter.label')"
-              [options]="sourceOptions()"
-              [value]="sourceFilter()"
-              (valueChange)="sourceFilter.set($event)"
-            />
-          </div>
+          @if (store.canSeeSource()) {
+            <div>
+              <p class="lbl mb-1">{{ t()("qualite.source.filter.label") }}</p>
+              <ui-select
+                class="min-w-[210px]"
+                variant="compact"
+                leadingIcon="database"
+                [label]="t()('qualite.source.filter.label')"
+                [options]="sourceOptions()"
+                [value]="sourceFilter()"
+                (valueChange)="sourceFilter.set($event)"
+              />
+            </div>
+          }
           <div>
             <p class="lbl mb-1">{{ t()("qualite.hub.filter.type") }}</p>
             <div class="seg" role="radiogroup" [attr.aria-label]="t()('qualite.hub.filter.typeAria')">
@@ -360,7 +362,9 @@ interface QueueRow {
                     <th>{{ t()("qualite.hub.col.type") }}</th>
                     <th>{{ t()("qualite.hub.col.item") }}</th>
                     <th>{{ t()("qualite.hub.col.scoop") }}</th>
-                    <th>{{ t()("qualite.source.col") }}</th>
+                    @if (store.canSeeSource()) {
+                      <th>{{ t()("qualite.source.col") }}</th>
+                    }
                     <th>{{ t()("qualite.hub.col.problem") }}</th>
                     <th>{{ t()("qualite.hub.col.date") }}</th>
                     <th class="text-right">{{ t()("qualite.hub.col.action") }}</th>
@@ -388,17 +392,19 @@ interface QueueRow {
                         }
                       </td>
                       <td class="font-medium">{{ row.scoopLabel }}</td>
-                      <td>
-                        <span
-                          class="badge"
-                          [style.background]="row.source.bg"
-                          [style.color]="row.source.fg"
-                          [title]="sourceDetail(row.source)"
-                          ><ui-icon [name]="row.source.icon" [size]="14" />{{
-                            t()(row.source.labelKey)
-                          }}</span
-                        >
-                      </td>
+                      @if (store.canSeeSource()) {
+                        <td>
+                          <span
+                            class="badge"
+                            [style.background]="row.source.bg"
+                            [style.color]="row.source.fg"
+                            [title]="sourceDetail(row.source)"
+                            ><ui-icon [name]="row.source.icon" [size]="14" />{{
+                              t()(row.source.labelKey)
+                            }}</span
+                          >
+                        </td>
+                      }
                       <td>
                         <span class="problem block font-bold">{{ row.problem }}</span>
                         @if (row.place) {
@@ -438,7 +444,7 @@ interface QueueRow {
   `,
 })
 export default class QualitePage {
-  private readonly store = inject(StoreService);
+  protected readonly store = inject(StoreService);
   private readonly coopRequests = inject(CoopRequestsService);
   private readonly cniAlerts = inject(CniAlertsService);
   private readonly router = inject(Router);

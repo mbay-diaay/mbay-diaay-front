@@ -12,9 +12,7 @@ const envProductionPath = resolve(root, ".env.production");
 const errors = [];
 
 // Angular (Analog) : `analog({ ssr: false })` produit un site statique dans dist/client.
-// L'archive React (TanStack Start) garde son serveur : on ne contrôle alors que `.env.production`.
-const isAnalog = /analog\(/.test(vite);
-if (isAnalog && !/analog\(\s*\{[^}]*ssr:\s*false/.test(vite)) {
+if (!/analog\(\s*\{[^}]*ssr:\s*false/.test(vite)) {
   errors.push("vite.config.ts : le front doit être statique, avec analog({ ssr: false }).");
 }
 
@@ -31,4 +29,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`check:host OK — ${isAnalog ? "site statique (ssr: false)" : "archive React"}, .env.production valide.`);
+console.log("check:host OK — site statique (ssr: false), .env.production valide.");

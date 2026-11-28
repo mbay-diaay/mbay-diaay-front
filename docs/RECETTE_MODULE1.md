@@ -61,7 +61,7 @@ Cocher à chaque écran : pas de débordement horizontal · contrastes lisibles 
 
 | Preuve | Où |
 |---|---|
-| Droits / périmètre M1 | tests unitaires + e2e historique (archive React alignée métier) |
+| Droits / périmètre M1 | tests unitaires + e2e |
 | Auth e2e Angular | `e2e/auth.spec.ts` (cible `web-angular`) |
 | Accessibilité M1 | `e2e/a11y-m1.spec.ts` |
 | Hébergement | `cd web-angular && pnpm check:host` · Node 22.x · `.env.production` |

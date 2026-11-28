@@ -270,7 +270,9 @@ const KIND_TONE: Record<CoopRequestKind, { bg: string; fg: string }> = {
                         <th>{{ t()("demandes.col.scoop") }}</th>
                       }
                       <th>{{ t()("demandes.col.kind") }}</th>
-                      <th>{{ t()("qualite.source.col") }}</th>
+                      @if (store.canSeeSource()) {
+                        <th>{{ t()("qualite.source.col") }}</th>
+                      }
                       <th>{{ t()("demandes.col.date") }}</th>
                       <th>{{ t()("demandes.col.status") }}</th>
                       @if (isAdmin()) {
@@ -303,20 +305,22 @@ const KIND_TONE: Record<CoopRequestKind, { bg: string; fg: string }> = {
                             t()(kindLabel[request.kind])
                           }}</span>
                         </td>
-                        <td>
-                          <span
-                            class="badge"
-                            [style.background]="source.bg"
-                            [style.color]="source.fg"
-                            [title]="sourceDetail()"
-                            ><ui-icon [name]="source.icon" [size]="14" />{{ t()(source.labelKey) }}</span
-                          >
-                          @if (request.items.length) {
-                            <span class="sub mt-1 block max-w-[220px] truncate" [title]="itemsText(request)">{{
-                              itemsText(request)
-                            }}</span>
-                          }
-                        </td>
+                        @if (store.canSeeSource()) {
+                          <td>
+                            <span
+                              class="badge"
+                              [style.background]="source.bg"
+                              [style.color]="source.fg"
+                              [title]="sourceDetail()"
+                              ><ui-icon [name]="source.icon" [size]="14" />{{ t()(source.labelKey) }}</span
+                            >
+                            @if (request.items.length) {
+                              <span class="sub mt-1 block max-w-[220px] truncate" [title]="itemsText(request)">{{
+                                itemsText(request)
+                              }}</span>
+                            }
+                          </td>
+                        }
                         <td class="sub whitespace-nowrap">{{ date(request.createdAt) }}</td>
                         <td>
                           <span class="badge" [style.background]="statusTone[request.status].bg" [style.color]="statusTone[request.status].fg">{{
@@ -513,7 +517,7 @@ const KIND_TONE: Record<CoopRequestKind, { bg: string; fg: string }> = {
   `,
 })
 export default class QualiteDemandesPage {
-  private readonly store = inject(StoreService);
+  protected readonly store = inject(StoreService);
   private readonly locale = inject(LocaleService);
   private readonly snackbar = inject(SnackbarService);
   private readonly counter = inject(CoopRequestsService);

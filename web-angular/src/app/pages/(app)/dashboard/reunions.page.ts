@@ -579,7 +579,7 @@ export default class ReunionsPage {
   private readonly snackbar = inject(SnackbarService);
   protected readonly detailId = signal<string | null>(null);
 
-  /** Aligné sur React : ?vue=calendrier pour la vue agenda. */
+  /** ?vue=calendrier pour la vue agenda. */
   private readonly vueFromUrl = toSignal(
     this.route.queryParamMap.pipe(
       map((p) => (p.get("vue") === "calendrier" ? "calendrier" : "liste")),

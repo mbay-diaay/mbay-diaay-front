@@ -112,7 +112,6 @@ Pourquoi ce changement (le « quoi » se lit dans le diff).
 | Niveau | Où | Ce qu'on teste |
 |---|---|---|
 | Règles métier et sécurité (Vitest) | `src/test/*.test.ts` | Droits par rôle, périmètre, fusion réversible, corrections, authentification, import |
-| Routage et rendu (Testing Library) | `src/test/app-routing.test.tsx` | Chaque route se résout |
 | Parcours complet dans un navigateur (Playwright) | `e2e/*.spec.ts` | Connexion avec code, droits et périmètre par rôle, demande de correction approuvée, carte, fusion de doublons, import et export, téléphone 360 px |
 
 **Lancer les parcours** : `pnpm e2e:install` (une fois : télécharge Chromium), puis `pnpm e2e`. Le serveur de développement démarre tout seul sur le port 4173 ; avec `E2E_BASE_URL=http://localhost:8080 pnpm e2e` on vise un serveur déjà lancé. Chaque test ouvre un navigateur neuf : les données de démonstration sont en mémoire et repartent de zéro. En cas d'échec, `pnpm exec playwright show-trace test-results/<test>/trace.zip` rejoue le parcours pas à pas. Le code de vérification de la démonstration est lu à l'écran (encadré « courriel simulé »), comme le ferait une personne.
@@ -132,7 +131,6 @@ TypeScript strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) : n
 | `ci.yml`, job **security** | Idem | `pnpm audit` (niveau élevé, production), recherche de secrets dans tout l'historique |
 | `ci.yml`, job **dependency-review** | PR | Refus d'une nouvelle dépendance vulnérable (dépôt privé : demande GitHub Advanced Security, sinon retirer le job) |
 | `codeql.yml` | PR, `main`, chaque lundi | Analyse statique de sécurité |
-| `dependabot.yml` | Hebdomadaire | Mises à jour groupées, délai de 3 jours avant adoption |
 
 ### Réglages GitHub à faire une fois (par la personne propriétaire)
 
@@ -272,15 +270,14 @@ Codes d'erreur : `invalid_credentials`, `locked`, `otp_invalid`, `otp_expired`, 
 | Option | Pour | Contre |
 |---|---|---|
 | **Module maison** (recommandé) | Aucune dépendance, clés et paramètres typés, repli et tests faits sur mesure | À écrire et maintenir (pluriels, paramètres) |
-| `react-i18next` | Très répandu, pluriels et espaces de noms prêts | Environ 40 Ko, clés non typées sans réglage, rendu serveur à configurer |
-| Paraglide (inlang) | Typé, compilé, très léger | Chaîne de compilation en plus, moins de recul sur TanStack Start |
+| Paraglide (inlang) | Typé, compilé, très léger | Chaîne de compilation en plus, moins de recul sur le cadre retenu |
 
 Conception :
 
 - **Dictionnaires** `fr.ts` (référence) et `wo.ts` : objets plats, clés `domaine.écran.élément` (par exemple `audit.filtres.plus`). Le type des clés vient de `fr.ts` ; une clé inconnue ne compile pas.
 - **Appel** : `t("audit.entrees", { count })` ; paramètres nommés `{nom}`, jamais de texte collé. Le type vérifie que les paramètres fournis sont ceux de la phrase.
 - **Pluriel** : variantes `.un` et `.autre` choisies par `Intl.PluralRules` ; le wolof n'a qu'une forme, `wo.ts` n'a donc que `.autre`.
-- **Langue courante** : fournisseur React, valeur mémorisée dans `localStorage` (`mbd.locale`) puis dans le profil de l'utilisateur côté serveur ; **la seule chose mémorisée est `fr` ou `wo`**, aucune donnée personnelle ; `<html lang>` suit (`fr` ou `wo`). Rendu serveur en français, bascule au chargement (un cookie lu côté serveur supprimera ce clignotement avec le vrai serveur).
+- **Langue courante** : service Angular (`LocaleService`), valeur mémorisée dans `localStorage` (`mbd.locale`) puis dans le profil de l'utilisateur côté serveur ; **la seule chose mémorisée est `fr` ou `wo`**, aucune donnée personnelle ; `<html lang>` suit (`fr` ou `wo`). Rendu serveur en français, bascule au chargement (un cookie lu côté serveur supprimera ce clignotement avec le vrai serveur).
 - **Valeurs de la base** (qualité, statuts, types, familles) : le mot français reste l'**identifiant stable**, l'affichage passe par `tEnum("qualite", valeur)`. Un identifiant neutre (`validated`) est une évolution possible, à décider avec le chantier d'import réel.
 - **Journal d'audit** : **conservé en français**, y compris quand l'interface est en wolof (décision du 25 octobre 2026). Les entrées restent du texte libre stocké tel quel : aucune conversion en événements structurés n'est nécessaire pour le bilingue. Seuls les libellés de l'écran du journal (titres, filtres, boutons) sont traduits. À revoir si le client demande un journal lisible en wolof.
 - **Messages de `lib/`** (authentification, import, rapports, permissions) : ils renvoient une clé et des paramètres, l'interface traduit. Un message n'est plus un texte français. Les messages d'authentification (`lib/auth/messages.ts`) fonctionnent déjà par code d'erreur : leur conversion est courte.
@@ -296,7 +293,7 @@ Les deux phases d'extraction touchent presque tout `src/` : **aucune autre fonct
 |---|---|---|
 | Mécanisme | `src/lib/i18n/` (fournisseur, `t`, pluriel, repli, `tEnum`), types, `fr.ts` vide, `wo.ts` vide, test des clés, sélecteur de langue, règle ESLint | A |
 | Outils | `pnpm i18n:export` (tableur CSV : clé, français, wolof, écran, longueur) et `pnpm i18n:import` (contrôle des paramètres, écrit `wo.ts`), `pnpm i18n:coverage` | A |
-| Écrans pilotes | `audit.tsx` (A, libellés seulement) et `login.tsx` (B) : valident le mécanisme avant le reste | A et B |
+| Écrans pilotes | la page Audit (A, libellés seulement) et la page de connexion (B) : valident le mécanisme avant le reste | A et B |
 | Écrans métier | tableau de bord, producteurs, organisations, qualité (3 pages), comptes, appareils, utilisateurs, référentiels, imports, sauvegarde, rapports, journal | A |
 | Socle | coquille (`AppShell`, navigation, recherche, filtres globaux), connexion et mot de passe oublié (`components/auth`, `lib/auth`), carte, parcelles, composants communs (`FormDialog`, `FormField`, `RowActions`, `FilterSelect`…), `permissions.ts`, `scope.ts`, pages d'erreur | B |
 | Tests | `i18n.test.ts`, scénario Playwright en wolof, vérification à 360 px en wolof | A (tests), B (360 px) |
@@ -355,7 +352,6 @@ Les deux phases d'extraction touchent presque tout `src/` : **aucune autre fonct
 ### 6.8 Outils de suivi (prêts avant l'extraction)
 
 - `pnpm i18n:coverage` : combien de clés françaises sont relues en wolof, en texte repère, à traduire ou sans entrée, par écran. Sort en erreur s'il manque une entrée.
-- `pnpm i18n:inventory` (option `--md` pour un tableau) : textes visibles encore écrits en dur dans `src/routes` et `src/components` (texte du balisage, attributs `title`, `placeholder`, `aria-label`, `label`…, messages `toast`). Mesure du 25 octobre 2026 : **986 textes dans 41 fichiers**, dont les plus chargés `imports.tsx` (84), `producteurs.$id.tsx` (80), `dossiers.$id.tsx` (75), `equipe.tsx` (59), `carte.tsx` (54). C'est un minimum : les libellés construits dans `src/lib` (états, motifs, journal, rapports) ne sont pas comptés. L'extraction est terminée quand ce nombre tombe à zéro.
 - Les deux outils lisent seulement : ils ne modifient ni `fr.ts` ni `wo.ts` et ne traduisent rien.
 
 ### 6.9 Ordre d'extraction et répartition finale (décidée le 25 octobre 2026)
@@ -364,7 +360,7 @@ Principe : l'extraction ne remplit que `fr.ts` (le français actuel, mot pour mo
 
 | Lot | Contenu | Qui | Critère de fin |
 |---|---|---|---|
-| L1 Pilotes | `login.tsx`, `mot-de-passe-oublie.tsx`, `components/auth/*`, messages de `lib/auth` ; `audit.tsx` (libellés) | B (auth), A (audit) | Bascule fr / wo sans erreur ; parcours de connexion en repère |
+| L1 Pilotes | pages de connexion et de mot de passe oublié, messages de `lib/auth` ; page Audit (libellés) | B (auth), A (audit) | Bascule fr / wo sans erreur ; parcours de connexion en repère |
 | L2 Coquille et accueil | `AppShell`, `nav.ts` (libellés), `CommandPalette`, `GlobalFilters`, pages d'erreur, libellés de rôles et de droits (`permissions.ts`), tableau de bord et cartes des modules | B (coquille, droits, erreurs), A (tableau de bord) | Menu et accueil entièrement en clés |
 | L3 Producteurs | annuaire, fiche producteur, onglets Pièces et Plans | A | `i18n:inventory` à zéro sur ces fichiers |
 | L4 Qualité | doublons, alertes, corrections, en-tête commun | A | idem |
@@ -378,7 +374,7 @@ Règles : lots L1 puis L2 d'abord (ils définissent les habitudes) ; L3 à L7 pe
 
 ## 7. Architecture web
 
-React 19, TypeScript strict, TanStack Start (routage par fichiers), Tailwind 4. Données en mémoire jusqu'au branchement de l'API.
+Angular 22 (Analog, routage par fichiers), TypeScript strict, Tailwind 4. Données en mémoire jusqu'au branchement de l'API.
 
 ```text
 src/
@@ -412,7 +408,7 @@ Sens des dépendances : `routes` → `components/app` et `components/auth` → `
 4. **Réutiliser avant d'écrire** : chercher dans `components/app` et `components/ui` (pastilles, `FilterSelect`, `FilterPill`, `Segmented`, `FormField`, `RowActions`, squelettes, composants d'authentification). Si un bloc apparaît deux fois, l'extraire ; ajouter une variante plutôt que copier.
 5. **Routes minces** : le calcul (filtrage, regroupement, validation) va dans `lib/`, testable sans interface.
 6. **Données personnelles masquées** par défaut ; affichage en clair tracé.
-7. **Carte** : Leaflet via `React.lazy`, après le montage client.
+7. **Carte** : Leaflet chargé par import dynamique, après le montage client.
 8. **Texte visible** : français, sans tiret typographique, voir chapitre 6.
 
 ## 8. Écrans, dialogues et champs
@@ -422,8 +418,8 @@ Sens des dépendances : `routes` → `components/app` et `components/auth` → `
 - **Erreur** : elle dit quoi faire (« Saisissez une adresse e-mail valide. »), sous le champ ou dans une zone `role="alert"` (`FormMessage`).
 - **Attributs** `autoComplete` justes : `username`, `current-password`, `new-password`, `one-time-code`.
 - **Filtres** : `FilterSelect` (gris sans filtre actif, teinté sinon), `FilterPill` pour les pastilles rondes, `Segmented` pour les interrupteurs à choix exclusifs.
-- **Attente** : squelettes (`components/app/skeletons.tsx`) plutôt que du texte « Chargement ».
-- **Pas à pas pour ajouter un écran** : créer `src/routes/<nom>.tsx` entouré de `<AppShell perm="…" area="…">` ; déclarer la permission dans `permissions.ts` et l'ajouter au menu (`NAV` dans `AppShell.tsx`) ; filtrer par périmètre ; prévoir les états chargement, vide, erreur, téléphone ; ajouter un test ; journaliser les actions sensibles (`actions.audit`).
+- **Attente** : squelettes plutôt que du texte « Chargement ».
+- **Pas à pas pour ajouter un écran** : créer `web-angular/src/app/pages/<nom>.page.ts` entouré de `<app-shell [perm]="…" [area]="…">` ; déclarer la permission dans `permissions.ts` et l'ajouter au menu (`NAV` dans `lib/nav.ts`) ; filtrer par périmètre ; prévoir les états chargement, vide, erreur, téléphone ; ajouter un test ; journaliser les actions sensibles (`actions.audit`).
 
 ---
 
