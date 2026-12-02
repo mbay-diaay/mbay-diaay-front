@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import("./pages/architecture.page"),
   },
   {
+    path: "confidentialite",
+    title: "Politique de confidentialité · Mbay Diaay",
+    loadComponent: () => import("./pages/confidentialite.page"),
+  },
+  {
     path: "construction",
     loadComponent: () => import("./pages/construction.page"),
   },

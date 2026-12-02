@@ -5,7 +5,7 @@ import { siteAccessCode, siteGate } from "@/lib/api/config";
  * l'écran `/construction`. Ce n'est pas une sécurité (le code est dans le site publié) : la vraie protection reste la
  * connexion (mot de passe + code e-mail). Pour retirer le rideau à l'ouverture, passer `siteGate: false` dans l'environnement.
  *
- * Restent ouverts sans code : le rapport `/architecture` et les liens de paiement `/payer/…` envoyés aux adhérents.
+ * Restent ouverts sans code : le rapport `/architecture`, la politique de confidentialité `/confidentialite` et les liens de paiement `/payer/…` envoyés aux adhérents.
  */
 
 /** Code demandé (configuré dans `src/environments/`). */
@@ -18,7 +18,7 @@ export const SITE_GATE_PAGE = "/construction";
 const STORAGE_KEY = "mbay.site-access";
 
 /** Chemins ouverts sans code (préfixes). */
-const OPEN_PATHS = ["/architecture", "/payer/", SITE_GATE_PAGE];
+const OPEN_PATHS = ["/architecture", "/confidentialite", "/payer/", SITE_GATE_PAGE];
 
 export function isOpenPath(url: string): boolean {
   const path = url.split(/[?#]/)[0] || "/";

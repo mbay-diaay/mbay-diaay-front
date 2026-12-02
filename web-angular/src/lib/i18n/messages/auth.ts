@@ -119,6 +119,10 @@ export const auth = {
   "auth.cradesc.logoAlt": "Logo du CRADESC",
   "auth.cradesc.visit": "Visiter le site du CRADESC (nouvel onglet)",
   "auth.help.title": "Besoin d'aide pour vous connecter ?",
+  "auth.privacy.link": "Politique de confidentialité",
+  "auth.privacy.acceptBefore": "J'ai lu la",
+  "auth.privacy.acceptLink": "politique de confidentialité",
+  "auth.privacy.acceptAfter": " et j'accepte que mes informations soient utilisées pour faire fonctionner la plateforme.",
   "brand.logoAlt": "Logo Mbay Diaay",
   "ui.slideshow.goTo": "Afficher la photo {current} sur {total}",
 } as const;

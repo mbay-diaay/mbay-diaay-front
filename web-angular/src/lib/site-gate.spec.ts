@@ -18,6 +18,7 @@ describe("site en construction", () => {
   it("laisse ouverts le rapport et les liens de paiement, bloque le reste", () => {
     expect(isOpenPath("/architecture")).toBe(true);
     expect(isOpenPath("/architecture#f3")).toBe(true);
+    expect(isOpenPath("/confidentialite")).toBe(true);
     expect(isOpenPath("/payer/abc123")).toBe(true);
     expect(isOpenPath("/construction?redirect=/login")).toBe(true);
     expect(isOpenPath("/")).toBe(false);

@@ -567,7 +567,20 @@ type Step = { name: "credentials" } | { name: "code"; challengeId: string; sent:
                     </button>
                   </div>
                 </div>
-                <button type="submit" class="btn-primary !mt-7" [disabled]="busy()">
+                <label class="!mt-6 flex cursor-pointer items-start gap-3 text-[14px] font-medium leading-snug" style="color: var(--v2-ardoise)">
+                  <input
+                    type="checkbox"
+                    class="mt-0.5 size-5 shrink-0 cursor-pointer"
+                    style="accent-color: var(--v2-foret)"
+                    [checked]="privacyAccepted()"
+                    (change)="privacyAccepted.set($any($event.target).checked)"
+                  />
+                  <span>
+                    {{ t()("auth.privacy.acceptBefore") }}
+                    <a routerLink="/confidentialite" target="_blank" rel="noopener" class="link">{{ t()("auth.privacy.acceptLink") }}</a>{{ t()("auth.privacy.acceptAfter") }}
+                  </span>
+                </label>
+                <button type="submit" class="btn-primary !mt-5" [disabled]="busy() || !privacyAccepted()">
                   <span>{{
                     busy() ? t()("auth.login.submitting") : t()("auth.login.submit")
                   }}</span>
@@ -706,6 +719,8 @@ export default class LoginPage {
   protected readonly emailInvalid = signal(false);
   protected readonly passwordInvalid = signal(false);
   protected readonly busy = signal(false);
+  /** Politique de confidentialité : case cochée par défaut ; la connexion exige qu'elle le reste. */
+  protected readonly privacyAccepted = signal(true);
 
   protected readonly otpCode = signal("");
   protected readonly otpBusy = signal(false);
@@ -786,7 +801,7 @@ export default class LoginPage {
   }
 
   protected async submitCredentials(): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || !this.privacyAccepted()) return;
     const normalized = this.validateCredentials();
     if (!normalized) return;
     this.busy.set(true);

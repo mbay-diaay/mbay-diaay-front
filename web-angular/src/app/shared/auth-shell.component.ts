@@ -1,6 +1,7 @@
 import "@shared/ui/charte-v2-fonts";
 
 import { Component, inject } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { ExternalLink, LucideAngularModule, Mail, Phone } from "lucide-angular";
 
 import { CRADESC, LOGIN_PHOTOS } from "@/config/brand";
@@ -15,7 +16,7 @@ import { BrandLogoComponent, PhotoSlideshowComponent } from "./ui";
  */
 @Component({
   selector: "app-auth-shell",
-  imports: [LucideAngularModule, BrandLogoComponent, PhotoSlideshowComponent],
+  imports: [LucideAngularModule, BrandLogoComponent, PhotoSlideshowComponent, RouterLink],
   styles: `
     a[href],
     button:not(:disabled) {
@@ -150,6 +151,7 @@ import { BrandLogoComponent, PhotoSlideshowComponent } from "./ui";
                     <lucide-angular [img]="icons.phone" [size]="15" />{{ cradesc.phone }}
                   </a>
                 </div>
+                <a routerLink="/confidentialite" class="link mt-2 inline-block text-[13px]">{{ t()("auth.privacy.link") }}</a>
               </div>
             </div>
           </div>
