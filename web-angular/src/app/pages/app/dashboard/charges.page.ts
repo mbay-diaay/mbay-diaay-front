@@ -4,13 +4,17 @@ import { isApiMode } from "@/lib/api/config";
 import {
   cancelExpense,
   createExpense,
+  getExpenseSummary,
   listExpenses,
+  type ExpenseSummaryDto,
   type ExpenseCategoryDto,
   type ExpenseDto,
 } from "@/lib/api/exploitation";
 import type { PageMeta } from "@/lib/api/pagination";
+import { listPlots, type ApiPlot } from "@/lib/api/plots";
 import { fmtDate, nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
+import { CampaignFieldComponent } from "../../../features/agronomy/campaign-field.component";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
 import { StoreService } from "@shared/store.service";
@@ -51,6 +55,7 @@ type ChargeRow = {
   selector: "app-charges-page",
   imports: [
     AppShellComponent,
+    CampaignFieldComponent,
     UiPageHeaderComponent,
     UiEmptyComponent,
     UiEmptyStateComponent,
@@ -138,7 +143,7 @@ type ChargeRow = {
                   <td>{{ row.scoop }}</td>
                   <td>{{ row.crop }}</td>
                   <td>{{ row.campaign || "—" }}</td>
-                  <td><span class="badge" style="background: var(--v2-sauge); color: var(--v2-foret)">{{ row.category }}</span></td>
+                  <td><span class="badge" style="background: var(--v2-sauge); color: var(--v2-foret)">{{ categoryLabel(row.category) }}</span></td>
                   <td>{{ row.label }}</td>
                   <td class="num">{{ fcfa(row.amount) }}</td>
                   @if (store.can("expense.write")) {
@@ -187,8 +192,15 @@ type ChargeRow = {
             label="Producteur"
             [scoopId]="scoopFilter() || undefined"
             [selected]="selectedProducer()"
-            (selectedChange)="selectedProducer.set($event)"
+            (selectedChange)="chooseProducer($event)"
           />
+          @if (selectedProducer()) {
+            <div>
+              <p class="lbl mb-2">{{ t()("exploitation.form.plot") }}</p>
+              <ui-select [label]="t()('exploitation.form.plot')" [options]="plotOptions()" [value]="formPlot()" (valueChange)="formPlot.set($event)" />
+            </div>
+          }
+          <ui-text-field [label]="t()('exploitation.form.date')" type="date" [value]="formDate()" (valueChange)="formDate.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
             <div>
               <p class="lbl mb-2">Catégorie</p>
@@ -203,8 +215,8 @@ type ChargeRow = {
           </div>
           <ui-text-field label="Libellé de la charge" placeholder="Ex. : Achat engrais NPK" [value]="formLabel()" (valueChange)="formLabel.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field label="Montant (FCFA)" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
-            <ui-text-field label="Campagne" placeholder="Ex. : 2026-2027" optional="facultatif" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
+            <ui-text-field label="Montant (FCFA)" [placeholder]="t()('exploitation.form.amountExample')" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
+            <app-campaign-field [scoopId]="selectedProducer()?.scoopId ?? ''" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
           </div>
         </div>
         <div modal-footer class="flex justify-end gap-3">
@@ -212,7 +224,7 @@ type ChargeRow = {
           <button
             type="button"
             class="btn btn-primary"
-            [disabled]="saving() || !formCrop().trim() || !formLabel().trim() || !(+formAmount() > 0)"
+            [disabled]="saving() || !selectedProducer() || !formDate() || !formCrop().trim() || !formLabel().trim() || !(+formAmount() > 0)"
             (click)="submitCreate()"
           >
             <span>Enregistrer</span>
@@ -265,7 +277,7 @@ export default class ChargesPage {
   protected readonly formCategory = signal<ExpenseCategoryDto>("intrants");
   protected readonly formCrop = signal("");
   protected readonly formLabel = signal("");
-  protected readonly formAmount = signal("15000");
+  protected readonly formAmount = signal("");
   protected readonly formCampaign = signal("");
 
   protected readonly cancelTarget = signal<ChargeRow | null>(null);
@@ -278,7 +290,25 @@ export default class ChargesPage {
     { value: "irrigation", label: "Irrigation" },
     { value: "location de matériel", label: "Location de matériel" },
     { value: "autre", label: "Autre" },
+    { value: "amortissement", label: "Amortissement (charge fixe)" },
+    { value: "frais financiers", label: "Frais financiers (charge fixe)" },
+    { value: "foncier", label: "Foncier (charge fixe)" },
   ];
+
+  protected categoryLabel(category: string): string {
+    return this.categoryOptions.find((option) => option.value === category)?.label ?? category;
+  }
+
+  protected readonly formDate = signal("");
+  protected readonly formPlot = signal("");
+  private readonly plots = signal<ApiPlot[]>([]);
+  protected readonly plotOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("exploitation.form.noPlot") },
+    ...this.plots().map((plot) => {
+      const area = plot.areaHa ?? plot.declaredAreaHa;
+      return { value: plot.id, label: area ? `${plot.code} · ${nf.format(area)} ha` : plot.code };
+    }),
+  ]);
 
   protected readonly scoopFilterOptions = computed<SelectOption[]>(() => [
     { value: "", label: "Toutes les coopératives" },
@@ -314,6 +344,7 @@ export default class ChargesPage {
       });
       this.apiMeta.set({ total: res.total, page: res.page, limit: res.limit, pages: res.pages });
       this.apiRows.set(res.items.map((e) => this.mapApiExpense(e)));
+      this.summary.set(await getExpenseSummary({ q, scoopId: scoopId || undefined, category: category || undefined }));
     } finally {
       this.loading.set(false);
     }
@@ -342,19 +373,18 @@ export default class ChargesPage {
 
   protected readonly pager = computed(() => this.serverPager);
 
+  private readonly summary = signal<ExpenseSummaryDto | null>(null);
+
+  /** Totaux calculés par le serveur sur toute la sélection, pas seulement la page affichée. */
   protected readonly stats = computed<StatCard[]>(() => {
     const t = this.t();
-    const rows = this.apiRows();
-    const total = rows.reduce((s, r) => s + r.amount, 0);
-    const producers = new Set(rows.map((r) => r.producer)).size;
-    const byCat = new Map<string, number>();
-    for (const r of rows) byCat.set(r.category, (byCat.get(r.category) ?? 0) + r.amount);
-    const top = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
+    const summary = this.summary();
+    const top = summary?.byCategory[0];
     return [
-      { label: t("apercu.charges.count"), value: nf.format(this.apiMeta().total), sub: "", icon: "payments", bg: "", fg: "" },
-      { label: t("apercu.charges.total"), value: fcfa(total), sub: "", icon: "account_balance", ...TONE.info },
-      { label: t("apercu.charges.top"), value: top?.[0] ?? "—", sub: top ? fcfa(top[1]) : "", icon: "inventory_2", ...TONE.succes },
-      { label: t("apercu.charges.producers"), value: nf.format(producers), sub: "", icon: "group", ...TONE.attente },
+      { label: t("apercu.charges.count"), value: nf.format(summary?.count ?? 0), sub: "", icon: "payments", bg: "", fg: "" },
+      { label: t("apercu.charges.total"), value: fcfa(summary?.totalFcfa ?? 0), sub: "", icon: "account_balance", ...TONE.info },
+      { label: t("apercu.charges.top"), value: top ? this.categoryLabel(top.category) : "—", sub: top ? fcfa(top.totalFcfa) : "", icon: "inventory_2", ...TONE.succes },
+      { label: t("apercu.charges.producers"), value: nf.format(summary?.producers ?? 0), sub: "", icon: "group", ...TONE.attente },
     ];
   });
 
@@ -376,10 +406,30 @@ export default class ChargesPage {
     this.page.set(1);
   }
 
+  protected chooseProducer(producer: ProducerSelection | null) {
+    this.selectedProducer.set(producer);
+    this.formPlot.set("");
+    this.plots.set([]);
+    if (producer) void this.loadPlots(producer.id);
+  }
+
+  private async loadPlots(producerId: string) {
+    try {
+      const page = await listPlots({ producerId, limit: 100 });
+      if (this.selectedProducer()?.id === producerId) this.plots.set(page.items);
+    } catch {
+      this.plots.set([]);
+    }
+  }
+
   protected openCreate() {
-    this.selectedProducer.set(null);
+    this.chooseProducer(null);
+    this.formDate.set(new Date().toISOString().slice(0, 10));
+    this.formCategory.set("intrants");
     this.formCrop.set("");
     this.formLabel.set("");
+    this.formAmount.set("");
+    this.formCampaign.set("");
     this.createOpen.set(true);
   }
 
@@ -397,7 +447,8 @@ export default class ChargesPage {
         category: this.formCategory(),
         label: this.formLabel().trim(),
         amountFcfa: Math.round(Number(this.formAmount())),
-        expenseDate: new Date().toISOString().slice(0, 10),
+        plotId: this.formPlot() || undefined,
+        expenseDate: this.formDate(),
       });
       this.createOpen.set(false);
       this.reloadTick.update((v) => v + 1);

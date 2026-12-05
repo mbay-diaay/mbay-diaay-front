@@ -995,7 +995,12 @@ const SEASON_KEYS = [
                     [onSelect]="selectPlot"
                   />
                 </div>
-                <p class="sub px-5 py-3">{{ t()("producteurs.detail.plotsMapHint") }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                  <p class="sub">{{ t()("producteurs.detail.plotsMapHint") }}</p>
+                  @if (apiMode) {
+                    <a class="text-sm font-extrabold hover:underline" style="color: var(--v2-foret)" routerLink="/dashboard/carte" [queryParams]="{ parcelle: selectedPlotId() ?? plots()[0]!.id }">{{ t()("sig.plot.open") }}</a>
+                  }
+                </div>
               </section>
             }
           </div>
@@ -1859,6 +1864,7 @@ export default class ProducteurDetailPage {
   private readonly snackbar = inject(SnackbarService);
 
   readonly selectedPlotId = signal<string | undefined>(undefined);
+  protected readonly apiMode = isApiMode();
   readonly selectPlot = (id: string) => this.selectedPlotId.set(id);
 
   // ------------------------------------------------ Import Kobo : parcelles, production, photos

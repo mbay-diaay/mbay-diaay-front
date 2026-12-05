@@ -32,9 +32,11 @@ export function listReports(query: PageQuery = {}) {
   return apiFetch<Page<ApiReport>>(withPage("/reports", query));
 }
 
-/** Le fichier CSV d'un rapport (le téléchargement est audité par le serveur). */
-export function downloadReportBlob(id: string) {
-  return apiFetchBlob(`/reports/${encodeURIComponent(id)}/download`);
+export type ReportFormat = "csv" | "pdf";
+
+/** Le fichier d'un rapport, en CSV ou en PDF (le téléchargement est audité par le serveur). */
+export function downloadReportBlob(id: string, format: ReportFormat = "csv") {
+  return apiFetchBlob(`/reports/${encodeURIComponent(id)}/download${format === "pdf" ? "?format=pdf" : ""}`);
 }
 
 /** Corps de la demande de génération : seules les valeurs renseignées partent. */

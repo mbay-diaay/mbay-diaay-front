@@ -84,6 +84,11 @@ let nextId = 0;
       border: 2px solid var(--v2-foret);
       box-shadow: var(--v2-halo);
     }
+    input:disabled {
+      background: var(--v2-creme);
+      color: var(--v2-gris-texte);
+      cursor: not-allowed;
+    }
     input[aria-invalid="true"] {
       border: 2px solid var(--v2-erreur-fg);
     }
@@ -126,6 +131,7 @@ let nextId = 0;
         [attr.aria-invalid]="error() ? true : null"
         [attr.aria-describedby]="describedBy()"
         [value]="value()"
+        [disabled]="disabled()"
         (input)="onInput($any($event.target))"
       />
     </div>
@@ -149,6 +155,7 @@ export class TextFieldComponent {
   readonly autocomplete = input("");
   readonly inputmode = input("");
   readonly maxlength = input<number | null>(null);
+  readonly disabled = input(false);
   /** Champ type de l'app : placeholder d'exemple, icône, clavier, longueur (voir `field-presets.ts`). */
   readonly preset = input<FieldPreset | null>(null);
   readonly valueChange = output<string>();

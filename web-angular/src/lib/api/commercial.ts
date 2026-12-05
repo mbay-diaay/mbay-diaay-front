@@ -53,6 +53,7 @@ export type StockMovementBody = {
   kind: "distribution" | "consommation" | "perte";
   quantity: number;
   memberId?: string;
+  memberName?: string;
   note?: string;
 };
 
@@ -63,6 +64,7 @@ export type StockMovementDto = {
   kind: "distribution" | "consommation" | "perte";
   quantity: number;
   memberId: string | null;
+  memberName: string;
   note: string | null;
   recordedBy: string;
   cancelledAt: string | null;
@@ -149,7 +151,7 @@ export type SaleDto = {
   paidFcfa: number;
   paymentStatus: "payé" | "partiel" | "impayé";
   buyer: string;
-  channel: "local" | "dakar" | "export" | "autre";
+  channel: string;
   saleDate: string;
   cancelledAt: string | null;
   cancelReason: string | null;
@@ -166,7 +168,7 @@ export type CreateSaleBody = {
   pricePerKgFcfa: number;
   paidFcfa?: number;
   buyer?: string;
-  channel?: "local" | "dakar" | "export" | "autre";
+  channel?: string;
   saleDate: string;
 };
 
@@ -187,8 +189,7 @@ function buildFilterParams(q: Omit<CommercialQuery, "page" | "limit">): URLSearc
 }
 
 function buildQuery(q: CommercialQuery): string {
-  const qs = buildFilterParams(q).toString();
-  return withPage(qs ? `?${qs}` : "", q);
+  return withPage("", { ...Object.fromEntries(buildFilterParams(q)), page: q.page, limit: q.limit });
 }
 
 export type CommercialStatsDto = {
@@ -330,4 +331,75 @@ export function cancelSale(saleId: string, reason: string): Promise<SaleDto> {
     method: "POST",
     body: { reason },
   });
+}
+
+export type StockSummaryRow = {
+  category: string;
+  itemName: string;
+  unit: string;
+  lotCount: number;
+  receivedQty: number;
+  remainingQty: number;
+  valueFcfa: number;
+  lowLotCount: number;
+};
+
+export type CreditMemberRow = {
+  scoopId: string;
+  memberId: string;
+  memberName: string;
+  creditCount: number;
+  grantedFcfa: number;
+  repaidFcfa: number;
+  remainingFcfa: number;
+  overdueCount: number;
+  nextDueAt: string | null;
+};
+
+export type DueInstallmentRow = {
+  creditId: string;
+  scoopId: string;
+  memberName: string;
+  purpose: string;
+  dueDate: string;
+  amountFcfa: number;
+  overdue: boolean;
+};
+
+export type CreditTreasuryDto = {
+  months: { month: string; grantedFcfa: number; repaidFcfa: number }[];
+  overdueFcfa: number;
+  dueIn30DaysFcfa: number;
+  dueIn90DaysFcfa: number;
+  upcoming: Page<DueInstallmentRow>;
+};
+
+export type SalesGroup = "producer" | "campaign" | "crop" | "month" | "channel";
+
+export type SalesSummaryRow = {
+  key: string;
+  label: string;
+  saleCount: number;
+  quantityKg: number;
+  totalFcfa: number;
+  paidFcfa: number;
+  receivableFcfa: number;
+  averagePriceFcfa: number;
+};
+
+export function getStockSummary(query: CommercialQuery = {}): Promise<Page<StockSummaryRow>> {
+  return apiFetch<Page<StockSummaryRow>>(`/commercial/stocks/summary${buildQuery(query)}`);
+}
+
+export function getCreditsByMember(query: CommercialQuery = {}): Promise<Page<CreditMemberRow>> {
+  return apiFetch<Page<CreditMemberRow>>(`/commercial/credits/members${buildQuery(query)}`);
+}
+
+export function getCreditTreasury(query: CommercialQuery = {}): Promise<CreditTreasuryDto> {
+  return apiFetch<CreditTreasuryDto>(`/commercial/credits/treasury${buildQuery(query)}`);
+}
+
+export function getSalesSummary(groupBy: SalesGroup, query: CommercialQuery = {}): Promise<Page<SalesSummaryRow>> {
+  const path = buildQuery(query);
+  return apiFetch<Page<SalesSummaryRow>>(`/commercial/sales/summary${path}${path.includes("?") ? "&" : "?"}groupBy=${groupBy}`);
 }

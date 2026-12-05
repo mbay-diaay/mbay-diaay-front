@@ -3,7 +3,10 @@ import { NgTemplateOutlet } from "@angular/common";
 import { RouterLink } from "@angular/router";
 import type { ChartConfiguration } from "chart.js";
 
+import { listCampaignOverview, listCampaigns, type CampaignDto, type CampaignTotalsDto } from "@/lib/api/agronomy";
 import { isApiMode } from "@/lib/api/config";
+import { isConsolidated } from "@/lib/scope";
+import { CampaignOverviewComponent } from "../agronomy/campaign-overview.component";
 import { fetchRecentAudit } from "@/lib/api/audit";
 import type { ProducerStats } from "@/lib/api/producers";
 import { getStatsOverview, type StatsMembers, type StatsNetwork } from "@/lib/api/stats";
@@ -48,7 +51,8 @@ function sparkPaths(series: number[]): { line: string; area: string } {
  */
 @Component({
   selector: "app-index-page",
-  imports: [RouterLink, NgTemplateOutlet, AppShellComponent, UiChartComponent, IconComponent, ProducersOverviewComponent],
+  imports: [
+    CampaignOverviewComponent,RouterLink, NgTemplateOutlet, AppShellComponent, UiChartComponent, IconComponent, ProducersOverviewComponent],
   styles: `
     .mono {
       font-family: var(--v2-font-mono);
@@ -262,6 +266,10 @@ function sparkPaths(series: number[]): { line: string; area: string } {
       <div class="board mt-8" [style.--areas]="layout().lg" [style.--areas-sm]="layout().sm">
         <!-- Producteurs en chiffres : après la campagne et le réseau (effectifs, genre, âge, handicap ; serveur) -->
         <app-producers-overview style="grid-area: producers" />
+        <!-- Qui mène quelle campagne en ce moment : juste sous la grande carte de la campagne. -->
+        @if (showCooperativeCampaigns()) {
+          <app-campaign-overview style="grid-area: coops; min-width: 0" [running]="true" [featured]="featuredCampaign()" />
+        }
         <section
           class="relative overflow-hidden rounded-[28px] p-6 sm:p-8"
           style="grid-area: campaign; background: var(--v2-foret); color: var(--v2-blanc)"
@@ -373,11 +381,6 @@ function sparkPaths(series: number[]): { line: string; area: string } {
                 </div>
               }
             </dl>
-            @if (campaign().allCampaigns) {
-              <p class="relative mt-3 text-[12px] font-semibold" style="color: color-mix(in oklab, var(--v2-blanc) 70%, transparent)">
-                {{ t()("dashboard.campaign.allNote") }}
-              </p>
-            }
           }
         </section>
 
@@ -773,6 +776,7 @@ function sparkPaths(series: number[]): { line: string; area: string } {
 })
 export default class IndexPage {
   protected readonly store = inject(StoreService);
+  protected readonly apiMode = isApiMode();
   protected readonly localeService = inject(LocaleService);
   protected readonly t = this.localeService.t;
   protected readonly fmtDateTime = fmtDateTime;
@@ -977,9 +981,11 @@ export default class IndexPage {
     const full = (area: string) => Array(6).fill(area).join(" ");
     // « Producteurs en chiffres » : après la campagne et le réseau (mode serveur, droit de lecture des producteurs).
     const producers = isApiMode() && this.store.can("producer.read") ? [full("producers")] : [];
+    const coops = this.showCooperativeCampaigns() ? [full("coops")] : [];
     const rows = consolidated
       ? [
           "campaign campaign campaign campaign meetings meetings",
+          ...coops,
           ...(this.network().length ? [full("network")] : []),
           ...producers,
           full("kpis"),
@@ -991,6 +997,7 @@ export default class IndexPage {
           "todo todo todo todo quality quality",
           full("kpis"),
           "campaign campaign campaign campaign meetings meetings",
+          ...coops,
           ...producers,
           ...(ranking ? [full("ranking")] : []),
           full("chart"),
@@ -1078,10 +1085,73 @@ export default class IndexPage {
   });
 
   /** Campagne « en cours » (sinon la plus récente) : avancement dans le temps + parcelles relevées. */
+  /** Mode API : les campagnes en cours viennent du serveur, jamais des données de démonstration. */
+  private readonly serverCampaigns = signal<CampaignDto[]>([]);
+  private readonly canReadCampaigns = computed(() => this.store.can("campaign.read"));
+  private readonly loadRunningCampaigns = effect(() => {
+    if (!isApiMode() || !this.canReadCampaigns()) return;
+    untracked(
+      () =>
+        void listCampaigns({ status: "en cours", limit: 100 })
+          .then((response) => this.serverCampaigns.set(response.items))
+          .catch(() => this.serverCampaigns.set([])),
+    );
+  });
+
+  /** Chiffres propres à chaque campagne en cours (plans des coopératives qui la suivent). */
+  private readonly serverTotalsByCampaign = signal<CampaignTotalsDto[] | null>(null);
+  private readonly loadCampaignTotals = effect(() => {
+    if (!isApiMode() || !this.showCooperativeCampaigns()) return;
+    untracked(
+      () =>
+        void listCampaignOverview({ status: "en cours", page: 1, limit: 1 })
+          .then((response) => this.serverTotalsByCampaign.set(response.totals))
+          .catch(() => this.serverTotalsByCampaign.set(null)),
+    );
+  });
+
+  /** Chiffres de la grande carte en mode serveur ; « — » tant qu'ils ne sont pas connus, jamais un faux 0. */
+  private serverCampaignStats() {
+    const t = this.t();
+    const featured = this.featuredCampaign();
+    const totals = this.serverTotalsByCampaign();
+    const found = totals?.find((x) => x.campaign === featured?.name && x.ownerScoopId === featured?.scoopId);
+    const value = (pick: (x: CampaignTotalsDto) => string) =>
+      !totals ? "—" : pick(found ?? { campaign: "", ownerScoopId: "", producers: 0, plans: 0, validatedPlans: 0, areaHa: 0 });
+    const n = (v: number) => this.localeService.formatNumber(v);
+    return [
+      { label: t("dashboard.campaign.producers"), value: value((x) => n(x.producers)) },
+      { label: t("dashboard.campaign.validatedPlans"), value: value((x) => `${n(x.validatedPlans)}/${n(x.plans)}`) },
+      { label: t("dashboard.campaign.plannedArea"), value: value((x) => t("dashboard.kpi.unitHa", { value: nf1.format(x.areaHa) })) },
+    ];
+  }
+
+  private runningCampaign() {
+    if (!isApiMode()) {
+      const list = [...this.store.state().campaigns].sort((a, b) => b.start.localeCompare(a.start));
+      return list.find((x) => x.status === "en cours") ?? list[0];
+    }
+    // Le réseau suit la campagne de la zone ; une coopérative la sienne, à défaut celle de la zone.
+    const running = this.serverCampaigns();
+    const zoneFirst = isConsolidated(this.store.state().session);
+    const found = running.find((x) => !x.scoopId === zoneFirst) ?? running[0];
+    return found && { name: found.name, start: found.startDate, end: found.endDate };
+  }
+
+  protected readonly featuredCampaign = computed(() => {
+    if (!isApiMode()) return null;
+    const running = this.serverCampaigns();
+    const zoneFirst = isConsolidated(this.store.state().session);
+    const found = running.find((x) => !x.scoopId === zoneFirst) ?? running[0];
+    return found ? { name: found.name, scoopId: found.scoopId } : null;
+  });
+
+  protected readonly showCooperativeCampaigns = computed(
+    () => isApiMode() && this.store.can("campaign.read") && this.store.can("plan.read"),
+  );
+
   protected readonly campaign = computed(() => {
-    const s = this.store.state();
-    const list = [...s.campaigns].sort((a, b) => b.start.localeCompare(a.start));
-    const c = list.find((x) => x.status === "en cours") ?? list[0];
+    const c = this.runningCampaign();
     const empty = {
       name: null as string | null,
       start: "",
@@ -1089,7 +1159,6 @@ export default class IndexPage {
       pct: 0,
       remaining: 0,
       stats: [] as { label: string; value: string }[],
-      allCampaigns: false,
     };
     if (!c) return empty;
     const start = new Date(c.start).getTime();
@@ -1104,25 +1173,20 @@ export default class IndexPage {
     const n = (v: number) => this.localeService.formatNumber(v);
     return {
       name: c.name,
-      // Mode API : les parcelles ne sont pas rattachées à une campagne par le serveur → chiffres de toutes les campagnes.
-      allCampaigns: api,
       start: fmtDate(c.start),
       end: fmtDate(c.end),
       pct,
       remaining,
-      stats: [
-        { label: t("dashboard.campaign.plots"), value: n(api ? this.data().plotsCount : plots.length) },
-        {
-          label: t("dashboard.campaign.validated"),
-          value: n(api ? this.data().plotsValidated : plots.filter((p) => p.status === "validée").length),
-        },
-        {
-          label: t("dashboard.campaign.area"),
-          value: t("dashboard.kpi.unitHa", {
-            value: nf1.format(api ? this.data().measuredHa : plots.reduce((sum, p) => sum + (p.measured || 0), 0)),
-          }),
-        },
-      ],
+      stats: api
+        ? this.serverCampaignStats()
+        : [
+            { label: t("dashboard.campaign.plots"), value: n(plots.length) },
+            { label: t("dashboard.campaign.validated"), value: n(plots.filter((p) => p.status === "validée").length) },
+            {
+              label: t("dashboard.campaign.area"),
+              value: t("dashboard.kpi.unitHa", { value: nf1.format(plots.reduce((sum, p) => sum + (p.measured || 0), 0)) }),
+            },
+          ],
     };
   });
 

@@ -15,6 +15,9 @@ import { admin } from "./messages/admin";
 import { auth } from "./messages/auth";
 import { shell as shellMessages } from "./messages/shell";
 import { organisations } from "./messages/organisations";
+import { commercial } from "./messages/commercial";
+import { agronomie } from "./messages/agronomie";
+import { cartographie } from "./messages/cartographie";
 import { imports } from "./messages/imports";
 import { calendrier } from "./messages/calendrier";
 import { guard } from "./messages/guard";
@@ -57,18 +60,18 @@ export const fr = {
   "modules.administratif.action": "Gérer",
   "modules.administratif.purpose":
     "Les personnes et la coopérative : membres, adhésions, producteurs, organisations et GIE.",
-  "modules.commercial.name": "Commercial",
+  "modules.commercial.name": "Gestion commerciale",
   "modules.commercial.action": "Échanger",
   "modules.commercial.purpose": "Stocks, ventes, crédits et trésorerie de la coopérative.",
-  "modules.exploitation.name": "Exploitation",
+  "modules.exploitation.name": "Compte d'exploitation",
   "modules.exploitation.action": "Mesurer",
   "modules.exploitation.purpose":
     "La rentabilité : charges, revenus, marges et exploitations en difficulté.",
-  "modules.agronomique.name": "Agronomique",
+  "modules.agronomique.name": "Gestion agronomique",
   "modules.agronomique.action": "Conduire",
   "modules.agronomique.purpose":
     "Les cultures : plans d'exploitation, campagnes, calendriers et écarts entre prévu et réel.",
-  "modules.sig.name": "SIG",
+  "modules.sig.name": "Cartographie (SIG)",
   "modules.sig.action": "Localiser",
   "modules.sig.purpose": "Le foncier : parcelles, superficies, carte et anomalies spatiales.",
 
@@ -92,6 +95,9 @@ export const fr = {
   ...auth,
   ...shellMessages,
   ...organisations,
+  ...commercial,
+  ...agronomie,
+  ...cartographie,
   ...imports,
   ...calendrier,
   ...guard,

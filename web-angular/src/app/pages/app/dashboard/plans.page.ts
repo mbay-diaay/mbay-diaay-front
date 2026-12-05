@@ -3,8 +3,10 @@ import { Component, computed, effect, inject, signal } from "@angular/core";
 import { isApiMode } from "@/lib/api/config";
 import {
   createPlan,
+  duplicatePlans,
   getAgronomyStats,
   listCampaigns,
+  uniqueByName,
   listOperations,
   listPlans,
   updatePlan,
@@ -13,7 +15,9 @@ import {
   type CampaignDto,
   type OperationDto,
   type PlanDto,
+  type PlanInputDto,
 } from "@/lib/api/agronomy";
+import { listPlots, type ApiPlot } from "@/lib/api/plots";
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
@@ -39,7 +43,10 @@ import {
   type StatCard,
 } from "@shared/ui";
 
-type DraftLine = { crop: string; areaHa: string; sowingMonth: string };
+type DraftInput = { name: string; quantity: string; unit: string };
+type DraftLine = { crop: string; areaHa: string; sowingMonth: string; plotId: string; expectedKg: string; inputs: DraftInput[] };
+
+const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plotId: "", expectedKg: "", inputs: [] });
 
 @Component({
   selector: "app-plans-page",
@@ -61,10 +68,15 @@ type DraftLine = { crop: string; areaHa: string; sowingMonth: string };
     <app-shell [perm]="perms" [area]="t()('nav.item.plans')">
       <ui-page-header [title]="t()('nav.item.plans')" [description]="t()('agronomique.plans.description')">
         @if (apiMode && store.can("plan.write")) {
-          <button actions type="button" class="btn btn-primary" (click)="openCreate()">
-            <span>Nouveau plan</span>
-            <span class="btn-chip" aria-hidden="true"><ui-icon name="add" [size]="16" /></span>
-          </button>
+          <div actions class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-ghost" (click)="openDuplicate()">
+              <ui-icon name="content_copy" [size]="18" />{{ t()("agro.plans.duplicate") }}
+            </button>
+            <button type="button" class="btn btn-primary" (click)="openCreate()">
+              <span>Nouveau plan</span>
+              <span class="btn-chip" aria-hidden="true"><ui-icon name="add" [size]="16" /></span>
+            </button>
+          </div>
         }
       </ui-page-header>
 
@@ -172,21 +184,24 @@ type DraftLine = { crop: string; areaHa: string; sowingMonth: string };
               label="Producteur"
               [scoopId]="scoopFilter() || undefined"
               [selected]="selectedProducer()"
-              (selectedChange)="selectedProducer.set($event)"
+              (selectedChange)="chooseProducer($event)"
             />
           }
-          <ui-select label="Campagne" [options]="campaignOptions()" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
+          <div>
+            <p class="lbl mb-2">{{ t()("agro.prod.campaign") }}</p>
+            <ui-select label="Campagne" [options]="formCampaignOptions()" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
+          </div>
           <div class="flex items-center justify-between">
             <p class="lbl">Cultures prévues ({{ formLines().length }})</p>
             <button type="button" class="btn btn-ghost" style="height: 34px; padding: 0 12px; font-size: 13px" (click)="addLine()">
               <ui-icon name="add" [size]="16" /> Ajouter une culture
             </button>
           </div>
-          <div class="grid max-h-60 gap-3 overflow-y-auto pr-1">
-            @for (line of formLines(); track $index) {
+          <div class="grid max-h-[46vh] gap-3 overflow-y-auto pr-1">
+            @for (line of formLines(); track $index; let lineIndex = $index) {
               <div class="grid items-end gap-3 rounded-xl border p-3 sm:grid-cols-[1.3fr_0.8fr_0.9fr_auto]" style="border-color: var(--border)">
                 <ui-text-field label="Culture" placeholder="Ex. : Oignon" [value]="line.crop" (valueChange)="patchLine($index, 'crop', $event)" />
-                <ui-text-field label="Surface (ha)" type="number" [value]="line.areaHa" (valueChange)="patchLine($index, 'areaHa', $event)" />
+                <ui-text-field label="Surface (ha)" type="number" placeholder="Ex. : 0.5" [value]="line.areaHa" (valueChange)="patchLine($index, 'areaHa', $event)" />
                 <ui-text-field label="Mois semis" type="text" placeholder="AAAA-MM" optional="facultatif" [value]="line.sowingMonth" (valueChange)="patchLine($index, 'sowingMonth', $event)" />
                 <button
                   type="button"
@@ -197,6 +212,31 @@ type DraftLine = { crop: string; areaHa: string; sowingMonth: string };
                 >
                   <ui-icon name="delete" [size]="18" />
                 </button>
+                <div class="grid items-end gap-3 sm:col-span-4 sm:grid-cols-2">
+                  <div>
+                    <p class="lbl mb-2">{{ t()("agro.plans.plot") }}</p>
+                    <ui-select [label]="t()('agro.plans.plot')" [options]="plotOptions()" [value]="line.plotId" (valueChange)="choosePlot($index, $event)" />
+                  </div>
+                  <ui-text-field [label]="t()('agro.plans.expected')" type="number" [placeholder]="t()('agro.plans.expectedExample')" [value]="line.expectedKg" (valueChange)="patchLine($index, 'expectedKg', $event)" />
+                </div>
+                <div class="grid gap-2 sm:col-span-4">
+                  <div class="flex items-center justify-between">
+                    <p class="lbl">{{ t()("agro.plans.inputs") }}</p>
+                    <button type="button" class="btn btn-ghost" style="height: 32px; padding: 0 10px; font-size: 12px" (click)="addInput($index)">
+                      <ui-icon name="add" [size]="14" /> {{ t()("agro.plans.addInput") }}
+                    </button>
+                  </div>
+                  @for (input of line.inputs; track $index; let inputIndex = $index; ) {
+                    <div class="grid items-end gap-2 sm:grid-cols-[1.4fr_0.8fr_0.7fr_auto]">
+                      <ui-text-field [label]="t()('agro.plans.inputName')" [placeholder]="t()('agro.plans.inputNameExample')" [value]="input.name" (valueChange)="patchInput(lineIndex, inputIndex, 'name', $event)" />
+                      <ui-text-field [label]="t()('agro.plans.inputQuantity')" type="number" [value]="input.quantity" (valueChange)="patchInput(lineIndex, inputIndex, 'quantity', $event)" />
+                      <ui-text-field [label]="t()('agro.plans.inputUnit')" [placeholder]="t()('agro.plans.inputUnitExample')" [value]="input.unit" (valueChange)="patchInput(lineIndex, inputIndex, 'unit', $event)" />
+                      <button type="button" class="act act-danger" [title]="t()('agro.plans.removeInput')" [attr.aria-label]="t()('agro.plans.removeInput')" (click)="removeInput(lineIndex, inputIndex)">
+                        <ui-icon name="delete" [size]="18" />
+                      </button>
+                    </div>
+                  }
+                </div>
               </div>
             }
           </div>
@@ -206,6 +246,28 @@ type DraftLine = { crop: string; areaHa: string; sowingMonth: string };
           <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">Annuler</button>
           <button type="button" class="btn btn-primary" [disabled]="saving() || !canSubmit()" (click)="submitForm()">
             <span>{{ editing() ? "Enregistrer" : "Créer le plan" }}</span>
+            <span class="btn-chip" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
+          </button>
+        </div>
+      </ui-modal>
+    }
+
+    @if (duplicateOpen()) {
+      <ui-modal [open]="true" [title]="t()('agro.plans.duplicate')" [description]="t()('agro.plans.duplicateHint')" icon="content_copy" tone="brand" (closed)="duplicateOpen.set(false)">
+        <div class="grid items-start gap-4 sm:grid-cols-2">
+          <div>
+            <p class="lbl mb-2">{{ t()("agro.plans.from") }}</p>
+            <ui-select [label]="t()('agro.plans.from')" [options]="campaignOptions()" [value]="duplicateFrom()" (valueChange)="duplicateFrom.set($event)" />
+          </div>
+          <div>
+            <p class="lbl mb-2">{{ t()("agro.plans.to") }}</p>
+            <ui-select [label]="t()('agro.plans.to')" [options]="targetOptions()" [value]="duplicateTo()" (valueChange)="duplicateTo.set($event)" />
+          </div>
+        </div>
+        <div modal-footer class="flex justify-end gap-3">
+          <button type="button" class="btn btn-ghost" (click)="duplicateOpen.set(false)">{{ t()("agro.cancel") }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !duplicateFrom() || !duplicateTo() || duplicateFrom() === duplicateTo()" (click)="submitDuplicate()">
+            <span>{{ t()("agro.confirm") }}</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
           </button>
         </div>
@@ -232,7 +294,15 @@ type DraftLine = { crop: string; areaHa: string; sowingMonth: string };
             <div class="grid gap-2">
               @for (line of plan.lines; track $index) {
                 <div class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[13px]" style="border-color: var(--border)">
-                  <span class="font-bold">{{ line.crop }}</span>
+                  <span class="min-w-0">
+                    <span class="block font-bold">{{ line.crop }}{{ line.plotCode ? " · " + line.plotCode : "" }}</span>
+                    @if (line.expectedKg) {
+                      <span class="sub block">{{ t()("agro.plans.expected") }} : {{ nf.format(line.expectedKg) }}</span>
+                    }
+                    @if (line.inputs?.length) {
+                      <span class="sub block">{{ t()("agro.plans.inputs") }} : {{ inputsText(line.inputs!) }}</span>
+                    }
+                  </span>
                   <span class="flex items-center gap-4">
                     @if (line.sowingMonth) {
                       <span style="color: var(--ink-2)">Semis : {{ line.sowingMonth }}</span>
@@ -298,13 +368,31 @@ export default class PlansPage {
   private readonly meta = signal<PageMeta>({ total: 0, page: 1, limit: 20, pages: 1 });
   private readonly overview = signal<AgronomyStatsDto | null>(null);
   private readonly campaigns = signal<CampaignDto[]>([]);
+  /** Campagnes utilisables par la coopérative du plan : les siennes et celles de la zone. */
+  private readonly formCampaigns = signal<CampaignDto[]>([]);
   private readonly reloadTick = signal(0);
 
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<PlanDto | null>(null);
   protected readonly selectedProducer = signal<ProducerSelection | null>(null);
   protected readonly formCampaign = signal("");
-  protected readonly formLines = signal<DraftLine[]>([{ crop: "", areaHa: "1.5", sowingMonth: "" }]);
+  protected readonly formLines = signal<DraftLine[]>([emptyLine()]);
+  protected readonly nf = nf;
+  private readonly plots = signal<ApiPlot[]>([]);
+  protected readonly plotOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("agro.plans.noPlot") },
+    ...this.plots().map((plot) => {
+      const area = plot.areaHa ?? plot.declaredAreaHa;
+      return { value: plot.id, label: area ? `${plot.code} · ${nf.format(area)} ha` : plot.code };
+    }),
+  ]);
+  protected readonly duplicateOpen = signal(false);
+  protected readonly duplicateFrom = signal("");
+  protected readonly duplicateTo = signal("");
+  protected readonly targetOptions = computed<SelectOption[]>(() =>
+    uniqueByName(this.campaigns().filter((campaign) => campaign.status !== "clôturée"))
+      .map((campaign) => ({ value: campaign.name, label: `${campaign.name} (${campaign.status})` })),
+  );
   protected readonly formNotes = signal("");
 
   protected readonly detailTarget = signal<PlanDto | null>(null);
@@ -317,7 +405,10 @@ export default class PlansPage {
     ...this.store.state().scoops.map((s) => ({ value: s.id, label: s.name })),
   ]);
   protected readonly campaignOptions = computed<SelectOption[]>(() =>
-    this.campaigns().map((c) => ({ value: c.name, label: `${c.name} (${c.status})` })),
+    uniqueByName(this.campaigns()).map((c) => ({ value: c.name, label: `${c.name} (${c.status})` })),
+  );
+  protected readonly formCampaignOptions = computed<SelectOption[]>(() =>
+    this.formCampaigns().map((c) => ({ value: c.name, label: `${c.name} (${c.status})` })),
   );
   protected readonly statusOptions: SelectOption[] = [
     { value: "", label: "Tous les statuts" },
@@ -358,7 +449,7 @@ export default class PlansPage {
       const [res, overview, camps] = await Promise.all([
         listPlans({ page, limit, q, status: status || undefined, scoopId: scoopId || undefined }),
         getAgronomyStats(),
-        listCampaigns({ limit: 50 }),
+        listCampaigns({ limit: 100 }),
       ]);
       this.meta.set({ total: res.total, page: res.page, limit: res.limit, pages: res.pages });
       this.rows.set(res.items);
@@ -396,7 +487,79 @@ export default class PlansPage {
   }
 
   protected addLine() {
-    this.formLines.update((list) => [...list, { crop: "", areaHa: "1", sowingMonth: "" }]);
+    this.formLines.update((list) => [...list, emptyLine()]);
+  }
+  protected chooseProducer(producer: ProducerSelection | null) {
+    this.selectedProducer.set(producer);
+    void this.loadFormCampaigns(producer?.scoopId ?? "");
+    this.formLines.update((list) => list.map((line) => ({ ...line, plotId: "" })));
+    void this.loadPlots(producer?.id ?? null);
+  }
+  private async loadFormCampaigns(scoopId: string) {
+    if (!scoopId) {
+      this.formCampaigns.set(this.campaigns().filter((campaign) => !campaign.scoopId));
+      return;
+    }
+    try {
+      const { items } = await listCampaigns({ limit: 100, scoopId });
+      this.formCampaigns.set(items);
+      if (this.editing()) return;
+      // La campagne en cours de la coopérative, sinon celle de la zone.
+      const running = items.filter((campaign) => campaign.status === "en cours");
+      const preferred = running.find((campaign) => campaign.scoopId === scoopId) ?? running[0];
+      if (preferred) this.formCampaign.set(preferred.name);
+      else if (!items.some((campaign) => campaign.name === this.formCampaign())) this.formCampaign.set("");
+    } catch {
+      this.formCampaigns.set([]);
+    }
+  }
+  private async loadPlots(producerId: string | null) {
+    this.plots.set([]);
+    if (!producerId) return;
+    try {
+      this.plots.set((await listPlots({ producerId, limit: 100 })).items);
+    } catch {
+      this.plots.set([]);
+    }
+  }
+  protected choosePlot(index: number, plotId: string) {
+    const plot = this.plots().find((candidate) => candidate.id === plotId);
+    const area = plot?.areaHa ?? plot?.declaredAreaHa;
+    this.formLines.update((list) => list.map((line, position) => (position === index ? { ...line, plotId, areaHa: line.areaHa || (area ? String(area) : "") } : line)));
+  }
+  private patchInputs(index: number, change: (inputs: DraftInput[]) => DraftInput[]) {
+    this.formLines.update((list) => list.map((line, position) => (position === index ? { ...line, inputs: change(line.inputs) } : line)));
+  }
+  protected addInput(index: number) {
+    this.patchInputs(index, (inputs) => [...inputs, { name: "", quantity: "", unit: "kg" }]);
+  }
+  protected removeInput(index: number, inputIndex: number) {
+    this.patchInputs(index, (inputs) => inputs.filter((_, position) => position !== inputIndex));
+  }
+  protected patchInput(index: number, inputIndex: number, field: keyof DraftInput, value: string) {
+    this.patchInputs(index, (inputs) => inputs.map((input, position) => (position === inputIndex ? { ...input, [field]: value } : input)));
+  }
+  protected inputsText(inputs: PlanInputDto[]) {
+    return inputs.map((input) => `${input.name} ${nf.format(input.quantity)} ${input.unit}`).join(", ");
+  }
+  protected openDuplicate() {
+    this.duplicateFrom.set(this.campaigns()[1]?.name ?? "");
+    this.duplicateTo.set(this.targetOptions()[0]?.value ?? "");
+    this.duplicateOpen.set(true);
+  }
+  protected async submitDuplicate() {
+    if (this.saving()) return;
+    this.saving.set(true);
+    try {
+      const result = await duplicatePlans({ fromCampaign: this.duplicateFrom(), toCampaign: this.duplicateTo(), scoopId: this.scoopFilter() || undefined });
+      this.duplicateOpen.set(false);
+      this.reloadTick.update((value) => value + 1);
+      this.snackbar.success(`${this.t()("agro.plans.duplicated")} : ${result.created} · ${result.skipped} ${this.t()("agro.plans.skipped")}`);
+    } catch {
+      this.snackbar.error(this.t()("agro.plans.duplicateError"));
+    } finally {
+      this.saving.set(false);
+    }
   }
   protected removeLine(index: number) {
     this.formLines.update((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : list));
@@ -413,9 +576,9 @@ export default class PlansPage {
 
   protected openCreate() {
     this.editing.set(null);
-    this.selectedProducer.set(null);
-    this.formCampaign.set(this.campaigns()[0]?.name ?? "");
-    this.formLines.set([{ crop: "", areaHa: "1.5", sowingMonth: "" }]);
+    this.formLines.set([emptyLine()]);
+    this.chooseProducer(null);
+    this.formCampaign.set("");
     this.formNotes.set("");
     this.formOpen.set(true);
   }
@@ -423,13 +586,18 @@ export default class PlansPage {
   protected openEdit(row: PlanDto) {
     this.editing.set(row);
     this.formCampaign.set(row.campaign);
+    void this.loadFormCampaigns(row.scoopId);
     this.formLines.set(
       row.lines.map((l) => ({
         crop: l.crop,
         areaHa: String(l.areaHa),
         sowingMonth: l.sowingMonth ?? "",
+        plotId: l.plotId ?? "",
+        expectedKg: l.expectedKg ? String(l.expectedKg) : "",
+        inputs: (l.inputs ?? []).map((input) => ({ name: input.name, quantity: String(input.quantity), unit: input.unit })),
       })),
     );
+    void this.loadPlots(row.producerId);
     this.formNotes.set(row.notes ?? "");
     this.formOpen.set(true);
   }
@@ -453,6 +621,11 @@ export default class PlansPage {
         crop: l.crop.trim(),
         areaHa: Number(l.areaHa),
         sowingMonth: l.sowingMonth.trim() || undefined,
+        plotId: l.plotId || undefined,
+        expectedKg: l.expectedKg.trim() ? Math.round(Number(l.expectedKg)) : undefined,
+        inputs: l.inputs
+          .filter((input) => input.name.trim() && input.unit.trim())
+          .map((input) => ({ name: input.name.trim(), quantity: Number(input.quantity) || 0, unit: input.unit.trim() })),
       }));
       const target = this.editing();
       if (target) {

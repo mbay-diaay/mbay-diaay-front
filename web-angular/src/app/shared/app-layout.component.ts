@@ -9,7 +9,8 @@ import {
   untracked,
   viewChild,
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
+
+import { isApiMode } from "@/lib/api/config";import { CommonModule } from "@angular/common";
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from "@angular/router";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -838,6 +839,9 @@ export class AppLayoutComponent {
     if (!session) return 0;
     if (to !== "/dashboard/qualite") return 0;
     const seesAlerts = can(session, "alert.manage") || can(session, "quality.review");
+    // Mode API : les listes ne sont chargées que sur certains écrans, un total calculé ici changerait d'une page à
+    // l'autre. La pastille compte donc les seules alertes ouvertes lues sur le serveur ; le détail est dans Qualité.
+    if (isApiMode()) return seesAlerts ? this.cniAlerts.openCount() : 0;
     const q = qualityCounts(this.store.state(), seesAlerts ? this.cniAlerts.openCount() : 0);
     return (
       (can(session, "quality.review") ? q.doublons : 0) +

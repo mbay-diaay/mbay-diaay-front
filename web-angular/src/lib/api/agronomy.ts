@@ -29,6 +29,8 @@ export type HistoryEntryDto = { at: string; by: string; action: string };
 
 export type CampaignDto = {
   id: string;
+  /** Coopérative propriétaire ; vide : campagne de la zone. */
+  scoopId: string;
   name: string;
   startDate: string;
   endDate: string;
@@ -46,6 +48,8 @@ export type CalendarStepDto = {
 
 export type CalendarDto = {
   id: string;
+  /** Coopérative propriétaire ; vide : calendrier de la zone. */
+  scoopId: string;
   crop: string;
   version: number;
   status: CalendarStatusDto;
@@ -55,7 +59,26 @@ export type CalendarDto = {
   validatedAt: string | null;
 };
 
-export type PlanLineDto = { plotId: string | null; crop: string; areaHa: number; sowingMonth: string | null };
+export type PlanInputDto = { name: string; quantity: number; unit: string };
+
+export type PlanLineDto = {
+  plotId: string | null;
+  plotCode?: string;
+  crop: string;
+  areaHa: number;
+  sowingMonth: string | null;
+  expectedKg?: number | null;
+  inputs?: PlanInputDto[];
+};
+
+export type PlanLineBody = {
+  plotId?: string;
+  crop: string;
+  areaHa: number;
+  sowingMonth?: string;
+  expectedKg?: number;
+  inputs?: PlanInputDto[];
+};
 
 export type PlanDto = {
   id: string;
@@ -78,7 +101,55 @@ export type OperationDto = {
   kind: OperationKindDto;
   doneAt: string;
   note: string;
+  harvestKg?: number | null;
+  photos?: { name: string; sizeKb: number; url?: string | null }[];
 };
+
+export type UpcomingStepDto = {
+  id: string;
+  planId: string;
+  lineIndex: number;
+  stepId: string;
+  scoopId: string;
+  producerName: string;
+  campaign: string;
+  crop: string;
+  plotCode: string;
+  kind: OperationKindDto;
+  dueDate: string;
+  endDate: string;
+  state: "en retard" | "à faire" | "à venir";
+  advice: string;
+};
+
+export type ProductionRowDto = {
+  id: string;
+  scoopId: string;
+  producerId: string | null;
+  producerName: string;
+  campaign: string;
+  crop: string;
+  plotCode: string;
+  areaHa: number;
+  expectedKg: number | null;
+  harvestedKg: number | null;
+  gapKg: number | null;
+  gapPct: number | null;
+  yieldKgHa: number | null;
+  operations: number;
+};
+
+export type ProductionTotalsDto = {
+  lines: number;
+  producers: number;
+  areaHa: number;
+  expectedKg: number;
+  harvestedKg: number;
+  compared: number;
+  gapPct: number | null;
+};
+
+export type RotationRowDto = ProductionTotalsDto & { key: string; campaign: string; crop: string; sharePct: number | null };
 
 export type AgronomyStatsDto = {
   campaigns: number;
@@ -96,7 +167,7 @@ export const getAgronomyStats = () => apiFetch<AgronomyStatsDto>("/agronomy/stat
 
 export const listCampaigns = (filters: Filters = {}) =>
   apiFetch<Page<CampaignDto>>(`/agronomy/campaigns${query(filters)}`);
-export const createCampaign = (body: { name: string; startDate: string; endDate: string }) =>
+export const createCampaign = (body: { scoopId?: string; name: string; startDate: string; endDate: string }) =>
   apiFetch<CampaignDto>("/agronomy/campaigns", { method: "POST", body });
 export const setCampaignStatus = (id: string, status: CampaignStatusDto) =>
   apiFetch<CampaignDto>(`/agronomy/campaigns/${id}/status`, { method: "PATCH", body: { status } });
@@ -105,9 +176,44 @@ export const updateCampaign = (
   body: { name?: string; startDate?: string; endDate?: string },
 ) => apiFetch<CampaignDto>(`/agronomy/campaigns/${id}`, { method: "PATCH", body });
 
+export type CampaignOverviewDto = {
+  id: string;
+  scoopId: string;
+  campaign: string;
+  ownCampaign: boolean;
+  status: CampaignStatusDto;
+  startDate: string;
+  endDate: string;
+  plans: number;
+  validatedPlans: number;
+  producers: number;
+  crops: string[];
+  areaHa: number;
+  expectedKg: number;
+  harvestedKg: number;
+};
+
+export type CampaignTotalsDto = {
+  campaign: string;
+  ownerScoopId: string;
+  producers: number;
+  plans: number;
+  validatedPlans: number;
+  areaHa: number;
+};
+
+export const listCampaignOverview = (filters: Filters = {}) =>
+  apiFetch<Page<CampaignOverviewDto> & { scoopIds: string[]; totals: CampaignTotalsDto[] }>(`/agronomy/campaigns/overview${query(filters)}`);
+
+/** Un nom de campagne peut revenir dans plusieurs coopératives : un seul choix par nom dans les filtres. */
+export const uniqueByName = <T extends { name: string }>(campaigns: T[]): T[] => [
+  ...new Map(campaigns.map((campaign) => [campaign.name, campaign])).values(),
+];
+
 export const listCalendars = (filters: Filters = {}) =>
   apiFetch<Page<CalendarDto>>(`/agronomy/calendars${query(filters)}`);
 export const createCalendar = (body: {
+  scoopId?: string;
   crop: string;
   steps: { id: string; kind: OperationKindDto; offsetDays: number; durationDays: number; note?: string }[];
 }) => apiFetch<CalendarDto>("/agronomy/calendars", { method: "POST", body });
@@ -127,7 +233,7 @@ export const createPlan = (body: {
   producerId?: string;
   producerName: string;
   campaign: string;
-  lines: { crop: string; areaHa: number; sowingMonth?: string }[];
+  lines: PlanLineBody[];
   notes?: string;
 }) => apiFetch<PlanDto>("/agronomy/plans", { method: "POST", body });
 export const validatePlan = (id: string) =>
@@ -136,7 +242,7 @@ export const updatePlan = (
   id: string,
   body: {
     campaign?: string;
-    lines?: { crop: string; areaHa: number; sowingMonth?: string }[];
+    lines?: PlanLineBody[];
     notes?: string;
   },
 ) => apiFetch<PlanDto>(`/agronomy/plans/${id}`, { method: "PATCH", body });
@@ -150,10 +256,29 @@ export const createOperation = (body: {
   kind: OperationKindDto;
   doneAt: string;
   note?: string;
+  harvestKg?: number;
 }) => apiFetch<OperationDto>("/agronomy/operations", { method: "POST", body });
 export const updateOperation = (
   id: string,
-  body: { kind?: OperationKindDto; doneAt?: string; note?: string },
+  body: { kind?: OperationKindDto; doneAt?: string; note?: string; harvestKg?: number },
 ) => apiFetch<OperationDto>(`/agronomy/operations/${id}`, { method: "PATCH", body });
 export const deleteOperation = (id: string) =>
   apiFetch<{ deleted: boolean; id: string }>(`/agronomy/operations/${id}`, { method: "DELETE" });
+
+export const duplicatePlans = (body: { fromCampaign: string; toCampaign: string; scoopId?: string }) =>
+  apiFetch<{ created: number; skipped: number }>("/agronomy/plans/duplicate", { method: "POST", body });
+
+export const listUpcomingSteps = (filters: Filters = {}) =>
+  apiFetch<Page<UpcomingStepDto> & { late: number; due: number; soon: number }>(`/agronomy/upcoming${query(filters)}`);
+
+export const listProduction = (filters: Filters = {}) => apiFetch<Page<ProductionRowDto>>(`/agronomy/production${query(filters)}`);
+export const getProductionSummary = (filters: Filters = {}) => apiFetch<ProductionTotalsDto>(`/agronomy/production/summary${query(filters)}`);
+export const listRotation = (filters: Filters = {}) => apiFetch<Page<RotationRowDto>>(`/agronomy/rotation${query(filters)}`);
+
+export async function addOperationPhoto(id: string, image: Blob): Promise<OperationDto> {
+  const form = new FormData();
+  form.append("file", image, "photo");
+  return apiFetch<OperationDto>(`/agronomy/operations/${id}/photos`, { method: "PUT", body: form });
+}
+export const removeOperationPhoto = (id: string, slot: string) =>
+  apiFetch<OperationDto>(`/agronomy/operations/${id}/photos/${encodeURIComponent(slot)}`, { method: "DELETE" });

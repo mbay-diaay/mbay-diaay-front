@@ -7,6 +7,7 @@ import {
   buildGenerateBody,
   countRecentReports,
   downloadReportBlob,
+  type ReportFormat,
   generateReportOnApi,
   latestReport,
   listReportKinds,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/api/reports";
 import { downloadCsv, fmtDateTime, nf } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
+import { csvToRows } from "@/lib/csv-sheet";
 import { downloadWorkbook } from "@/lib/io/workbook";
 import {
   REPORT_CATEGORIES,
@@ -673,7 +675,7 @@ const fileName = (r: GeneratedReport, ext: string) =>
                       class="relative mt-auto flex items-center gap-2 border-t pt-3 text-[12px] font-bold"
                       style="border-color: var(--v2-separateur); color: var(--v2-gris-texte)"
                     >
-                      <ui-icon name="table_view" [size]="15" />CSV
+                      <ui-icon name="table_view" [size]="15" />CSV · Excel · PDF
                     </span>
                   </button>
                 }
@@ -837,6 +839,24 @@ const fileName = (r: GeneratedReport, ext: string) =>
                 (click)="downloadApi(apiReport)"
               >
                 <ui-icon name="download" [size]="18" />{{ t()("rapports.csv") }}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                style="background: var(--v2-citron); color: var(--v2-foret)"
+                [disabled]="downloadingId() === apiReport.id"
+                (click)="downloadApi(apiReport, 'pdf')"
+              >
+                <ui-icon name="download" [size]="18" />{{ t()("rapports.pdf") }}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                style="background: var(--v2-citron); color: var(--v2-foret)"
+                [disabled]="downloadingId() === apiReport.id"
+                (click)="downloadExcel(apiReport)"
+              >
+                <ui-icon name="download" [size]="18" />Excel
               </button>
             } @else {
               <span
@@ -1071,6 +1091,24 @@ const fileName = (r: GeneratedReport, ext: string) =>
                     >
                       <ui-icon name="download" [size]="18" />{{ t()("rapports.csv") }}
                     </button>
+                    <button
+                      type="button"
+                      class="btn btn-forest"
+                      [disabled]="downloadingId() === report.id"
+                      [attr.aria-label]="t()('rapports.pdf') + ' · ' + report.label"
+                      (click)="downloadApi(report, 'pdf')"
+                    >
+                      <ui-icon name="download" [size]="18" />{{ t()("rapports.pdf") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-forest"
+                      [disabled]="downloadingId() === report.id"
+                      [attr.aria-label]="'Excel · ' + report.label"
+                      (click)="downloadExcel(report)"
+                    >
+                      <ui-icon name="download" [size]="18" />Excel
+                    </button>
                   }
                 </li>
               }
@@ -1177,12 +1215,27 @@ export default class RapportsPage {
     }
   }
 
-  protected async downloadApi(report: ApiReport): Promise<void> {
+  protected async downloadExcel(report: ApiReport): Promise<void> {
     if (this.downloadingId()) return;
     this.downloadingId.set(report.id);
     try {
-      saveBlobAsFile(await downloadReportBlob(report.id), safeReportFileName(report));
-      this.snackbar.success(this.t()("rapports.studio.downloaded", { format: "CSV" }));
+      const content = await (await downloadReportBlob(report.id)).text();
+      await downloadWorkbook(safeReportFileName(report).replace(/\.csv$/, ".xlsx"), [{ name: report.label, rows: csvToRows(content) }]);
+      this.snackbar.success(this.t()("rapports.studio.downloaded", { format: "Excel" }));
+    } catch {
+      this.snackbar.error(this.t()("rapports.api.downloadError"));
+    } finally {
+      this.downloadingId.set(null);
+    }
+  }
+
+  protected async downloadApi(report: ApiReport, format: ReportFormat = "csv"): Promise<void> {
+    if (this.downloadingId()) return;
+    this.downloadingId.set(report.id);
+    try {
+      const fileName = safeReportFileName(report);
+      saveBlobAsFile(await downloadReportBlob(report.id, format), format === "pdf" ? fileName.replace(/\.csv$/, ".pdf") : fileName);
+      this.snackbar.success(this.t()("rapports.studio.downloaded", { format: format.toUpperCase() }));
     } catch {
       this.snackbar.error(this.t()("rapports.api.downloadError"));
     } finally {
@@ -1238,7 +1291,7 @@ export default class RapportsPage {
         {
           label: t("rapports.studio.available"),
           value: String(this.kinds().length),
-          sub: t("rapports.studio.availableSub", { count: 1 }),
+          sub: t("rapports.studio.availableSubFormats"),
           icon: "summarize" as IconName,
           bg: "var(--v2-sauge)",
           fg: "var(--v2-foret)",
@@ -1408,6 +1461,13 @@ export default class RapportsPage {
       qualite: "qualite",
       reprises: "agriculture",
       reunions: "gouvernance",
+      ventes: "finances",
+      circuits: "finances",
+      stocks: "finances",
+      credits: "finances",
+      exploitation: "finances",
+      "exploitation-op": "finances",
+      charges: "finances",
     };
     return byKind[kind] ?? "producteurs";
   }

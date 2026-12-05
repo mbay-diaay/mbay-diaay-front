@@ -17,6 +17,7 @@ import {
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
+import { injectOwners } from "../../../features/agronomy/owners";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
 import { StoreService } from "@shared/store.service";
@@ -75,8 +76,19 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
             <ui-icon name="search" [size]="18" />
             <input type="search" placeholder="Rechercher une culture…" [value]="q()" (input)="onSearch($any($event.target).value)" />
           </div>
+          @if (owners.canFilter()) {
+            <ui-select
+              variant="compact"
+              leadingIcon="apartment"
+              [label]="t()('agro.owner.cooperative')"
+              [options]="owners.filterOptions()"
+              [value]="scoopFilter()"
+              [highlight]="!!scoopFilter()"
+              (valueChange)="onScoop($event)"
+            />
+          }
           <ui-select variant="compact" label="Statut" [options]="statusOptions" [value]="status()" [highlight]="!!status()" (valueChange)="onStatus($event)" />
-          @if (q() || status()) {
+          @if (q() || status() || scoopFilter()) {
             <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="resetFilters()">
               Réinitialiser
             </button>
@@ -118,6 +130,7 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
               <thead>
                 <tr>
                   <th>Culture</th>
+                  <th>{{ t()("agro.owner.column") }}</th>
                   <th>Version</th>
                   <th>Étapes (jours depuis le semis)</th>
                   <th>Statut</th>
@@ -129,6 +142,7 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
                 @for (row of pager().items(); track row.id) {
                   <tr class="row-link" (click)="detailTarget.set(row)">
                     <td class="font-bold">{{ row.crop }}</td>
+                    <td>{{ owners.label(row.scoopId) }}</td>
                     <td>v{{ row.version }}</td>
                     <td>{{ summary(row) }}</td>
                     <td><span class="badge" [style]="tone(row.status)">{{ row.status }}</span></td>
@@ -138,18 +152,18 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
                         <button type="button" class="act" title="Voir l’itinéraire technique" aria-label="Voir le détail" (click)="detailTarget.set(row)">
                           <ui-icon name="visibility" [size]="18" />
                         </button>
-                        @if (row.status === "brouillon" && store.can("calendar.write")) {
+                        @if (row.status === "brouillon" && owners.canManage("calendar.write", row.scoopId)) {
                           <button type="button" class="act" title="Modifier le brouillon" aria-label="Modifier le brouillon" (click)="openEdit(row)">
                             <ui-icon name="edit" [size]="18" />
                           </button>
                         }
-                        @if (row.status === "brouillon" && store.can("calendar.validate")) {
+                        @if (row.status === "brouillon" && owners.canManage("calendar.validate", row.scoopId)) {
                           <button type="button" class="act" title="Valider ce calendrier" aria-label="Valider ce calendrier" (click)="validate(row)">
                             <ui-icon name="task_alt" [size]="18" />
                           </button>
                         }
                         @if (row.status !== "brouillon" && store.can("calendar.write")) {
-                          <button type="button" class="act" title="Dupliquer en nouveau brouillon" aria-label="Dupliquer en nouveau brouillon" (click)="duplicateAsDraft(row)">
+                          <button type="button" class="act" [title]="duplicateLabel(row)" [attr.aria-label]="duplicateLabel(row)" (click)="duplicateAsDraft(row)">
                             <ui-icon name="content_copy" [size]="18" />
                           </button>
                         }
@@ -191,7 +205,20 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
         (closed)="formOpen.set(false)"
       >
         <div class="grid gap-4">
+          @if (!editing() && owners.createOptions().length > 1) {
+            <div>
+              <p class="lbl mb-2">{{ t()("agro.owner.field") }}</p>
+              <ui-select [label]="t()('agro.owner.field')" [options]="owners.createOptions()" [value]="formOwner()" (valueChange)="formOwner.set($event)" />
+            </div>
+          }
           <ui-text-field label="Culture" placeholder="Ex. : Oignon" [value]="formCrop()" (valueChange)="formCrop.set($event)" />
+          <div class="flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="t()('agro.cal.crops')">
+            @for (crop of niayesCrops; track crop) {
+              <button type="button" class="btn btn-ghost" style="height: 34px; padding: 0 12px; font-size: 13px" (click)="formCrop.set(crop)">{{ crop }}</button>
+            }
+            <button type="button" class="btn btn-citron ml-auto" style="height: 34px; padding: 0 12px; font-size: 13px" (click)="useTemplate()">{{ t()("agro.cal.template") }}</button>
+          </div>
+          <p class="sub">{{ t()("agro.cal.templateHint") }}</p>
           <div class="flex items-center justify-between">
             <p class="lbl">Étapes culturales ({{ formSteps().length }})</p>
             <button type="button" class="btn btn-ghost" style="height: 34px; padding: 0 12px; font-size: 13px" (click)="addStep()">
@@ -214,7 +241,7 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
                   <ui-icon name="delete" [size]="18" />
                 </button>
                 <div class="sm:col-span-4">
-                  <ui-text-field label="Consigne / Note" optional="facultatif" [value]="step.note" (valueChange)="patchStep($index, 'note', $event)" />
+                  <ui-text-field [label]="t()('agro.cal.advice')" optional="facultatif" [value]="step.note" (valueChange)="patchStep($index, 'note', $event)" />
                 </div>
               </div>
             }
@@ -222,7 +249,7 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !formCrop().trim() || !formSteps().length" (click)="submitForm()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !canSubmit()" (click)="submitForm()">
             <span>{{ editing() ? "Enregistrer le brouillon" : "Créer le brouillon" }}</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
           </button>
@@ -233,7 +260,7 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
     @if (detailTarget(); as cal) {
       <ui-modal
         [open]="!!detailTarget()"
-        [title]="cal.crop + ' · v' + cal.version"
+        [title]="cal.crop + ' · v' + cal.version + ' · ' + owners.label(cal.scoopId)"
         [description]="cal.validatedBy ? 'Validé par ' + cal.validatedBy + (cal.validatedAt ? ' le ' + fmtDate(cal.validatedAt) : '') : 'En attente de validation'"
         icon="calendar_today"
         tone="brand"
@@ -253,7 +280,7 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
                   <div class="grid gap-1">
                     <div class="flex items-center gap-2">
                       <span class="badge" style="background: var(--v2-sauge); color: var(--v2-foret)">{{ step.kind }}</span>
-                      <span class="text-[13px] font-bold">Jour +{{ step.offsetDays }}</span>
+                      <span class="text-[13px] font-bold">Jour {{ step.offsetDays >= 0 ? "+" : "" }}{{ step.offsetDays }}</span>
                     </div>
                     @if (step.note) {
                       <p class="text-[13px]" style="color: var(--ink-2)">{{ step.note }}</p>
@@ -266,10 +293,10 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
           </div>
         </div>
         <div modal-footer class="flex justify-end gap-3">
-          @if (cal.status === "brouillon" && store.can("calendar.write")) {
+          @if (cal.status === "brouillon" && owners.canManage("calendar.write", cal.scoopId)) {
             <button type="button" class="btn btn-ghost" (click)="detailTarget.set(null); openEdit(cal)">Modifier</button>
           }
-          @if (cal.status === "brouillon" && store.can("calendar.validate")) {
+          @if (cal.status === "brouillon" && owners.canManage("calendar.validate", cal.scoopId)) {
             <button type="button" class="btn btn-primary" (click)="validate(cal); detailTarget.set(null)">Valider</button>
           } @else {
             <button type="button" class="btn btn-primary" (click)="detailTarget.set(null)">Fermer</button>
@@ -325,6 +352,9 @@ export default class CalendriersPage {
   protected readonly perms = ["calendar.read"] as const;
   protected readonly fmtDate = fmtDate;
 
+  protected readonly owners = injectOwners();
+  protected readonly scoopFilter = signal("");
+  protected readonly formOwner = signal("");
   protected readonly q = signal("");
   protected readonly status = signal("");
   protected readonly page = signal(1);
@@ -338,11 +368,17 @@ export default class CalendriersPage {
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<CalendarDto | null>(null);
   protected readonly formCrop = signal("");
-  protected readonly formSteps = signal<DraftStep[]>([
-    { id: "etape-1", kind: "semis", offsetDays: "0", durationDays: "2", note: "" },
-    { id: "etape-2", kind: "fertilisation", offsetDays: "21", durationDays: "1", note: "" },
-    { id: "etape-3", kind: "récolte", offsetDays: "75", durationDays: "5", note: "" },
-  ]);
+  protected readonly formSteps = signal<DraftStep[]>([]);
+  protected readonly niayesCrops = ["Oignon", "Pomme de terre", "Tomate", "Chou"];
+
+  /** Itinéraire type : l'ordre des opérations seulement, les jours restent à saisir avec les techniciens. */
+  protected useTemplate() {
+    this.formSteps.set(OPERATION_KINDS.map((kind, index) => ({ id: `etape-${index + 1}`, kind, offsetDays: kind === "semis" ? "0" : "", durationDays: "1", note: "" })));
+  }
+
+  protected canSubmit(): boolean {
+    return !!this.formCrop().trim() && !!this.formSteps().length && this.formSteps().every((step) => step.offsetDays.trim() !== "" && Number(step.durationDays) >= 1);
+  }
   protected readonly detailTarget = signal<CalendarDto | null>(null);
 
   protected readonly statusOptions: SelectOption[] = [
@@ -373,15 +409,16 @@ export default class CalendriersPage {
       const limit = this.limit();
       const q = this.q();
       const status = this.status();
+      const scoopId = this.scoopFilter();
       this.reloadTick();
-      void this.load(page, limit, q, status);
+      void this.load(page, limit, q, status, scoopId);
     });
   }
 
-  private async load(page: number, limit: number, q: string, status: string) {
+  private async load(page: number, limit: number, q: string, status: string, scoopId: string) {
     this.loading.set(true);
     try {
-      const res = await listCalendars({ page, limit, crop: q.trim() || undefined, status: status || undefined });
+      const res = await listCalendars({ page, limit, crop: q.trim() || undefined, status: status || undefined, scoopId: scoopId || undefined });
       this.meta.set({ total: res.total, page: res.page, limit: res.limit, pages: res.pages });
       this.rows.set(res.items);
     } finally {
@@ -390,7 +427,7 @@ export default class CalendriersPage {
   }
 
   protected summary(c: CalendarDto) {
-    return c.steps.map((s) => `${s.kind} (J+${s.offsetDays})`).join(" · ") || "—";
+    return c.steps.map((s) => `${s.kind} (J${s.offsetDays >= 0 ? "+" : ""}${s.offsetDays})`).join(" · ") || "—";
   }
 
   protected onSearch(v: string) {
@@ -401,7 +438,16 @@ export default class CalendriersPage {
     this.status.set(v);
     this.page.set(1);
   }
+  protected onScoop(v: string) {
+    this.scoopFilter.set(v);
+    this.page.set(1);
+  }
+  /** Un calendrier de la zone se copie dans sa coopérative ; les siens en nouvelle version. */
+  protected duplicateLabel(row: CalendarDto) {
+    return this.owners.canManage("calendar.write", row.scoopId) ? "Dupliquer en nouveau brouillon" : this.t()("agro.owner.adapt");
+  }
   protected resetFilters() {
+    this.scoopFilter.set("");
     this.q.set("");
     this.status.set("");
     this.page.set(1);
@@ -434,13 +480,10 @@ export default class CalendriersPage {
   }
 
   protected openCreate() {
+    this.formOwner.set(this.scoopFilter() || this.owners.defaultOwner());
     this.editing.set(null);
     this.formCrop.set("");
-    this.formSteps.set([
-      { id: "etape-1", kind: "semis", offsetDays: "0", durationDays: "2", note: "" },
-      { id: "etape-2", kind: "fertilisation", offsetDays: "21", durationDays: "1", note: "" },
-      { id: "etape-3", kind: "récolte", offsetDays: "75", durationDays: "5", note: "" },
-    ]);
+    this.formSteps.set([{ id: "etape-1", kind: "semis", offsetDays: "0", durationDays: "1", note: "" }]);
     this.formOpen.set(true);
   }
 
@@ -460,6 +503,7 @@ export default class CalendriersPage {
   }
 
   protected duplicateAsDraft(row: CalendarDto) {
+    this.formOwner.set(this.owners.canManage("calendar.write", row.scoopId) ? row.scoopId : this.scoopFilter() || this.owners.defaultOwner());
     this.editing.set(null);
     this.formCrop.set(row.crop);
     this.formSteps.set(
@@ -481,7 +525,8 @@ export default class CalendriersPage {
       const steps = this.formSteps().map((s, i) => ({
         id: s.id || `etape-${i + 1}`,
         kind: s.kind,
-        offsetDays: Math.max(0, Math.round(Number(s.offsetDays) || 0)),
+        // Négatif avant le semis (préparation du sol), positif après.
+        offsetDays: Math.round(Number(s.offsetDays) || 0),
         durationDays: Math.max(1, Math.round(Number(s.durationDays) || 1)),
         note: s.note.trim(),
       }));
@@ -490,7 +535,7 @@ export default class CalendriersPage {
         await updateCalendar(target.id, { crop: this.formCrop().trim(), steps });
         this.snackbar.success("Brouillon mis à jour.");
       } else {
-        await createCalendar({ crop: this.formCrop().trim(), steps });
+        await createCalendar({ scoopId: this.formOwner(), crop: this.formCrop().trim(), steps });
         this.snackbar.success("Brouillon de calendrier créé.");
       }
       this.formOpen.set(false);

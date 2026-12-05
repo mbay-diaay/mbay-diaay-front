@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
 
+import { STOCK_CATEGORIES, choiceLabel } from "@/lib/commercial-options";
 import { isApiMode } from "@/lib/api/config";
 import {
   cancelMovement,
@@ -16,6 +17,8 @@ import { listOrganisations, type ApiOrganisation } from "@/lib/api/organisations
 import { fetchAllPages, type PageMeta } from "@/lib/api/pagination";
 import { expiryState } from "@/lib/commerce";
 import { fmtDate, nf } from "@/lib/format";
+import { PageTabsComponent, type PageTab } from "../../../features/commercial/page-tabs.component";
+import { StockSummaryComponent } from "../../../features/commercial/stock-summary.component";
 import { AppShellComponent } from "@shared/app-shell.component";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
@@ -35,11 +38,14 @@ import {
   V2_PAGE_STYLES,
   type SelectOption,
   type StatCard,
+  ProducerSelectComponent,
+  type ProducerSelection,
 } from "@shared/ui";
 
 const fcfa = (value: number) => `${nf.format(value)} FCFA`;
 
 type StockRow = {
+  scoopId: string;
   id: string;
   item: string;
   unit: string;
@@ -60,6 +66,9 @@ type StockRow = {
 @Component({
   selector: "app-stocks-page",
   imports: [
+    PageTabsComponent,
+    StockSummaryComponent,
+    ProducerSelectComponent,
     AppShellComponent,
     UiPageHeaderComponent,
     UiEmptyComponent,
@@ -85,6 +94,7 @@ type StockRow = {
 
       @if (apiMode) {
         <ui-stat-cards class="rise mt-6" [stats]="stats()" />
+        <app-page-tabs class="mt-6" [label]="t()('commercial.stocks.tab.label')" [tabs]="tabs()" [value]="view()" (valueChange)="view.set($event)" />
 
         <div class="toolbar card mt-6">
           <div class="search">
@@ -148,6 +158,7 @@ type StockRow = {
           }
         </div>
 
+        @if (view() === "lots") {
         <section class="card mt-4 overflow-x-auto">
           <table class="tbl">
             <thead>
@@ -232,6 +243,9 @@ type StockRow = {
           }
           <ui-pagination class="px-5 pb-5" [pager]="pager()" />
         </section>
+        } @else {
+          <app-stock-summary class="mt-4" [filters]="summaryFilters()" [reloadTick]="reloadTick()" />
+        }
       } @else {
         <div class="surface">
           <ui-empty>{{ t()("commercial.empty") }}</ui-empty>
@@ -262,6 +276,13 @@ type StockRow = {
               (valueChange)="formOrgId.set($event)"
             />
           </div>
+          <div>
+            <p class="lbl mb-2">{{ t()("commercial.stocks.category.label") }}</p>
+            <ui-select [label]="t()('commercial.stocks.category.label')" [options]="categoryOptions()" [value]="formCategory()" (valueChange)="formCategory.set($event)" />
+          </div>
+          @if (formCategory() === "autre") {
+            <ui-text-field [label]="t()('commercial.stocks.category.other')" [placeholder]="t()('commercial.ph.otherCategory')" [maxlength]="60" [value]="formOtherCategory()" (valueChange)="formOtherCategory.set($event)" />
+          }
           <ui-text-field label="Intrant (semence, engrais…)" placeholder="Ex. : Urée 46%" [value]="formItem()" (valueChange)="formItem.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
             <ui-text-field label="Numéro de lot" placeholder="Ex. : LOT-2026-01" [value]="formLot()" (valueChange)="formLot.set($event)" />
@@ -276,14 +297,19 @@ type StockRow = {
             </div>
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
-            <ui-text-field label="Quantité reçue" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
-            <ui-text-field label="Prix unitaire (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.receivedQty')" label="Quantité reçue" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.unitPrice')" label="Prix unitaire (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
           </div>
-          <ui-text-field label="Fournisseur" optional="facultatif" [value]="formSupplier()" (valueChange)="formSupplier.set($event)" />
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <ui-text-field [label]="t()('commercial.stocks.form.receivedAt')" type="date" [value]="formReceivedAt()" (valueChange)="formReceivedAt.set($event)" />
+            <ui-text-field [label]="t()('commercial.stocks.form.expiresAt')" type="date" [optional]="t()('commercial.stocks.form.optional')" [value]="formExpiresAt()" (valueChange)="formExpiresAt.set($event)" />
+          </div>
+          <ui-text-field [placeholder]="t()('commercial.ph.threshold')" [label]="t()('commercial.stocks.form.threshold')" type="number" [optional]="t()('commercial.stocks.form.optional')" [value]="formThreshold()" (valueChange)="formThreshold.set($event)" />
+          <ui-text-field [placeholder]="t()('commercial.ph.supplier')" label="Fournisseur" optional="facultatif" [value]="formSupplier()" (valueChange)="formSupplier.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="createOpen.set(false)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !formItem().trim() || !formLot().trim()" (click)="submitCreate()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !formItem().trim() || !formLot().trim() || !(+formQty() > 0) || !(+formPrice() > 0) || !formReceivedAt() || (!!formExpiresAt() && formExpiresAt() < formReceivedAt()) || (formCategory() === 'autre' && !formOtherCategory().trim())" (click)="submitCreate()">
             <span>Enregistrer</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
           </button>
@@ -304,12 +330,15 @@ type StockRow = {
               (valueChange)="moveKind.set($any($event))"
             />
           </div>
-          <ui-text-field label="Quantité" type="number" [value]="moveQty()" (valueChange)="moveQty.set($event)" />
-          <ui-text-field label="Note" optional="facultatif" [value]="moveNote()" (valueChange)="moveNote.set($event)" />
+          @if (moveKind() === "distribution") {
+            <ui-producer-select [label]="t()('commercial.stocks.form.member')" [scoopId]="target.scoopId" [selected]="moveMember()" (selectedChange)="moveMember.set($event)" />
+          }
+          <ui-text-field [placeholder]="t()('commercial.ph.moveQty')" label="Quantité" type="number" [value]="moveQty()" (valueChange)="moveQty.set($event)" />
+          <ui-text-field [placeholder]="t()('commercial.ph.stockNote')" label="Note" optional="facultatif" [value]="moveNote()" (valueChange)="moveNote.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="moveTarget.set(null)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !(+moveQty() > 0)" (click)="submitMovement()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !(+moveQty() > 0) || (moveKind() === 'distribution' && !moveMember())" (click)="submitMovement()">
             <span>Valider la sortie</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
           </button>
@@ -345,7 +374,7 @@ type StockRow = {
                     </div>
                     <div class="text-[12px]" style="color: var(--ink-2)">
                       {{ fmtDate(movement.createdAt) }} · {{ movement.recordedBy }}
-                      @if (movement.memberId) { · Membre : {{ movement.memberId }} }
+                      @if (movement.memberId) { · {{ t()("commercial.stocks.history.member", { name: movement.memberName || movement.memberId }) }} }
                     </div>
                     @if (movement.note) {
                       <div class="text-[12px]">{{ movement.note }}</div>
@@ -455,6 +484,32 @@ export default class StocksPage {
   private readonly apiMeta = signal<PageMeta>({ total: 0, page: 1, limit: 20, pages: 1 });
   private readonly reloadTick = signal(0);
 
+  protected readonly view = signal("lots");
+  protected readonly tabs = computed<PageTab[]>(() => [
+    { value: "lots", label: this.t()("commercial.stocks.tab.lots") },
+    { value: "byType", label: this.t()("commercial.stocks.tab.byType") },
+  ]);
+  protected readonly summaryFilters = computed(() => ({
+    q: this.q() || undefined,
+    scoopId: this.scoopFilter() || undefined,
+    category: this.categoryFilter() || undefined,
+    alert: this.alertFilter() || undefined,
+    fromDate: this.fromDateFilter() || undefined,
+    toDate: this.toDateFilter() || undefined,
+  }));
+  protected readonly formCategory = signal("semences");
+  protected readonly formOtherCategory = signal("");
+  protected readonly formReceivedAt = signal("");
+  protected readonly formExpiresAt = signal("");
+  protected readonly formThreshold = signal("");
+  protected readonly categoryOptions = computed<SelectOption[]>(() =>
+    STOCK_CATEGORIES.map((category) => ({
+      value: category,
+      label: choiceLabel("category", category, this.t()),
+    })),
+  );
+  protected readonly moveMember = signal<ProducerSelection | null>(null);
+
   protected readonly createOpen = signal(false);
   protected readonly formScoopId = signal("");
   protected readonly formOrgId = signal("");
@@ -463,13 +518,13 @@ export default class StocksPage {
   protected readonly formItem = signal("");
   protected readonly formLot = signal("");
   protected readonly formUnit = signal("sac");
-  protected readonly formQty = signal("10");
-  protected readonly formPrice = signal("15000");
+  protected readonly formQty = signal("");
+  protected readonly formPrice = signal("");
   protected readonly formSupplier = signal("");
 
   protected readonly moveTarget = signal<StockRow | null>(null);
   protected readonly moveKind = signal<"distribution" | "consommation" | "perte">("distribution");
-  protected readonly moveQty = signal("1");
+  protected readonly moveQty = signal("");
   protected readonly moveNote = signal("");
 
   protected readonly detailTarget = signal<StockRow | null>(null);
@@ -586,6 +641,7 @@ export default class StocksPage {
     const expiry = expiryState({ expiresAt: lot.expiresAt } as never, this.today);
     return {
       id: lot.id,
+      scoopId: lot.scoopId,
       item: lot.itemName,
       unit: lot.unit,
       lot: lot.lotNumber,
@@ -672,6 +728,14 @@ export default class StocksPage {
     if (firstScoopId) void this.loadOrgsForScoop(firstScoopId);
     this.formItem.set("");
     this.formLot.set("");
+    this.formQty.set("");
+    this.formPrice.set("");
+    this.formSupplier.set("");
+    this.formCategory.set("semences");
+    this.formOtherCategory.set("");
+    this.formReceivedAt.set(new Date().toISOString().slice(0, 10));
+    this.formExpiresAt.set("");
+    this.formThreshold.set("");
     this.createOpen.set(true);
   }
 
@@ -690,7 +754,10 @@ export default class StocksPage {
         receivedQty: Number(this.formQty()),
         unitPriceFcfa: Math.round(Number(this.formPrice())),
         supplier: this.formSupplier().trim() || undefined,
-        receivedAt: new Date().toISOString().slice(0, 10),
+        category: this.formCategory() === "autre" ? this.formOtherCategory().trim() : this.formCategory(),
+        receivedAt: this.formReceivedAt(),
+        expiresAt: this.formExpiresAt() || undefined,
+        alertThreshold: Number(this.formThreshold()) || 0,
       });
       this.createOpen.set(false);
       this.reloadTick.update((v) => v + 1);
@@ -701,8 +768,9 @@ export default class StocksPage {
   }
 
   protected openMovement(row: StockRow) {
-    this.moveQty.set("1");
+    this.moveQty.set("");
     this.moveNote.set("");
+    this.moveMember.set(null);
     this.moveTarget.set(row);
   }
 
@@ -714,6 +782,8 @@ export default class StocksPage {
       await recordStockMovement(target.id, {
         kind: this.moveKind(),
         quantity: Number(this.moveQty()),
+        memberId: this.moveKind() === "distribution" ? this.moveMember()?.id : undefined,
+        memberName: this.moveKind() === "distribution" ? this.moveMember()?.name : undefined,
         note: this.moveNote().trim() || undefined,
       });
       this.moveTarget.set(null);

@@ -14,6 +14,7 @@ import {
 import { isApiMode } from "@/lib/api/config";
 import { fmtDateTime } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
+import { FeatureSwitchesComponent } from "../../../features/settings/feature-switches.component";
 import { AppShellComponent } from "@shared/app-shell.component";
 import { BrandingService } from "@shared/branding.service";
 import { LocaleService } from "@shared/locale.service";
@@ -35,7 +36,7 @@ const SAMPLE_LABEL: Record<MailSampleType, MessageKey> = {
  */
 @Component({
   selector: "app-super-admin-parametres-page",
-  imports: [AppShellComponent, BrandLogoComponent, IconComponent],
+  imports: [AppShellComponent, BrandLogoComponent, IconComponent, FeatureSwitchesComponent],
   styles: [
     V2_PAGE_STYLES,
     `
@@ -144,8 +145,10 @@ const SAMPLE_LABEL: Record<MailSampleType, MessageKey> = {
         <p class="notice mt-6"><ui-icon name="info" [size]="18" />{{ t()("settings.demo") }}</p>
       }
 
+      <app-feature-switches class="rise mt-8" />
+
       <!-- ───── Identité visuelle ───── -->
-      <section class="card rise mt-8 p-5 sm:p-6">
+      <section class="card rise mt-6 p-5 sm:p-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 class="text-[20px] font-extrabold tracking-[-0.02em]">{{ t()("settings.logo.title") }}</h2>

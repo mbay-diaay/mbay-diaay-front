@@ -1,11 +1,14 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { Component, computed, effect, inject, signal } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 
+import { listCampaigns, uniqueByName, type CampaignDto } from "@/lib/api/agronomy";
 import { isApiMode } from "@/lib/api/config";
+import { saveBlobAsFile } from "@/lib/api/reports";
 import { listOrganisations, type ApiOrganisation } from "@/lib/api/organisations";
 import { fetchAllPages } from "@/lib/api/pagination";
 import {
+  downloadSigExport,
   getSigPlot,
   getSigStats,
   listSigCooperatives,
@@ -18,16 +21,20 @@ import {
 import { nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
 import { LocaleService } from "@shared/locale.service";
+import { StoreService } from "@shared/store.service";
 import { cropEmoji, SigMapComponent, type SigBasemap } from "@shared/sig-map.component";
 import {
   IconComponent,
+  ProducerSelectComponent,
   SelectComponent,
+  SnackbarService,
   StatCardsComponent,
   TONE,
   UiEmptyComponent,
   UiEmptyStateComponent,
   UiPageHeaderComponent,
   V2_PAGE_STYLES,
+  type ProducerSelection,
   type SelectOption,
   type StatCard,
 } from "@shared/ui";
@@ -36,6 +43,7 @@ import {
   selector: "app-carte-page",
   imports: [
     NgTemplateOutlet,
+    ProducerSelectComponent,
     AppShellComponent,
     UiPageHeaderComponent,
     UiEmptyComponent,
@@ -449,7 +457,19 @@ import {
   ],
   template: `
     <app-shell [perm]="perms" [area]="t()('nav.item.carte')">
-      <ui-page-header [title]="t()('nav.item.carte')" [description]="t()('sig.carte.description')" />
+      <ui-page-header [title]="t()('nav.item.carte')" [description]="t()('sig.carte.description')">
+        <div actions class="flex flex-wrap gap-2">
+          @if (apiMode && store.can("map.export")) {
+            <button type="button" class="btn btn-ghost" [disabled]="!!exporting()" [title]="t()('sig.export.hint')" (click)="exportMap('geojson')">
+              <ui-icon name="download" [size]="18" />{{ t()("sig.export.geojson") }}
+            </button>
+            <button type="button" class="btn btn-primary" [disabled]="!!exporting()" [title]="t()('sig.export.hint')" (click)="exportMap('pdf')">
+              <span>{{ t()("sig.export.pdf") }}</span>
+              <span class="btn-chip" aria-hidden="true"><ui-icon name="download" [size]="16" /></span>
+            </button>
+          }
+        </div>
+      </ui-page-header>
       @if (apiMode) {
         <ui-stat-cards class="rise mt-6" [stats]="cards()" />
         <!-- Recherche · précision · filtres : même présentation que la liste des producteurs. -->
@@ -484,6 +504,16 @@ import {
             </div>
           </div>
           <div class="filters mt-2">
+            <ui-select
+              variant="compact"
+              [drop]="dropDir"
+              [label]="t()('agro.prod.campaign')"
+              leadingIcon="calendar_month"
+              [options]="campaignOptions()"
+              [value]="selectedCampaign()"
+              [highlight]="!!selectedCampaign()"
+              (valueChange)="selectedCampaign.set($any($event))"
+            />
             <ui-select
               variant="compact"
               [drop]="dropDir"
@@ -562,6 +592,15 @@ import {
           </div>
         </ng-template>
 
+        <div class="card mt-3 grid items-end gap-4 p-4 md:grid-cols-[minmax(0,1fr)_auto]">
+          <ui-producer-select [label]="t()('sig.filter.producer')" [scoopId]="selectedScoopId() ?? undefined" [selected]="selectedProducer()" (selectedChange)="chooseProducer($event)" />
+          <div class="flex flex-wrap items-center gap-4 pb-3" role="group" [attr.aria-label]="t()('sig.layers')">
+            <span class="lbl">{{ t()("sig.layers") }}</span>
+            <label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" [checked]="showZones()" (change)="showZones.set($any($event.target).checked)" />{{ t()("sig.layers.zones") }}</label>
+            <label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" [checked]="showPlots()" (change)="showPlots.set($any($event.target).checked)" />{{ t()("sig.layers.plots") }}</label>
+          </div>
+        </div>
+
         <div class="mt-4 flex min-h-6 flex-wrap items-center justify-between gap-3">
           <p class="sub" aria-live="polite">
             @if (!selectedScoopId()) {
@@ -582,8 +621,8 @@ import {
         <div class="layout mt-4">
           <section #stage class="card stage">
             <app-sig-map
-              [cooperatives]="cooperatives()"
-              [features]="filteredFeatures()"
+              [cooperatives]="mapCooperatives()"
+              [features]="mapFeatures()"
               [selectedScoopId]="selectedScoopId()"
               [basemap]="basemap()"
               [view3d]="view3d()"
@@ -621,6 +660,28 @@ import {
                   </div>
                 } @else {
                   <p class="sans-photo">Pas de photo pour cette parcelle.</p>
+                }
+                @if (detail.history?.length) {
+                  <div class="px-4 pb-3">
+                    <p class="lbl mb-2">{{ t()("sig.plot.history") }}</p>
+                    @for (item of detail.history; track $index) {
+                      <div class="flex items-center justify-between gap-3 border-t py-2 text-[13px]" style="border-color: var(--v2-separateur)">
+                        <span class="min-w-0"><span class="block font-extrabold">{{ item.crop }}</span><span class="meta block">{{ item.campaign }} · {{ nf.format(item.areaHa) }} ha</span></span>
+                        <span class="meta text-right">{{ item.harvestedKg !== null ? nf.format(item.harvestedKg) + " kg " + t()("sig.plot.harvested") : item.expectedKg !== null ? nf.format(item.expectedKg) + " kg " + t()("sig.plot.expected") : "" }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+                @if (detail.charges) {
+                  <div class="mx-4 mb-3 flex items-center justify-between rounded-xl p-3 text-[13px]" style="background: var(--v2-sauge)">
+                    <span class="font-bold">{{ t()("sig.plot.charges") }} ({{ detail.charges.count }})</span>
+                    <span class="font-extrabold">{{ nf.format(detail.charges.totalFcfa) }} FCFA</span>
+                  </div>
+                }
+                @if (store.can("exploitation.read")) {
+                  <div class="px-4 pb-3">
+                    <a class="back" routerLink="/dashboard/exploitation">{{ t()("sig.plot.accounts") }}<ui-icon name="arrow_forward" [size]="16" /></a>
+                  </div>
                 }
                 <div class="fiche-pied">
                   <a class="btn btn-primary" [routerLink]="['/dashboard/producteurs', detail.producer.id]">
@@ -710,6 +771,46 @@ import {
 })
 export default class CartePage {
   protected readonly t = inject(LocaleService).t;
+  protected readonly store = inject(StoreService);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly selectedCampaign = signal("");
+  protected readonly selectedProducer = signal<ProducerSelection | null>(null);
+  private readonly campaigns = signal<CampaignDto[]>([]);
+  protected readonly campaignOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("sig.filter.noCampaign") },
+    ...uniqueByName(this.campaigns()).map((campaign) => ({ value: campaign.name, label: campaign.name })),
+  ]);
+  protected readonly showZones = signal(true);
+  protected readonly showPlots = signal(true);
+  protected readonly exporting = signal("");
+  protected readonly mapCooperatives = computed(() => (this.showZones() ? this.cooperatives() : this.cooperatives().map((item) => ({ ...item, hull: null }))));
+  protected readonly mapFeatures = computed(() => (this.showPlots() ? this.filteredFeatures() : []));
+
+  protected chooseProducer(producer: ProducerSelection | null) {
+    this.closePlot();
+    this.selectedProducer.set(producer);
+    if (producer) this.selectedScoopId.set(producer.scoopId);
+  }
+
+  protected async exportMap(format: "geojson" | "pdf") {
+    if (this.exporting()) return;
+    this.exporting.set(format);
+    try {
+      const file = await downloadSigExport(format, {
+        scoopId: this.selectedScoopId() ?? undefined,
+        organisationId: this.selectedOrgId() || undefined,
+        producerId: this.selectedProducer()?.id,
+        crop: this.selectedCrop() || undefined,
+        campaign: this.selectedCampaign() || undefined,
+      });
+      saveBlobAsFile(file, format === "pdf" ? "carte-parcelles.pdf" : "parcelles.geojson");
+    } catch {
+      this.snackbar.error(this.t()("sig.export.error"));
+    } finally {
+      this.exporting.set("");
+    }
+  }
   protected readonly apiMode = isApiMode();
   protected readonly perms = ["map.read"] as const;
   protected readonly nf = nf;
@@ -862,7 +963,9 @@ export default class CartePage {
           this.selectedPrecision() ||
           this.selectedArea() ||
           this.selectedVillage() ||
-          this.selectedStatus(),
+          this.selectedStatus() ||
+          this.selectedCampaign() ||
+          this.selectedProducer(),
       ),
   );
 
@@ -879,6 +982,9 @@ export default class CartePage {
 
   constructor() {
     if (this.apiMode) {
+      void listCampaigns({ limit: 100 })
+        .then((response) => this.campaigns.set(response.items))
+        .catch(() => this.campaigns.set([]));
       void getSigStats().then((value) => this.stats.set(value));
       void listSigCooperatives()
         .then((res) => this.cooperatives.set(res.items))
@@ -889,11 +995,21 @@ export default class CartePage {
           /* Liste des groupements facultative si le droit org.read manque. */
         });
     }
+    // Lien venu d'une autre page (fiche producteur, analyse) : la parcelle s'ouvre dans sa coopérative.
+    const requested = this.route.snapshot.queryParamMap.get("parcelle");
+    if (this.apiMode && requested) {
+      void this.openPlot(requested).then(() => {
+        const detail = this.plot();
+        if (detail) this.selectedScoopId.set(detail.scoopId);
+      });
+    }
     effect(() => {
       const bbox = this.bbox();
       const scoopId = this.selectedScoopId();
       const organisationId = this.selectedOrgId() || undefined;
       const crop = this.selectedCrop() || undefined;
+      const campaign = this.selectedCampaign() || undefined;
+      const producerId = this.selectedProducer()?.id;
       if (!this.apiMode) return;
       if (!scoopId || !bbox) {
         this.generation++;
@@ -901,7 +1017,7 @@ export default class CartePage {
         this.viewTotal.set(0);
         return;
       }
-      void this.load(bbox, scoopId, organisationId, crop);
+      void this.load(bbox, scoopId, { organisationId, crop, campaign, producerId });
     });
   }
 
@@ -913,6 +1029,8 @@ export default class CartePage {
     this.selectedArea.set("");
     this.selectedVillage.set("");
     this.selectedStatus.set("");
+    this.selectedCampaign.set("");
+    this.selectedProducer.set(null);
   }
 
   protected select(scoopId: string | null) {
@@ -962,11 +1080,11 @@ export default class CartePage {
     return value >= 1000 ? `${(value / 1000).toFixed(1).replace(".", ",")} k` : String(value);
   }
 
-  private async load(bbox: string, scoopId: string, organisationId?: string, crop?: string) {
+  private async load(bbox: string, scoopId: string, filters: { organisationId?: string; crop?: string; campaign?: string; producerId?: string }) {
     const generation = ++this.generation;
     this.loading.set(true);
     try {
-      const res = await loadSigViewport({ bbox, scoopId, organisationId, crop }, 30, () => generation !== this.generation);
+      const res = await loadSigViewport({ bbox, scoopId, ...filters }, 30, () => generation !== this.generation);
       if (generation !== this.generation) return;
       this.features.set(res.features);
       this.viewTotal.set(res.total);

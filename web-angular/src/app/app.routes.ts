@@ -204,6 +204,14 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/app/dashboard/stocks.page"),
       },
       {
+        path: "dashboard/analyse-spatiale",
+        loadComponent: () => import("./pages/app/dashboard/analyse-spatiale.page"),
+      },
+      {
+        path: "dashboard/production",
+        loadComponent: () => import("./pages/app/dashboard/production.page"),
+      },
+      {
         path: "dashboard/suivi",
         loadComponent: () => import("./pages/app/dashboard/suivi.page"),
       },
@@ -238,6 +246,18 @@ export const routes: Routes = [
       {
         path: "dashboard/utilisateurs",
         loadComponent: () => import("./pages/app/dashboard/utilisateurs.page"),
+      },
+      {
+        path: "dashboard/referentiels-niayes",
+        loadComponent: () => import("./pages/app/dashboard/normes.page"),
+      },
+      {
+        path: "dashboard/prix",
+        loadComponent: () => import("./pages/app/dashboard/prix.page"),
+      },
+      {
+        path: "dashboard/alertes",
+        loadComponent: () => import("./pages/app/dashboard/alertes.page"),
       },
       {
         path: "dashboard/ventes",

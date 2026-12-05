@@ -13,8 +13,13 @@ import {
   type SalePaymentDto,
 } from "@/lib/api/commercial";
 import type { PageMeta } from "@/lib/api/pagination";
+import { SALE_CHANNELS, choiceLabel } from "@/lib/commercial-options";
 import { fmtDate, nf } from "@/lib/format";
+import { PageTabsComponent, type PageTab } from "../../../features/commercial/page-tabs.component";
+import { SalesChannelsComponent } from "../../../features/commercial/sales-channels.component";
+import { SalesRecapComponent } from "../../../features/commercial/sales-recap.component";
 import { AppShellComponent } from "@shared/app-shell.component";
+import { CampaignFieldComponent } from "../../../features/agronomy/campaign-field.component";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
 import { StoreService } from "@shared/store.service";
@@ -59,7 +64,11 @@ type SaleRow = {
 @Component({
   selector: "app-ventes-page",
   imports: [
+    PageTabsComponent,
+    SalesRecapComponent,
+    SalesChannelsComponent,
     AppShellComponent,
+    CampaignFieldComponent,
     UiPageHeaderComponent,
     UiEmptyComponent,
     UiEmptyStateComponent,
@@ -71,7 +80,17 @@ type SaleRow = {
     SelectComponent,
     TextFieldComponent,
   ],
-  styles: [V2_PAGE_STYLES],
+  styles: [
+    V2_PAGE_STYLES,
+    `
+      /* Douze colonnes : cellules resserrées pour garder les actions à l'écran. */
+      .tbl.compact th:not(:first-child):not(:last-child),
+      .tbl.compact td:not(:first-child):not(:last-child) {
+        padding-left: 7px;
+        padding-right: 7px;
+      }
+    `,
+  ],
   template: `
     <app-shell [perm]="perms" [area]="t()('nav.item.ventes')">
       <ui-page-header [title]="t()('nav.item.ventes')" [description]="t()('commercial.ventes.description')">
@@ -85,6 +104,7 @@ type SaleRow = {
 
       @if (apiMode) {
         <ui-stat-cards class="rise mt-6" [stats]="stats()" />
+        <app-page-tabs class="mt-6" [label]="t()('commercial.ventes.tab.label')" [tabs]="tabs()" [value]="view()" (valueChange)="view.set($event)" />
 
         <div class="toolbar card mt-6">
           <div class="search">
@@ -118,47 +138,49 @@ type SaleRow = {
           <ui-select
             variant="compact"
             label="Canal"
-            [options]="channelFilterOptions"
+            [options]="channelFilterOptions()"
             [value]="channelFilter()"
             [highlight]="!!channelFilter()"
             (valueChange)="onFilterChange('channel', $event)"
           />
-          <input
-            type="text"
-            class="btn btn-ghost"
-            style="height: 40px; width: 130px; padding: 0 10px; font-size: 13px; border: 1px solid var(--border); text-align: left"
-            [style.border-color]="cropFilter() ? 'var(--brand)' : 'var(--border)'"
-            placeholder="Culture…"
-            [value]="cropFilter()"
-            (input)="onFilterChange('crop', $any($event.target).value)"
-          />
-          <input
-            type="text"
-            class="btn btn-ghost"
-            style="height: 40px; width: 130px; padding: 0 10px; font-size: 13px; border: 1px solid var(--border); text-align: left"
-            [style.border-color]="campaignFilter() ? 'var(--brand)' : 'var(--border)'"
-            placeholder="Campagne…"
-            [value]="campaignFilter()"
-            (input)="onFilterChange('campaign', $any($event.target).value)"
-          />
-          <input
-            type="date"
-            class="btn btn-ghost"
-            style="height: 40px; padding: 0 10px; font-size: 13px; border: 1px solid var(--border)"
-            [style.border-color]="fromDateFilter() ? 'var(--brand)' : 'var(--border)'"
-            title="Date de vente (du)"
-            [value]="fromDateFilter()"
-            (change)="onFilterChange('fromDate', $any($event.target).value)"
-          />
-          <input
-            type="date"
-            class="btn btn-ghost"
-            style="height: 40px; padding: 0 10px; font-size: 13px; border: 1px solid var(--border)"
-            [style.border-color]="toDateFilter() ? 'var(--brand)' : 'var(--border)'"
-            title="Date de vente (au)"
-            [value]="toDateFilter()"
-            (change)="onFilterChange('toDate', $any($event.target).value)"
-          />
+          <div class="grid w-full grid-cols-2 gap-2 lg:grid-cols-4">
+            <input
+              type="text"
+              class="btn btn-ghost"
+              style="height: 40px; width: 100%; padding: 0 10px; font-size: 13px; border: 1px solid var(--border); text-align: left"
+              [style.border-color]="cropFilter() ? 'var(--brand)' : 'var(--border)'"
+              placeholder="Culture…"
+              [value]="cropFilter()"
+              (input)="onFilterChange('crop', $any($event.target).value)"
+            />
+            <input
+              type="text"
+              class="btn btn-ghost"
+              style="height: 40px; width: 100%; padding: 0 10px; font-size: 13px; border: 1px solid var(--border); text-align: left"
+              [style.border-color]="campaignFilter() ? 'var(--brand)' : 'var(--border)'"
+              placeholder="Campagne…"
+              [value]="campaignFilter()"
+              (input)="onFilterChange('campaign', $any($event.target).value)"
+            />
+            <input
+              type="date"
+              class="btn btn-ghost"
+              style="height: 40px; width: 100%; padding: 0 10px; font-size: 13px; border: 1px solid var(--border)"
+              [style.border-color]="fromDateFilter() ? 'var(--brand)' : 'var(--border)'"
+              title="Date de vente (du)"
+              [value]="fromDateFilter()"
+              (change)="onFilterChange('fromDate', $any($event.target).value)"
+            />
+            <input
+              type="date"
+              class="btn btn-ghost"
+              style="height: 40px; width: 100%; padding: 0 10px; font-size: 13px; border: 1px solid var(--border)"
+              [style.border-color]="toDateFilter() ? 'var(--brand)' : 'var(--border)'"
+              title="Date de vente (au)"
+              [value]="toDateFilter()"
+              (change)="onFilterChange('toDate', $any($event.target).value)"
+            />
+          </div>
           @if (q() || scoopFilter() || paymentFilter() || channelFilter() || cropFilter() || campaignFilter() || fromDateFilter() || toDateFilter()) {
             <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="resetFilters()">
               Réinitialiser
@@ -166,8 +188,9 @@ type SaleRow = {
           }
         </div>
 
+        @if (view() === "list") {
         <section class="card mt-4 overflow-x-auto">
-          <table class="tbl">
+          <table class="tbl compact">
             <thead>
               <tr>
                 <th>{{ t()("apercu.col.date") }}</th>
@@ -252,6 +275,11 @@ type SaleRow = {
           }
           <ui-pagination class="px-5 pb-5" [pager]="pager()" />
         </section>
+        } @else if (view() === "circuits") {
+          <app-sales-channels class="mt-4" [filters]="recapFilters()" [reloadTick]="reloadTick()" />
+        } @else {
+          <app-sales-recap class="mt-4" [filters]="recapFilters()" [reloadTick]="reloadTick()" />
+        }
       } @else {
         <div class="surface">
           <ui-empty>{{ t()("commercial.empty") }}</ui-empty>
@@ -270,20 +298,33 @@ type SaleRow = {
           />
           <div class="grid gap-4 sm:grid-cols-2">
             <ui-text-field label="Culture" placeholder="Ex. : Oignon" [value]="formCrop()" (valueChange)="formCrop.set($event)" />
-            <ui-text-field label="Campagne" placeholder="Ex. : 2026-2027" optional="facultatif" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
+            <app-campaign-field [scoopId]="selectedProducer()?.scoopId ?? ''" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
           </div>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <ui-text-field label="Quantité (kg)" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
-            <ui-text-field label="Prix au kg (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <div>
+              <p class="lbl mb-2">{{ t()("commercial.ventes.form.channel") }}</p>
+              <ui-select [label]="t()('commercial.ventes.form.channel')" [options]="channelOptions()" [value]="formChannel()" (valueChange)="formChannel.set($event)" />
+            </div>
+            <ui-text-field [label]="t()('commercial.ventes.form.date')" type="date" [value]="formSaleDate()" (valueChange)="formSaleDate.set($event)" />
           </div>
+          @if (formChannel() === "autre") {
+            <ui-text-field [label]="t()('commercial.ventes.channel.other')" [placeholder]="t()('commercial.ph.otherChannel')" [maxlength]="60" [value]="formOtherChannel()" (valueChange)="formOtherChannel.set($event)" />
+          }
           <div class="grid gap-4 sm:grid-cols-2">
-            <ui-text-field label="Montant encaissé (FCFA)" type="number" [value]="formPaid()" (valueChange)="formPaid.set($event)" />
-            <ui-text-field label="Acheteur" optional="facultatif" [value]="formBuyer()" (valueChange)="formBuyer.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.saleQty')" label="Quantité (kg)" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.pricePerKg')" label="Prix au kg (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
+          </div>
+          @if (formTotal() > 0) {
+            <p class="sub" aria-live="polite">{{ t()("commercial.ventes.form.total") }} : <strong>{{ fcfa(formTotal()) }}</strong></p>
+          }
+          <div class="grid gap-4 sm:grid-cols-2">
+            <ui-text-field [placeholder]="t()('commercial.ph.paid')" label="Montant encaissé (FCFA)" type="number" [value]="formPaid()" (valueChange)="formPaid.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.buyer')" label="Acheteur" optional="facultatif" [value]="formBuyer()" (valueChange)="formBuyer.set($event)" />
           </div>
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="createOpen.set(false)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !formCrop().trim() || !(+formQty() > 0)" (click)="submitCreate()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !formCrop().trim() || !(+formQty() > 0) || !(+formPrice() > 0) || formPaid().trim() === '' || +formPaid() < 0 || +formPaid() > formTotal() || !formSaleDate() || (formChannel() === 'autre' && !formOtherChannel().trim())" (click)="submitCreate()">
             <span>Enregistrer la vente</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
           </button>
@@ -301,9 +342,9 @@ type SaleRow = {
         (closed)="payTarget.set(null)"
       >
         <div class="grid gap-4">
-          <ui-text-field label="Montant encaissé (FCFA)" type="number" [value]="payAmount()" (valueChange)="payAmount.set($event)" />
+          <ui-text-field [placeholder]="t()('commercial.ph.payment')" label="Montant encaissé (FCFA)" type="number" [value]="payAmount()" (valueChange)="payAmount.set($event)" />
           <ui-text-field label="Date d’encaissement" type="date" [value]="payDate()" (valueChange)="payDate.set($event)" />
-          <ui-text-field label="Note" optional="facultatif" [value]="payNote()" (valueChange)="payNote.set($event)" />
+          <ui-text-field [placeholder]="t()('commercial.ph.payNote')" label="Note" optional="facultatif" [value]="payNote()" (valueChange)="payNote.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="payTarget.set(null)">Annuler</button>
@@ -442,9 +483,11 @@ export default class VentesPage {
   protected readonly selectedProducer = signal<ProducerSelection | null>(null);
   protected readonly formCrop = signal("");
   protected readonly formCampaign = signal("");
-  protected readonly formQty = signal("100");
-  protected readonly formPrice = signal("350");
-  protected readonly formPaid = signal("35000");
+  protected readonly formQty = signal("");
+  protected readonly formPrice = signal("");
+  protected readonly formPaid = signal("");
+  /** Total calculé de la saisie ; 0 tant que la quantité ou le prix manque. */
+  protected readonly formTotal = computed(() => Math.round((Number(this.formQty()) || 0) * (Number(this.formPrice()) || 0)));
   protected readonly formBuyer = signal("");
   protected readonly Math = Math;
 
@@ -472,13 +515,10 @@ export default class VentesPage {
     { value: "impayé", label: "Impayé" },
   ];
 
-  protected readonly channelFilterOptions: SelectOption[] = [
+  protected readonly channelFilterOptions = computed<SelectOption[]>(() => [
     { value: "", label: "Tous les canaux" },
-    { value: "local", label: "Local" },
-    { value: "dakar", label: "Dakar" },
-    { value: "export", label: "Export" },
-    { value: "autre", label: "Autre" },
-  ];
+    ...SALE_CHANNELS.map((channel) => ({ value: channel, label: choiceLabel("channel", channel, this.t()) })),
+  ]);
 
   constructor() {
     effect(() => {
@@ -600,6 +640,32 @@ export default class VentesPage {
     this.page.set(1);
   }
 
+  protected readonly view = signal("list");
+  protected readonly tabs = computed<PageTab[]>(() => [
+    { value: "list", label: this.t()("commercial.ventes.tab.list") },
+    { value: "recap", label: this.t()("commercial.ventes.tab.recap") },
+    { value: "circuits", label: this.t()("commercial.ventes.tab.circuits") },
+  ]);
+  protected readonly recapFilters = computed(() => ({
+    q: this.q() || undefined,
+    scoopId: this.scoopFilter() || undefined,
+    paymentStatus: this.paymentFilter() || undefined,
+    channel: this.channelFilter() || undefined,
+    crop: this.cropFilter() || undefined,
+    campaign: this.campaignFilter() || undefined,
+    fromDate: this.fromDateFilter() || undefined,
+    toDate: this.toDateFilter() || undefined,
+  }));
+  protected readonly formChannel = signal("local");
+  protected readonly formOtherChannel = signal("");
+  protected readonly formSaleDate = signal("");
+  protected readonly channelOptions = computed<SelectOption[]>(() =>
+    SALE_CHANNELS.map((channel) => ({
+      value: channel,
+      label: choiceLabel("channel", channel, this.t()),
+    })),
+  );
+
   protected onFilterChange(
     kind: "scoop" | "payment" | "channel" | "crop" | "campaign" | "fromDate" | "toDate",
     value: string,
@@ -629,6 +695,13 @@ export default class VentesPage {
   protected openCreate() {
     this.selectedProducer.set(null);
     this.formCrop.set("");
+    this.formQty.set("");
+    this.formPrice.set("");
+    this.formPaid.set("");
+    this.formBuyer.set("");
+    this.formChannel.set("local");
+    this.formOtherChannel.set("");
+    this.formSaleDate.set(new Date().toISOString().slice(0, 10));
     this.createOpen.set(true);
   }
 
@@ -647,7 +720,8 @@ export default class VentesPage {
         pricePerKgFcfa: Math.round(Number(this.formPrice())),
         paidFcfa: Math.round(Number(this.formPaid())) || 0,
         buyer: this.formBuyer().trim() || undefined,
-        saleDate: new Date().toISOString().slice(0, 10),
+        channel: this.formChannel() === "autre" ? this.formOtherChannel().trim() : this.formChannel(),
+        saleDate: this.formSaleDate(),
       });
       this.createOpen.set(false);
       this.reloadTick.update((v) => v + 1);

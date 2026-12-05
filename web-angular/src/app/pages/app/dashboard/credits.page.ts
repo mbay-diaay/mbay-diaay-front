@@ -15,6 +15,9 @@ import {
 } from "@/lib/api/commercial";
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
+import { CreditMembersComponent } from "../../../features/commercial/credit-members.component";
+import { CreditTreasuryComponent } from "../../../features/commercial/credit-treasury.component";
+import { PageTabsComponent, type PageTab } from "../../../features/commercial/page-tabs.component";
 import { AppShellComponent } from "@shared/app-shell.component";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
@@ -59,6 +62,9 @@ type CreditRow = {
 @Component({
   selector: "app-credits-page",
   imports: [
+    CreditMembersComponent,
+    CreditTreasuryComponent,
+    PageTabsComponent,
     AppShellComponent,
     UiPageHeaderComponent,
     UiEmptyComponent,
@@ -85,7 +91,16 @@ type CreditRow = {
 
       @if (apiMode) {
         <ui-stat-cards class="rise mt-6" [stats]="stats()" />
+        <app-page-tabs class="mt-6" [label]="t()('commercial.credits.tab.label')" [tabs]="tabs()" [value]="view()" (valueChange)="view.set($event)" />
 
+        @if (view() === "treasury") {
+          @if (scoopFilterOptions().length > 2) {
+            <div class="mt-4 flex">
+              <ui-select variant="compact" leadingIcon="apartment" label="Coopérative" [options]="scoopFilterOptions()" [value]="scoopFilter()" [highlight]="!!scoopFilter()" (valueChange)="onFilterChange('scoop', $event)" />
+            </div>
+          }
+          <app-credit-treasury class="mt-4" [scoopId]="scoopFilter()" [reloadTick]="reloadTick()" />
+        } @else {
         <div class="toolbar card mt-6">
           <div class="search">
             <ui-icon name="search" [size]="18" />
@@ -140,6 +155,9 @@ type CreditRow = {
           }
         </div>
 
+        }
+
+        @if (view() === "list") {
         <section class="card mt-4 overflow-x-auto">
           <table class="tbl">
             <thead>
@@ -211,6 +229,9 @@ type CreditRow = {
           }
           <ui-pagination class="px-5 pb-5" [pager]="pager()" />
         </section>
+        } @else if (view() === "members") {
+          <app-credit-members class="mt-4" [filters]="memberFilters()" [reloadTick]="reloadTick()" (memberSelected)="openMember($event)" />
+        }
       } @else {
         <div class="surface">
           <ui-empty>{{ t()("commercial.empty") }}</ui-empty>
@@ -227,20 +248,21 @@ type CreditRow = {
             [selected]="selectedProducer()"
             (selectedChange)="selectedProducer.set($event)"
           />
+          <ui-text-field [label]="t()('commercial.credits.form.grantedAt')" type="date" [value]="formGrantedAt()" (valueChange)="formGrantedAt.set($event)" />
           <ui-text-field label="Objet du crédit" placeholder="Ex. : Intrants campagne hivernage" [value]="formPurpose()" (valueChange)="formPurpose.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field label="Montant (FCFA)" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
-            <ui-text-field label="Taux (%)" type="number" [value]="formRate()" (valueChange)="formRate.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.creditAmount')" label="Montant (FCFA)" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.rate')" label="Taux (%)" type="number" [value]="formRate()" (valueChange)="formRate.set($event)" />
           </div>
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field label="Nombre d’échéances" type="number" [value]="formInstallments()" (valueChange)="formInstallments.set($event)" />
-            <ui-text-field label="Périodicité (mois)" type="number" [value]="formEveryMonths()" (valueChange)="formEveryMonths.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.installments')" label="Nombre d’échéances" type="number" [value]="formInstallments()" (valueChange)="formInstallments.set($event)" />
+            <ui-text-field [placeholder]="t()('commercial.ph.everyMonths')" label="Périodicité (mois)" type="number" [value]="formEveryMonths()" (valueChange)="formEveryMonths.set($event)" />
           </div>
-          <ui-text-field label="Date d'échéance" type="date" optional="facultatif" [value]="formDueAt()" (valueChange)="formDueAt.set($event)" />
+          <ui-text-field label="Première échéance" type="date" optional="facultatif" [value]="formDueAt()" (valueChange)="formDueAt.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="createOpen.set(false)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !formPurpose().trim() || !(+formAmount() > 0)" (click)="submitCreate()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !formPurpose().trim() || !(+formAmount() > 0) || !formGrantedAt() || (!!formDueAt() && formDueAt() < formGrantedAt())" (click)="submitCreate()">
             <span>Accorder le crédit</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
           </button>
@@ -252,12 +274,13 @@ type CreditRow = {
       <ui-modal [open]="!!target" [title]="'Remboursement · ' + target.member" description="Enregistrez un versement : il vient en déduction du reste dû." icon="payments" tone="brand" (closed)="repayTarget.set(null)">
         <div class="grid gap-4">
           <p class="sub">Reste dû : <strong>{{ fcfa(target.balance) }}</strong></p>
-          <ui-text-field label="Montant versé (FCFA)" type="number" [value]="repayAmount()" (valueChange)="repayAmount.set($event)" />
-          <ui-text-field label="Note" optional="facultatif" [value]="repayNote()" (valueChange)="repayNote.set($event)" />
+          <ui-text-field [placeholder]="t()('commercial.ph.repayAmount')" label="Montant versé (FCFA)" type="number" [value]="repayAmount()" (valueChange)="repayAmount.set($event)" />
+          <ui-text-field [label]="t()('commercial.credits.form.paidAt')" type="date" [value]="repayPaidAt()" (valueChange)="repayPaidAt.set($event)" />
+          <ui-text-field [placeholder]="t()('commercial.ph.repayNote')" label="Note" optional="facultatif" [value]="repayNote()" (valueChange)="repayNote.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="repayTarget.set(null)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !(+repayAmount() > 0)" (click)="submitRepay()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !(+repayAmount() > 0) || !repayPaidAt()" (click)="submitRepay()">
             <span>Enregistrer</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
           </button>
@@ -419,11 +442,27 @@ export default class CreditsPage {
   protected readonly createOpen = signal(false);
   protected readonly selectedProducer = signal<ProducerSelection | null>(null);
   protected readonly formPurpose = signal("");
-  protected readonly formAmount = signal("50000");
+  protected readonly formAmount = signal("");
   protected readonly formRate = signal("0");
   protected readonly formInstallments = signal("1");
   protected readonly formEveryMonths = signal("1");
   protected readonly formDueAt = signal("");
+  protected readonly formGrantedAt = signal("");
+  protected readonly repayPaidAt = signal("");
+
+  protected readonly view = signal("list");
+  protected readonly tabs = computed<PageTab[]>(() => [
+    { value: "list", label: this.t()("commercial.credits.tab.list") },
+    { value: "members", label: this.t()("commercial.credits.tab.members") },
+    { value: "treasury", label: this.t()("commercial.credits.tab.treasury") },
+  ]);
+  protected readonly memberFilters = computed(() => ({
+    q: this.q() || undefined,
+    scoopId: this.scoopFilter() || undefined,
+    status: this.stateFilter() || undefined,
+    fromDate: this.fromDateFilter() || undefined,
+    toDate: this.toDateFilter() || undefined,
+  }));
 
   protected readonly repayTarget = signal<CreditRow | null>(null);
   protected readonly repayAmount = signal("");
@@ -568,9 +607,21 @@ export default class CreditsPage {
     this.page.set(1);
   }
 
+  /** Depuis la vue « Par membre » : affiche les crédits de la personne choisie. */
+  protected openMember(memberName: string) {
+    this.onSearch(memberName);
+    this.view.set("list");
+  }
+
   protected openCreate() {
+    this.formGrantedAt.set(new Date().toISOString().slice(0, 10));
     this.selectedProducer.set(null);
     this.formPurpose.set("");
+    this.formAmount.set("");
+    this.formRate.set("0");
+    this.formInstallments.set("1");
+    this.formEveryMonths.set("1");
+    this.formDueAt.set("");
     this.createOpen.set(true);
   }
 
@@ -586,7 +637,7 @@ export default class CreditsPage {
         purpose: this.formPurpose().trim(),
         amountFcfa: Math.round(Number(this.formAmount())),
         ratePct: Number(this.formRate()) || 0,
-        grantedAt: new Date().toISOString().slice(0, 10),
+        grantedAt: this.formGrantedAt(),
         nextDueAt: this.formDueAt().trim() || undefined,
         installments: Math.max(1, Math.round(Number(this.formInstallments()) || 1)),
         everyMonths: Math.max(1, Math.round(Number(this.formEveryMonths()) || 1)),
@@ -602,6 +653,7 @@ export default class CreditsPage {
   protected openRepay(row: CreditRow) {
     this.repayAmount.set(String(row.balance));
     this.repayNote.set("");
+    this.repayPaidAt.set(new Date().toISOString().slice(0, 10));
     this.repayTarget.set(row);
   }
 
@@ -612,7 +664,7 @@ export default class CreditsPage {
     try {
       await recordRepayment(target.id, {
         amountFcfa: Math.round(Number(this.repayAmount())),
-        paidAt: new Date().toISOString().slice(0, 10),
+        paidAt: this.repayPaidAt(),
         note: this.repayNote().trim() || undefined,
       });
       this.repayTarget.set(null);

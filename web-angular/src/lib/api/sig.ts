@@ -1,4 +1,4 @@
-import { apiFetch } from "./client";
+import { apiFetch, apiFetchBlob } from "./client";
 import { mediaSrc } from "./media";
 import { withPage, type PageMeta } from "./pagination";
 
@@ -61,6 +61,8 @@ export type SigPlotDetailDto = {
   areaHa: number | null;
   status: string | null;
   photos: { id: string; role: string; url: string }[];
+  history?: { campaign: string; crop: string; areaHa: number; expectedKg: number | null; harvestedKg: number | null }[];
+  charges?: { totalFcfa: number; count: number } | null;
 };
 
 export async function getSigPlot(id: string): Promise<SigPlotDetailDto> {
@@ -86,6 +88,7 @@ export const listSigPlots = (filters: {
   organisationId?: string;
   producerId?: string;
   crop?: string;
+  campaign?: string;
   page?: number;
   limit?: number;
 }) => apiFetch<SigCollection>(`/sig/plots${withPage("", filters)}`);
@@ -95,7 +98,7 @@ export const listSigNear = (filters: { lat: number; lng: number; radiusM?: numbe
 
 /** Toutes les pages d'une emprise (100 par page, plafond de sécurité), pour dessiner la couche. */
 export async function loadSigViewport(
-  filters: { bbox: string; scoopId?: string; organisationId?: string; producerId?: string; crop?: string },
+  filters: { bbox: string; scoopId?: string; organisationId?: string; producerId?: string; crop?: string; campaign?: string },
   maxPages = 30,
   isStale: () => boolean = () => false,
 ): Promise<{ features: SigFeature[]; total: number }> {
@@ -110,3 +113,39 @@ export async function loadSigViewport(
   }
   return { features, total };
 }
+
+export type SigFilters = {
+  scoopId?: string;
+  organisationId?: string;
+  producerId?: string;
+  crop?: string;
+  campaign?: string;
+  zone?: "village" | "scoop";
+  page?: number;
+  limit?: number;
+};
+
+export type SigAnalysisSummaryDto = { plots: number; producers: number; areaHa: number; cultivatedAreaHa: number; extentKm2: number };
+export type SigZoneCropDto = { zone: string; crop: string; plots: number; areaHa: number; sharePct: number | null };
+export type SigDensityDto = { zone: string; plots: number; producers: number; areaHa: number; extentKm2: number; plotsPerKm2: number | null };
+export type SigPlotChange = "inchangée" | "changée" | "nouvelle" | "retirée";
+export type SigComparedDto = {
+  plotId: string;
+  code: string;
+  village: string;
+  scoopId: string;
+  cropFrom: string;
+  cropTo: string;
+  areaFromHa: number;
+  areaToHa: number;
+  change: SigPlotChange;
+};
+
+export const getSigAnalysisSummary = (filters: SigFilters = {}) => apiFetch<SigAnalysisSummaryDto>(`/sig/analysis/summary${withPage("", filters)}`);
+export const listSigZoneCrops = (filters: SigFilters = {}) => apiFetch<PageMeta & { items: SigZoneCropDto[] }>(`/sig/analysis/crops${withPage("", filters)}`);
+export const listSigDensity = (filters: SigFilters = {}) => apiFetch<PageMeta & { items: SigDensityDto[] }>(`/sig/analysis/density${withPage("", filters)}`);
+export const compareSigCampaigns = (filters: { from: string; to: string; scoopId?: string; change?: SigPlotChange; page?: number; limit?: number }) =>
+  apiFetch<PageMeta & { items: SigComparedDto[]; counts: Record<SigPlotChange, number> }>(`/sig/analysis/compare${withPage("", filters)}`);
+
+/** Export des parcelles de la sélection (le téléchargement est audité par le serveur). */
+export const downloadSigExport = (format: "geojson" | "pdf", filters: SigFilters = {}) => apiFetchBlob(`/sig/export/${format}${withPage("", filters)}`);

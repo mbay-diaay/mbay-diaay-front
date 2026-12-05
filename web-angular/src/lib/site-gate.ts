@@ -3,7 +3,7 @@ import { siteAccessCode, siteGate } from "@/lib/api/config";
 /**
  * Rideau « site en construction » : tant que le code d'accès n'a pas été saisi dans ce navigateur, le site affiche
  * l'écran `/construction`. Ce n'est pas une sécurité (le code est dans le site publié) : la vraie protection reste la
- * connexion (mot de passe + code e-mail). Pour retirer le rideau à l'ouverture, passer `siteGate: false` dans l'environnement.
+ * connexion (mot de passe + code e-mail). Le super administrateur l'active ou le retire depuis les réglages de la plateforme.
  *
  * Restent ouverts sans code : le rapport `/architecture`, la politique de confidentialité `/confidentialite` et les liens de paiement `/payer/…` envoyés aux adhérents.
  */
@@ -11,8 +11,17 @@ import { siteAccessCode, siteGate } from "@/lib/api/config";
 /** Code demandé (configuré dans `src/environments/`). */
 export const SITE_ACCESS_CODE: string = siteAccessCode();
 
-/** Rideau actif sauf `siteGate: false`. */
+/** Valeur d'origine, utilisée tant que le serveur n'a rien réglé. */
 export const SITE_GATE_ENABLED: boolean = siteGate();
+
+let gateEnabled = SITE_GATE_ENABLED;
+
+/** Applique le réglage du serveur ; `null` rend la valeur d'origine. */
+export function applySiteGate(setting: boolean | null): void {
+  gateEnabled = setting ?? SITE_GATE_ENABLED;
+}
+
+export const isSiteGateEnabled = (): boolean => gateEnabled;
 
 export const SITE_GATE_PAGE = "/construction";
 const STORAGE_KEY = "mbay.site-access";
@@ -36,9 +45,9 @@ export function isAccessCode(input: string, expected = SITE_ACCESS_CODE): boolea
 /** Valeur gardée : liée au code, pour qu'un changement de code redemande l'accès à tout le monde. */
 const marker = (expected = SITE_ACCESS_CODE) => `ok:${normalize(expected)}`;
 
-/** `gateEnabled` : le rideau est-il actif ? (paramètre pour les tests ; par défaut, la valeur de l'environnement.) */
-export function isUnlocked(storage: Pick<Storage, "getItem"> | null = safeStorage(), gateEnabled: boolean = SITE_GATE_ENABLED): boolean {
-  if (!gateEnabled) return true;
+/** `enabled` : le rideau est-il actif ? (paramètre pour les tests ; par défaut, le réglage en vigueur.) */
+export function isUnlocked(storage: Pick<Storage, "getItem"> | null = safeStorage(), enabled: boolean = isSiteGateEnabled()): boolean {
+  if (!enabled) return true;
   try {
     return storage?.getItem(STORAGE_KEY) === marker();
   } catch {
@@ -58,6 +67,7 @@ export function unlock(storage: Pick<Storage, "setItem"> | null = safeStorage())
 /** Repli quand le navigateur refuse le stockage : l'accès tient jusqu'au rechargement. */
 let sessionUnlocked = false;
 export const isUnlockedForSession = () => sessionUnlocked || isUnlocked();
+
 
 function safeStorage(): Storage | null {
   try {

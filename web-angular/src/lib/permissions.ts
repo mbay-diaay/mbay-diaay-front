@@ -68,6 +68,9 @@ export type Permission =
   | "expense.read"
   | "expense.write"
   | "exploitation.read"
+  | "norm.manage"
+  | "price.read"
+  | "price.write"
   | "role.configure"
   | "technician.invite"
   | "minutes.manage"
@@ -224,6 +227,10 @@ const SCOOP_READ_ONLY: Permission[] = [
   "report.read",
   "report.download",
   "audit.read.scoop",
+  "plan.read",
+  "campaign.read",
+  "calendar.read",
+  "operation.read",
 ];
 
 /**
@@ -246,6 +253,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
       ].includes(permission),
   ),
   gestionnaire: [
+    "price.read",
+    "price.write",
     "sales.read",
     "sales.manage",
     "contribution.read",
@@ -307,9 +316,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "expense.read",
     "expense.write",
     "exploitation.read",
+    "norm.manage",
   ],
   // Faîtière : lecture consolidée de toutes les coopératives, aucun droit d'écriture.
   faitiere: [
+    "price.read",
     "sales.read",
     "contribution.read",
     "meeting.read",
@@ -332,8 +343,15 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "expense.read",
     "exploitation.read",
   ],
-  // Technicien : il recense les producteurs et les GIE de ses coopératives (application mobile), rien de plus.
+  // Technicien : il recense les producteurs et les GIE de ses coopératives, et y suit les opérations de culture.
   technicien: [
+    "plan.read",
+    "campaign.read",
+    "calendar.read",
+    "operation.read",
+    "operation.write",
+    "price.read",
+    "price.write",
     "dashboard.read",
     "org.read",
     "producer.read",
@@ -343,6 +361,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
   ],
   // Élu du bureau (président, secrétaire général, trésorier) : la vie de la SCOOP, sans la qualité des données.
   bureau: [
+    "price.read",
     ...SCOOP_READ_ONLY,
     "member.manage",
     "contribution.manage",
@@ -359,6 +378,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
   // Conseil de surveillance : contrôle en lecture seule de sa SCOOP.
   surveillance: [...SCOOP_READ_ONLY],
   representant: [
+    "price.read",
     "sales.read",
     "contribution.read",
     "contribution.manage",
@@ -412,7 +432,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "operation.read",
     "stock.read",
   ],
-  ventes: ["dashboard.read", "sales.read", "sales.manage", "stock.read"],
+  ventes: ["price.read", "price.write", "dashboard.read", "sales.read", "sales.manage", "stock.read"],
   rapports: [
     "sales.read",
     "dashboard.read",
@@ -553,6 +573,9 @@ export const PERMISSION_GROUPS: readonly { key: string; permissions: readonly Pe
       "expense.read",
       "expense.write",
       "exploitation.read",
+      "norm.manage",
+      "price.read",
+      "price.write",
     ],
   },
 ];

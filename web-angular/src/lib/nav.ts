@@ -1,4 +1,5 @@
 import {
+  Scale,
   LayoutDashboard,
   Users,
   Network,
@@ -31,6 +32,7 @@ import {
   HardHat,
   KeyRound,
   User,
+  Tag,
 } from "lucide-angular";
 // NOTE: `lucide-angular` is the deprecated package, kept deliberately for its
 // `<lucide-angular [img]="data">` generic-by-value rendering, which matches
@@ -242,6 +244,20 @@ export const NAV: NavGroup[] = [
         module: "commercial",
       }),
       entry({
+        to: "/dashboard/prix",
+        labelKey: "nav.item.prix",
+        icon: Tag,
+        perm: "price.read",
+        module: "commercial",
+      }),
+      entry({
+        to: "/dashboard/alertes",
+        labelKey: "nav.item.alertes",
+        icon: BellRing,
+        perm: ["stock.read", "credit.read", "operation.read"],
+        module: "commercial",
+      }),
+      entry({
         to: "/dashboard/charges",
         labelKey: "nav.item.charges",
         icon: Receipt,
@@ -256,16 +272,23 @@ export const NAV: NavGroup[] = [
         module: "exploitation",
       }),
       entry({
-        to: "/dashboard/plans",
-        labelKey: "nav.item.plans",
-        icon: Sprout,
-        perm: "dashboard.read",
-        module: "agronomique",
+        to: "/dashboard/referentiels-niayes",
+        labelKey: "nav.item.normes",
+        icon: Scale,
+        perm: "exploitation.read",
+        module: "exploitation",
       }),
       entry({
         to: "/dashboard/campagnes",
         labelKey: "nav.item.campagnes",
         icon: CalendarDays,
+        perm: "dashboard.read",
+        module: "agronomique",
+      }),
+      entry({
+        to: "/dashboard/plans",
+        labelKey: "nav.item.plans",
+        icon: Sprout,
         perm: "dashboard.read",
         module: "agronomique",
       }),
@@ -284,10 +307,24 @@ export const NAV: NavGroup[] = [
         module: "agronomique",
       }),
       entry({
+        to: "/dashboard/production",
+        labelKey: "nav.item.production",
+        icon: TrendingUp,
+        perm: "plan.read",
+        module: "agronomique",
+      }),
+      entry({
         to: "/dashboard/carte",
         labelKey: "nav.item.carte",
         icon: Map,
-        perm: "dashboard.read",
+        perm: "map.read",
+        module: "sig",
+      }),
+      entry({
+        to: "/dashboard/analyse-spatiale",
+        labelKey: "nav.item.analyse",
+        icon: TrendingUp,
+        perm: "map.read",
         module: "sig",
       }),
     ],

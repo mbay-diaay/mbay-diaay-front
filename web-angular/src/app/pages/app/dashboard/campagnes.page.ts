@@ -16,6 +16,8 @@ import {
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
+import { CampaignOverviewComponent } from "../../../features/agronomy/campaign-overview.component";
+import { injectOwners } from "../../../features/agronomy/owners";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
 import { StoreService } from "@shared/store.service";
@@ -51,6 +53,7 @@ import {
     ModalComponent,
     SelectComponent,
     TextFieldComponent,
+    CampaignOverviewComponent,
   ],
   styles: [V2_PAGE_STYLES],
   template: `
@@ -72,8 +75,19 @@ import {
             <ui-icon name="search" [size]="18" />
             <input type="search" placeholder="Rechercher une campagne…" [value]="q()" (input)="onSearch($any($event.target).value)" />
           </div>
+          @if (owners.canFilter()) {
+            <ui-select
+              variant="compact"
+              leadingIcon="apartment"
+              [label]="t()('agro.owner.cooperative')"
+              [options]="owners.filterOptions()"
+              [value]="scoopFilter()"
+              [highlight]="!!scoopFilter()"
+              (valueChange)="onScoop($event)"
+            />
+          }
           <ui-select variant="compact" label="Statut" [options]="statusOptions" [value]="status()" [highlight]="!!status()" (valueChange)="onStatus($event)" />
-          @if (q() || status()) {
+          @if (q() || status() || scoopFilter()) {
             <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="resetFilters()">
               Réinitialiser
             </button>
@@ -116,6 +130,7 @@ import {
               <thead>
                 <tr>
                   <th>Campagne</th>
+                  <th>{{ t()("agro.owner.column") }}</th>
                   <th>Début</th>
                   <th>Fin</th>
                   <th>Durée</th>
@@ -127,6 +142,7 @@ import {
                 @for (row of pager().items(); track row.id) {
                   <tr class="row-link" (click)="detailTarget.set(row)">
                     <td class="font-bold">{{ row.name }}</td>
+                    <td>{{ owners.label(row.scoopId) }}</td>
                     <td>{{ fmtDate(row.startDate) }}</td>
                     <td>{{ fmtDate(row.endDate) }}</td>
                     <td class="sub">{{ durationDays(row) }} j</td>
@@ -136,7 +152,7 @@ import {
                         <button type="button" class="act" title="Voir le détail" aria-label="Voir le détail" (click)="detailTarget.set(row)">
                           <ui-icon name="visibility" [size]="18" />
                         </button>
-                        @if (store.can("campaign.manage")) {
+                        @if (owners.canManage("campaign.manage", row.scoopId)) {
                           <button type="button" class="act" title="Modifier la campagne" aria-label="Modifier la campagne" (click)="openEdit(row)">
                             <ui-icon name="edit" [size]="18" />
                           </button>
@@ -173,6 +189,10 @@ import {
             <ui-pagination class="px-5 pb-5" [pager]="pager()" />
           </section>
         }
+
+        @if (store.can("plan.read")) {
+          <app-campaign-overview class="mt-6" [scoopId]="scoopFilter()" [reload]="reloadTick()" />
+        }
       } @else {
         <div class="surface"><ui-empty>{{ t()("commercial.empty") }}</ui-empty></div>
       }
@@ -187,6 +207,12 @@ import {
         (closed)="formOpen.set(false)"
       >
         <div class="grid gap-4">
+          @if (!editing() && owners.createOptions().length > 1) {
+            <div>
+              <p class="lbl mb-2">{{ t()("agro.owner.field") }}</p>
+              <ui-select [label]="t()('agro.owner.field')" [options]="owners.createOptions()" [value]="formOwner()" (valueChange)="formOwner.set($event)" />
+            </div>
+          }
           <ui-text-field label="Nom de la campagne" placeholder="Ex. : Hivernage 2026-2027" [value]="formName()" (valueChange)="formName.set($event)" />
           <div class="grid gap-4 sm:grid-cols-2">
             <ui-text-field label="Début" type="date" [value]="formStart()" (valueChange)="formStart.set($event)" />
@@ -207,7 +233,7 @@ import {
       <ui-modal
         [open]="!!detailTarget()"
         [title]="camp.name"
-        [description]="fmtDate(camp.startDate) + ' → ' + fmtDate(camp.endDate) + ' (' + durationDays(camp) + ' jours)'"
+        [description]="owners.label(camp.scoopId) + ' · ' + fmtDate(camp.startDate) + ' → ' + fmtDate(camp.endDate) + ' (' + durationDays(camp) + ' jours)'"
         icon="calendar_month"
         tone="brand"
         (closed)="detailTarget.set(null)"
@@ -234,7 +260,7 @@ import {
           </div>
         </div>
         <div modal-footer class="flex justify-end gap-3">
-          @if (store.can("campaign.manage")) {
+          @if (owners.canManage("campaign.manage", camp.scoopId)) {
             <button type="button" class="btn btn-ghost" (click)="detailTarget.set(null); openEdit(camp)">Modifier</button>
           }
           <button type="button" class="btn btn-primary" (click)="detailTarget.set(null)">Fermer</button>
@@ -282,6 +308,9 @@ export default class CampagnesPage {
   protected readonly perms = ["campaign.read"] as const;
   protected readonly fmtDate = fmtDate;
 
+  protected readonly owners = injectOwners();
+  protected readonly scoopFilter = signal("");
+  protected readonly formOwner = signal("");
   protected readonly q = signal("");
   protected readonly status = signal("");
   protected readonly page = signal(1);
@@ -290,7 +319,7 @@ export default class CampagnesPage {
   protected readonly saving = signal(false);
   private readonly rows = signal<CampaignDto[]>([]);
   private readonly meta = signal<PageMeta>({ total: 0, page: 1, limit: 20, pages: 1 });
-  private readonly reloadTick = signal(0);
+  protected readonly reloadTick = signal(0);
 
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<CampaignDto | null>(null);
@@ -311,7 +340,8 @@ export default class CampagnesPage {
 
   protected readonly stats = computed<StatCard[]>(() => {
     const items = this.rows();
-    const running = items.find((c) => c.status === "en cours")?.name ?? "—";
+    const inProgress = items.filter((c) => c.status === "en cours");
+    const running = inProgress.length > 1 ? nf.format(inProgress.length) : (inProgress[0]?.name ?? "—");
     return [
       { label: "Campagnes", value: nf.format(this.meta().total), sub: "", icon: "calendar_month", bg: "", fg: "" },
       { label: "En cours", value: running, sub: "", icon: "task_alt", ...TONE.succes },
@@ -327,15 +357,16 @@ export default class CampagnesPage {
       const limit = this.limit();
       const q = this.q();
       const status = this.status();
+      const scoopId = this.scoopFilter();
       this.reloadTick();
-      void this.load(page, limit, q, status);
+      void this.load(page, limit, q, status, scoopId);
     });
   }
 
-  private async load(page: number, limit: number, q: string, status: string) {
+  private async load(page: number, limit: number, q: string, status: string, scoopId: string) {
     this.loading.set(true);
     try {
-      const res = await listCampaigns({ page, limit, q, status: status || undefined });
+      const res = await listCampaigns({ page, limit, q, status: status || undefined, scoopId: scoopId || undefined });
       this.meta.set({ total: res.total, page: res.page, limit: res.limit, pages: res.pages });
       this.rows.set(res.items);
     } finally {
@@ -356,7 +387,12 @@ export default class CampagnesPage {
     this.status.set(v);
     this.page.set(1);
   }
+  protected onScoop(v: string) {
+    this.scoopFilter.set(v);
+    this.page.set(1);
+  }
   protected resetFilters() {
+    this.scoopFilter.set("");
     this.q.set("");
     this.status.set("");
     this.page.set(1);
@@ -364,6 +400,7 @@ export default class CampagnesPage {
 
   protected openCreate() {
     this.editing.set(null);
+    this.formOwner.set(this.scoopFilter() || this.owners.defaultOwner());
     this.formName.set("");
     this.formStart.set("");
     this.formEnd.set("");
@@ -394,6 +431,7 @@ export default class CampagnesPage {
 
   protected onCalendarDayCreate(date: Date) {
     this.editing.set(null);
+    this.formOwner.set(this.scoopFilter() || this.owners.defaultOwner());
     this.formName.set("");
     this.formStart.set(date.toISOString().slice(0, 10));
     this.formEnd.set("");
@@ -414,6 +452,7 @@ export default class CampagnesPage {
         this.snackbar.success("Campagne mise à jour.");
       } else {
         await createCampaign({
+          scoopId: this.formOwner(),
           name: this.formName().trim(),
           startDate: this.formStart(),
           endDate: this.formEnd(),
@@ -423,7 +462,7 @@ export default class CampagnesPage {
       this.formOpen.set(false);
       this.reloadTick.update((v) => v + 1);
     } catch {
-      this.snackbar.error("Impossible d’enregistrer la campagne (vérifiez le nom et les dates).");
+      this.snackbar.error(this.t()("agro.owner.campaignError"));
     } finally {
       this.saving.set(false);
     }
@@ -435,7 +474,7 @@ export default class CampagnesPage {
       this.reloadTick.update((v) => v + 1);
       this.snackbar.success(`Campagne « ${row.name} » passée à « ${next} ».`);
     } catch {
-      this.snackbar.error("Transition impossible (une campagne est peut-être déjà en cours).");
+      this.snackbar.error(this.t()("agro.owner.advanceError"));
     }
   }
 
