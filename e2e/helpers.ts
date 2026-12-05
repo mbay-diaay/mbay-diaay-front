@@ -47,7 +47,7 @@ export async function signIn(page: Page, role: Role = "admin") {
   await page.keyboard.type(code!);
   // Après connexion, chaque rôle arrive sur son tableau de bord : /dashboard/<rôle>.
   await page.waitForURL((url) => url.pathname === `/dashboard/${role}`);
-  await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
 }
 
 /** Navigation interne sans recharger : conserve le store de démonstration en mémoire. */

@@ -15,6 +15,7 @@ import {
 import { isPlatformBrowser } from "@angular/common";
 import type { GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
 
+import { environment } from "@/environments/environment";
 import { mapboxToken } from "@/lib/api/config";
 import type { SigCooperativeDto, SigFeature } from "@/lib/api/sig";
 import { FAM_VAR } from "@/lib/mapColors";
@@ -252,8 +253,10 @@ export class SigMapComponent implements OnDestroy {
     const element = this.host()?.nativeElement;
     if (!element || this.map || !this.token) return;
     const mapboxgl = (await import("mapbox-gl")).default;
-    // Évite la minification esbuild du worker en Blob (sinon ReferenceError en build de production).
-    (mapboxgl as unknown as { workerUrl?: string }).workerUrl = "/mapbox-gl-csp-worker.js";
+    if (environment.production) {
+      // Évite la minification esbuild du worker en Blob (sinon ReferenceError en build de production).
+      (mapboxgl as unknown as { workerUrl?: string }).workerUrl = "/mapbox-gl-csp-worker.js";
+    }
     mapboxgl.accessToken = this.token;
     this.currentStyle = this.basemap();
     const map = new mapboxgl.Map({

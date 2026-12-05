@@ -13,6 +13,7 @@ import {
   type CampaignDto,
   type CampaignStatusDto,
 } from "@/lib/api/agronomy";
+import { campaignPeriodError } from "@/lib/campaign-period";
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
@@ -216,12 +217,12 @@ import {
           <ui-text-field label="Nom de la campagne" placeholder="Ex. : Hivernage 2026-2027" [value]="formName()" (valueChange)="formName.set($event)" />
           <div class="grid gap-4 sm:grid-cols-2">
             <ui-text-field label="Début" type="date" [value]="formStart()" (valueChange)="formStart.set($event)" />
-            <ui-text-field label="Fin" type="date" [value]="formEnd()" (valueChange)="formEnd.set($event)" />
+            <ui-text-field label="Fin" type="date" [value]="formEnd()" (valueChange)="formEnd.set($event)" [error]="periodMessage()" />
           </div>
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !formName().trim() || !formStart() || !formEnd()" (click)="submitForm()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !formName().trim() || !formStart() || !formEnd() || !!periodMessage()" (click)="submitForm()">
             <span>{{ editing() ? "Enregistrer" : "Créer" }}</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
           </button>
@@ -438,8 +439,13 @@ export default class CampagnesPage {
     this.formOpen.set(true);
   }
 
+  protected periodMessage(): string {
+    const error = campaignPeriodError(this.formStart(), this.formEnd());
+    return error ? this.t()(`agro.period.${error}`) : "";
+  }
+
   protected async submitForm() {
-    if (this.saving()) return;
+    if (this.saving() || this.periodMessage()) return;
     this.saving.set(true);
     try {
       const target = this.editing();

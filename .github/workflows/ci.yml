@@ -28,6 +28,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Les parcours démarrent le serveur Angular : ses dépendances s'installent aussi.
+      - run: pnpm install --frozen-lockfile
+        working-directory: web-angular
       - run: pnpm e2e:install
       - run: pnpm e2e
       - name: Rapport en cas d'échec
