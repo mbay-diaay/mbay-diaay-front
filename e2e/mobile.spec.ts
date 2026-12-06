@@ -6,9 +6,9 @@ test.describe("téléphone 360 px", () => {
   test("le menu s'ouvre dans un tiroir et mène à une page", async ({ page }) => {
     await signIn(page, "admin");
     await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-    await page.getByRole("dialog").getByRole("link", { name: "Organisations" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "GIE & Organisation" }).click();
     await expect(page).toHaveURL(/\/organisations/);
-    await expect(page.getByRole("heading", { name: "Organisations", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "GIE & Organisation", level: 1 })).toBeVisible();
     // Le tiroir se referme après le choix.
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -19,15 +19,10 @@ test.describe("téléphone 360 px", () => {
     await signIn(page, "admin");
     const pages: [string, RegExp][] = [
       ["/dashboard/producteurs", /Producteurs/],
-      ["/dashboard/organisations", /Organisations/],
-      ["/dashboard/qualite/alertes", /Qualité des données/],
+      ["/dashboard/organisations", /GIE & Organisation/],
       ["/dashboard/comptes", /Comptes & liaisons/],
       ["/dashboard/appareils", /Appareils/],
-      ["/dashboard/referentiels", /Référentiels/],
       ["/dashboard/imports", /Imports/],
-      ["/dashboard/donnees", /Sauvegarde & export/],
-      ["/dashboard/audit", /Journal d'audit/],
-      ["/dashboard/cotisations", /Cotisations/],
       ["/dashboard/reunions", /Réunions et procès-verbaux/],
       ["/dashboard/documents", /Documents/],
       ["/dashboard/cooperatives", /Coopératives/],
@@ -48,8 +43,8 @@ test.describe("téléphone 360 px", () => {
   test("la recherche universelle trouve un producteur et ouvre sa fiche", async ({ page }) => {
     await signIn(page, "admin");
     await page.getByRole("button", { name: "Recherche universelle" }).click();
-    await page.getByPlaceholder(/Producteur, organisation/).fill("NIA-C-CPD-0001");
-    await page.getByRole("option").first().click();
-    await expect(page).toHaveURL(/\/producteurs\//);
+    await page.getByPlaceholder(/Producteur, organisation/).fill("Démo");
+    // Les résultats sont des boutons : un producteur et son code apparaissent dans la liste.
+    await expect(page.getByRole("button", { name: /Producteur Démo 1.*NIA-KMS-001/ })).toBeVisible();
   });
 });

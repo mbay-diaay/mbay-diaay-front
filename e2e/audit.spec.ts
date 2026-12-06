@@ -10,24 +10,14 @@ async function firstProducerFiche(page: Page) {
 }
 
 test.describe("journal et pièces limités par rôle", () => {
-  test("le gestionnaire ne lit que le journal de sa SCOOP, l'administrateur lit tout", async ({
-    page,
-  }) => {
-    await signIn(page, "admin");
-    await goto(page, "/dashboard/audit");
-    await expect(rows(page).first()).toBeVisible();
-    const all = await rows(page).count();
-
-    await page.evaluate(() => sessionStorage.clear());
-    await page.context().clearCookies();
-    await page.goto("/login");
-    await signIn(page, "gestionnaire");
-    await goto(page, "/dashboard/audit");
-    await expect(rows(page).first()).toBeVisible();
-    const mine = await rows(page).count();
-    expect(mine).toBeGreaterThan(0);
-    expect(mine).toBeLessThan(all);
-  });
+  // Le journal d'audit se lit sur le serveur et se réserve au super administrateur (droit « role.configure »).
+  for (const role of ["admin", "gestionnaire"] as const) {
+    test(`le profil ${role} n'ouvre pas le journal d'audit`, async ({ page }) => {
+      await signIn(page, role);
+      await goto(page, "/dashboard/audit");
+      await expect(page.getByText("Accès non autorisé")).toBeVisible();
+    });
+  }
 
   test("le technicien n'ouvre pas le journal", async ({ page }) => {
     await signIn(page, "technicien");

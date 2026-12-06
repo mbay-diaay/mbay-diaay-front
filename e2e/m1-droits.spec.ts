@@ -79,18 +79,29 @@ test.describe("M1 Administratif : droits par rôle", () => {
       await menu(page).getByRole("link", { name: "Ma coopérative" }).click();
       await expect(page).toHaveURL(/\/cooperatives\/.+/);
       await expect(page.getByRole("button", { name: "Créer une coopérative" })).toHaveCount(0);
-      // La liste, ouverte à la main, ne contient que sa coopérative.
+      // La liste, ouverte à la main, ne contient que sa coopérative : jamais celle d'une autre.
       await goto(page, "/dashboard/cooperatives");
-      await expect(page.locator("tbody tr")).toHaveCount(1);
+      await expect(page.locator("article.coop")).toHaveCount(1);
     });
   }
 
-  for (const role of ["ventes", "rapports", "technicien"] as Role[]) {
-    test(`le profil ${role} n'ouvre pas les coopératives`, async ({ page }) => {
+  test("le profil ventes n'ouvre pas les coopératives", async ({ page }) => {
+    await signIn(page, "ventes");
+    await expect(menu(page).getByRole("link", { name: "Coopératives" })).toHaveCount(0);
+    await goto(page, "/dashboard/cooperatives");
+    await expect(page.getByText("Accès non autorisé")).toBeVisible();
+  });
+
+  // Rapports et technicien n'ont pas le lien dans leur menu ; la page, ouverte à la main, se limite à leurs coopératives.
+  for (const [role, expected] of [
+    ["rapports", 1],
+    ["technicien", 2],
+  ] as [Role, number][]) {
+    test(`le profil ${role} ne voit que ses coopératives`, async ({ page }) => {
       await signIn(page, role);
       await expect(menu(page).getByRole("link", { name: "Coopératives" })).toHaveCount(0);
       await goto(page, "/dashboard/cooperatives");
-      await expect(page.getByText("Accès non autorisé")).toBeVisible();
+      await expect(page.locator("article.coop")).toHaveCount(expected);
     });
   }
 

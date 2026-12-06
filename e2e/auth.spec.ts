@@ -19,8 +19,7 @@ test.describe("authentification", () => {
 
   test("la connexion se fait en deux étapes : mot de passe puis code", async ({ page }) => {
     await signIn(page, "admin");
-    await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
-    await expect(page.getByText("1 317").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
   });
 
   test("un code incorrect est refusé et on reste sur la vérification", async ({ page }) => {
@@ -34,13 +33,15 @@ test.describe("authentification", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("la session survit à un rechargement, puis la déconnexion ramène à la connexion", async ({
+  test("la session reste en mémoire seulement : un rechargement ramène à la connexion, et la déconnexion aussi", async ({
     page,
   }) => {
     await signIn(page, "admin");
+    // Rien n'est gardé dans le navigateur : recharger la page referme la session.
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
 
+    await signIn(page, "admin");
     await page.getByRole("button", { name: "Compte", exact: true }).click();
     await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
     await expect(page).toHaveURL(/\/login/);

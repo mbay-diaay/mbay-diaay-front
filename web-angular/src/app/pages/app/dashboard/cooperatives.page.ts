@@ -354,6 +354,7 @@ const ACCOUNT: Record<AccountState, { label: MessageKey; bg: string; fg: string 
       gap: 8px;
     }
     .level {
+      min-width: 0;
       position: relative;
       border-radius: 16px;
       background: var(--v2-creme);
@@ -811,7 +812,7 @@ const ACCOUNT: Record<AccountState, { label: MessageKey; bg: string; fg: string 
         </div>
       } @else if (view() === "grid") {
         <!-- ───── Vue cartes ───── -->
-        <div class="mt-3 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           @for (row of pager.items(); track row.scoop.id) {
             <article class="card coop" [class.archived]="row.scoop.archived">
               <div class="flex items-start gap-4 p-5 pb-4">
@@ -922,7 +923,7 @@ const ACCOUNT: Record<AccountState, { label: MessageKey; bg: string; fg: string 
               >
                 @for (level of row.structure; track level.key; let last = $last) {
                   <li class="level">
-                    <span class="flex items-center gap-2">
+                    <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                       <span
                         class="grid size-8 shrink-0 place-items-center rounded-[10px]"
                         [style.background]="level.bg"
@@ -930,7 +931,7 @@ const ACCOUNT: Record<AccountState, { label: MessageKey; bg: string; fg: string 
                       >
                         <ui-icon [name]="level.icon" [size]="17" />
                       </span>
-                      <span class="mono" style="color: var(--v2-ardoise)">{{ level.title }}</span>
+                      <span class="mono min-w-0 break-words" style="color: var(--v2-ardoise)">{{ level.title }}</span>
                     </span>
                     <span
                       class="mt-2 block text-[22px] font-extrabold leading-none tracking-[-0.02em] tabular-nums"
