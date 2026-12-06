@@ -1020,10 +1020,12 @@ const SEASON_KEYS = [
               <div class="pd">
                 <div class="ps-strip">
                   <span class="ps-item"><ui-icon name="calendar_today" [size]="16" /><b>{{ t()("producteurs.survey.surveyedAt") }}</b>{{ survey.surveyedAt ? fmtDate(survey.surveyedAt) : "—" }}</span>
+                  @if (survey.source !== "dossier") {
                   <span class="ps-item"><ui-icon name="event_note" [size]="16" /><b>{{ t()("producteurs.survey.phase") }}</b>{{ survey.phase || "—" }}</span>
                   <span class="ps-item"><ui-icon name="schedule" [size]="16" /><b>{{ t()("producteurs.survey.duration") }}</b>{{ amount(survey.durationMin, "producteurs.unit.minutes", nf) }}</span>
                   <span class="ps-item"><ui-icon name="location_on" [size]="16" /><b>{{ t()("producteurs.survey.zone") }}</b>{{ t()("producteurs.survey.zoneValue", { zone: survey.zone }) }}</span>
-                  <span class="ps-item"><ui-icon name="support_agent" [size]="16" /><b>{{ t()("producteurs.survey.supervisor") }}</b>{{ survey.supervisor || "—" }}</span>
+                  }
+                  <span class="ps-item"><ui-icon name="support_agent" [size]="16" /><b>{{ survey.source === "dossier" ? t()("producteurs.survey.filledBy") : t()("producteurs.survey.supervisor") }}</b>{{ survey.supervisor || "—" }}</span>
                 </div>
 
                 <div class="pd-cols">

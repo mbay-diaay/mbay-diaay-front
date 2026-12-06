@@ -295,6 +295,7 @@ export const producteurs = {
   "producteurs.survey.zone": "Zone",
   "producteurs.survey.zoneValue": "Niayes {zone}",
   "producteurs.survey.supervisor": "Superviseur",
+  "producteurs.survey.filledBy": "Saisi par",
   "producteurs.survey.opStatus": "Statut dans l'OP",
   "producteurs.survey.ageGroup": "Tranche d'âge",
   "producteurs.survey.education": "Instruction",

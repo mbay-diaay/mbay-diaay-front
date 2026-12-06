@@ -7,6 +7,7 @@ import {
   DOCUMENT_KINDS,
   type DossierDocumentKind,
   type DossierDraft,
+  type DossierProfile,
   type DossierStatus,
   type ProducerDossier,
 } from "@/lib/mock/cooperative";
@@ -76,6 +77,64 @@ type NewForm = {
   village: string;
   orgId: string;
   createMember: boolean;
+};
+/** Étape 2 : tout est facultatif. Les nombres restent du texte tant qu'ils ne sont pas validés. */
+type ProfileForm = {
+  opStatus: string;
+  education: string;
+  seniority: string;
+  smartphone: boolean | null;
+  womanHead: boolean;
+  handicap: boolean;
+  rotatingFund: boolean;
+  consent: boolean;
+  plotCount: string;
+  totalArea: string;
+  cultivatedArea: string;
+};
+type ProfileFlag = "womanHead" | "handicap" | "rotatingFund" | "consent";
+const OP_STATUS: readonly [string, string][] = [
+  ["Membre simple", "simple"],
+  ["Membre du bureau", "bureau"],
+  ["Présidente ou président", "president"],
+  ["Responsable de GIE", "gie"],
+  ["Autre", "other"],
+];
+const EDUCATION: readonly [string, string][] = [
+  ["Aucun", "none"],
+  ["Coranique ou arabe", "koranic"],
+  ["Alphabétisé", "literate"],
+  ["Primaire", "primary"],
+  ["Secondaire", "secondary"],
+  ["Supérieur", "higher"],
+];
+/** Champs de l'étape 1 : « Suivant » les contrôle avant de passer à la suite. */
+const STEP_ONE_FIELDS: readonly string[] = [
+  "firstName",
+  "lastName",
+  "age",
+  "phone",
+  "cni",
+  "village",
+  "orgId",
+];
+const emptyProfile = (): ProfileForm => ({
+  opStatus: "",
+  education: "",
+  seniority: "",
+  smartphone: null,
+  womanHead: false,
+  handicap: false,
+  rotatingFund: false,
+  consent: false,
+  plotCount: "",
+  totalArea: "",
+  cultivatedArea: "",
+});
+/** « 1,5 » ou « 1.5 » → 1.5 ; vide → null ; invalide → NaN. */
+const parseNumber = (text: string): number | null => {
+  const clean = text.trim().replace(",", ".");
+  return clean === "" ? null : Number(clean);
 };
 type PendingFile = {
   key: string;
@@ -169,6 +228,159 @@ const emptyForm = (scoopId: string): NewForm => ({
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+      }
+      .steps {
+        display: flex;
+        align-items: flex-start;
+        gap: 0;
+        margin: 0 0 26px;
+        padding: 0;
+        list-style: none;
+      }
+      .step {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+      }
+      .step:not(:first-child)::before {
+        content: "";
+        position: absolute;
+        top: 19px;
+        right: 50%;
+        left: -50%;
+        height: 2px;
+        background: var(--v2-gris-trait);
+      }
+      .step.done:not(:first-child)::before,
+      .step.on:not(:first-child)::before {
+        background: var(--v2-foret);
+      }
+      .step-dot {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        height: 40px;
+        width: 40px;
+        place-items: center;
+        border-radius: 999px;
+        border: 2px solid var(--v2-gris-trait);
+        background: var(--v2-blanc);
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--v2-gris-texte);
+      }
+      .step-dot:not(:disabled) {
+        cursor: pointer;
+      }
+      .step.on .step-dot {
+        border-color: var(--v2-foret);
+        background: var(--v2-foret);
+        color: var(--v2-citron);
+        box-shadow: var(--v2-halo);
+      }
+      .step.done .step-dot {
+        border-color: var(--v2-foret);
+        background: var(--v2-creme);
+        color: var(--v2-foret);
+      }
+      .step-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--v2-gris-texte);
+      }
+      .step.on .step-label {
+        color: var(--v2-foret);
+      }
+      .step-intro {
+        margin: 0 0 4px;
+        border-radius: 16px;
+        background: var(--v2-creme);
+        padding: 12px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--v2-ardoise);
+      }
+      .flag {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        border-radius: 16px;
+        border: 1.5px solid var(--v2-gris-trait);
+        background: var(--v2-blanc);
+        padding: 14px 16px;
+        cursor: pointer;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+      .flag:hover {
+        border-color: var(--v2-gris-texte);
+      }
+      .flag.on {
+        border-color: var(--v2-foret);
+        background: var(--v2-creme);
+      }
+      .flag input {
+        margin-top: 2px;
+        height: 20px;
+        width: 20px;
+        flex-shrink: 0;
+        accent-color: var(--v2-foret);
+        cursor: pointer;
+      }
+      .flag-title {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: var(--v2-encre);
+      }
+      .flag-hint {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--v2-gris-texte);
+      }
+      .recap {
+        margin-bottom: 4px;
+        border-radius: 20px;
+        background: var(--v2-foret);
+        padding: 18px 20px;
+        color: var(--v2-blanc);
+      }
+      .recap-name {
+        margin: 0 0 12px;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--v2-citron);
+      }
+      .recap-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 20px;
+        margin: 0;
+      }
+      .recap-grid dt {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      .recap-grid dd {
+        margin: 2px 0 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 480px) {
+        .step-label {
+          font-size: 12px;
+        }
       }
       .check input {
         height: 20px;
@@ -364,161 +576,334 @@ const emptyForm = (scoopId: string): NewForm => ({
         (closed)="newOpen.set(false)"
       >
         <div class="pb-6 pt-2">
-          <!-- Identité -->
-          <h3 class="sec">
-            <ui-icon name="person" [size]="18" />{{ t()("dossiers.new.section.identity") }}
-          </h3>
-          <ui-image-picker
-            class="mb-5"
-            [value]="photo()"
-            [name]="form().firstName + ' ' + form().lastName"
-            (picked)="photo.set($event.dataUrl)"
-            (cleared)="photo.set(null)"
-          />
-          <div class="grid gap-5 sm:grid-cols-2">
-            <ui-text-field
-              preset="firstName"
-              [label]="t()('dossiers.new.firstName')"
-              [value]="form().firstName"
-              [error]="err('firstName')"
-              (valueChange)="setField('firstName', $event)"
-            />
-            <ui-text-field
-              preset="lastName"
-              [label]="t()('dossiers.new.lastName')"
-              [value]="form().lastName"
-              [error]="err('lastName')"
-              (valueChange)="setField('lastName', $event)"
-            />
-            <div>
-              <p class="lbl">{{ t()("dossiers.new.sex") }}</p>
-              <div
-                class="seg seg-form mt-2"
-                role="radiogroup"
-                [attr.aria-label]="t()('dossiers.new.sex')"
+          <ol class="steps" [attr.aria-label]="t()('dossiers.new.steps.aria')">
+            @for (item of stepList(); track item.n) {
+              <li
+                class="step"
+                [class.on]="step() === item.n"
+                [class.done]="step() > item.n"
+                [attr.aria-current]="step() === item.n ? 'step' : null"
               >
                 <button
                   type="button"
-                  role="radio"
-                  [class.on]="form().sex === 'F'"
-                  [attr.aria-checked]="form().sex === 'F'"
-                  (click)="setField('sex', 'F')"
+                  class="step-dot"
+                  [disabled]="item.n > step()"
+                  [attr.aria-label]="item.label"
+                  (click)="goStep(item.n)"
                 >
-                  {{ t()("dossiers.new.female") }}
+                  @if (step() > item.n) {
+                    <ui-icon name="check" [size]="18" />
+                  } @else {
+                    {{ item.n }}
+                  }
                 </button>
-                <button
-                  type="button"
-                  role="radio"
-                  [class.on]="form().sex === 'H'"
-                  [attr.aria-checked]="form().sex === 'H'"
-                  (click)="setField('sex', 'H')"
-                >
-                  {{ t()("dossiers.new.male") }}
-                </button>
-              </div>
-            </div>
-            <ui-text-field
-              preset="age"
-              [label]="t()('dossiers.detail.info.age')"
-              [value]="form().age"
-              [error]="err('age')"
-              (valueChange)="setField('age', $event)"
-            />
-          </div>
+                <span class="step-label">{{ item.label }}</span>
+              </li>
+            }
+          </ol>
 
-          <!-- Contact et CNI -->
-          <h3 class="sec">
-            <ui-icon name="call" [size]="18" />{{ t()("dossiers.new.section.contact") }}
-          </h3>
-          <div class="grid gap-5 sm:grid-cols-2">
-            <ui-text-field
-              preset="phone"
-              [label]="t()('dossiers.detail.info.phone')"
-              [value]="form().phone"
-              [error]="err('phone')"
-              (valueChange)="setField('phone', $event)"
+          @if (step() === 1) {
+            <!-- Identité -->
+            <h3 class="sec">
+              <ui-icon name="person" [size]="18" />{{ t()("dossiers.new.section.identity") }}
+            </h3>
+            <ui-image-picker
+              class="mb-5"
+              [value]="photo()"
+              [name]="form().firstName + ' ' + form().lastName"
+              (picked)="photo.set($event.dataUrl)"
+              (cleared)="photo.set(null)"
             />
-            <ui-text-field
-              preset="cni"
-              [label]="t()('dossiers.detail.info.cni')"
-              [hint]="t()('dossiers.detail.edit.cniHint')"
-              [value]="form().cni"
-              [error]="err('cni')"
-              (valueChange)="setField('cni', $event)"
-            />
-          </div>
-
-          <!-- Rattachement -->
-          <h3 class="sec">
-            <ui-icon name="hub" [size]="18" />{{ t()("dossiers.new.section.attach") }}
-          </h3>
-          <div class="grid gap-5 sm:grid-cols-2">
-            @if (createScoops().length > 1) {
+            <div class="grid gap-5 sm:grid-cols-2">
+              <ui-text-field
+                preset="firstName"
+                [label]="t()('dossiers.new.firstName')"
+                [value]="form().firstName"
+                [error]="err('firstName')"
+                (valueChange)="setField('firstName', $event)"
+              />
+              <ui-text-field
+                preset="lastName"
+                [label]="t()('dossiers.new.lastName')"
+                [value]="form().lastName"
+                [error]="err('lastName')"
+                (valueChange)="setField('lastName', $event)"
+              />
               <div>
-                <p class="lbl">{{ t()("dossiers.new.scoop") }}</p>
+                <p class="lbl">{{ t()("dossiers.new.sex") }}</p>
+                <div
+                  class="seg seg-form mt-2"
+                  role="radiogroup"
+                  [attr.aria-label]="t()('dossiers.new.sex')"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    [class.on]="form().sex === 'F'"
+                    [attr.aria-checked]="form().sex === 'F'"
+                    (click)="setField('sex', 'F')"
+                  >
+                    {{ t()("dossiers.new.female") }}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    [class.on]="form().sex === 'H'"
+                    [attr.aria-checked]="form().sex === 'H'"
+                    (click)="setField('sex', 'H')"
+                  >
+                    {{ t()("dossiers.new.male") }}
+                  </button>
+                </div>
+              </div>
+              <ui-text-field
+                preset="age"
+                [label]="t()('dossiers.detail.info.age')"
+                [value]="form().age"
+                [error]="err('age')"
+                (valueChange)="setField('age', $event)"
+              />
+            </div>
+
+            <!-- Contact et CNI -->
+            <h3 class="sec">
+              <ui-icon name="call" [size]="18" />{{ t()("dossiers.new.section.contact") }}
+            </h3>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <ui-text-field
+                preset="phone"
+                [label]="t()('dossiers.detail.info.phone')"
+                [value]="form().phone"
+                [error]="err('phone')"
+                (valueChange)="setField('phone', $event)"
+              />
+              <ui-text-field
+                preset="cni"
+                [label]="t()('dossiers.detail.info.cni')"
+                [hint]="t()('dossiers.detail.edit.cniHint')"
+                [value]="form().cni"
+                [error]="err('cni')"
+                (valueChange)="setField('cni', $event)"
+              />
+            </div>
+
+            <!-- Rattachement -->
+            <h3 class="sec">
+              <ui-icon name="hub" [size]="18" />{{ t()("dossiers.new.section.attach") }}
+            </h3>
+            <div class="grid gap-5 sm:grid-cols-2">
+              @if (createScoops().length > 1) {
+                <div>
+                  <p class="lbl">{{ t()("dossiers.new.scoop") }}</p>
+                  <ui-select
+                    class="mt-2 block"
+                    [label]="t()('dossiers.new.scoop')"
+                    leadingIcon="apartment"
+                    [options]="scoopOptions()"
+                    [value]="form().scoopId"
+                    (valueChange)="setScoop($event)"
+                  />
+                </div>
+              }
+              <div>
+                <p class="lbl">{{ t()("dossiers.detail.info.org") }}</p>
                 <ui-select
                   class="mt-2 block"
-                  [label]="t()('dossiers.new.scoop')"
-                  leadingIcon="apartment"
-                  [options]="scoopOptions()"
-                  [value]="form().scoopId"
-                  (valueChange)="setScoop($event)"
+                  [label]="t()('dossiers.detail.info.org')"
+                  leadingIcon="hub"
+                  [options]="orgOptions()"
+                  [value]="form().orgId"
+                  (valueChange)="setOrg($event)"
+                />
+                @if (err("orgId")) {
+                  <p class="field-err"><ui-icon name="warning" [size]="16" />{{ err("orgId") }}</p>
+                }
+              </div>
+              <ui-text-field
+                preset="village"
+                [label]="t()('dossiers.detail.info.village')"
+                [value]="form().village"
+                [error]="err('village')"
+                (valueChange)="setField('village', $event)"
+              />
+            </div>
+            <label class="check mt-5">
+              <input
+                type="checkbox"
+                [checked]="form().createMember"
+                (change)="setField('createMember', $any($event.target).checked)"
+              />
+              <span>{{ t()("dossiers.detail.edit.createMember") }}</span>
+            </label>
+
+          }
+
+          @if (step() === 2) {
+            <p class="step-intro">{{ t()("dossiers.new.profile.intro") }}</p>
+
+            <h3 class="sec">
+              <ui-icon name="person" [size]="18" />{{ t()("dossiers.new.profile.section.profile") }}
+            </h3>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <p class="lbl">{{ t()("dossiers.new.profile.opStatus") }}</p>
+                <ui-select
+                  class="mt-2 block"
+                  [label]="t()('dossiers.new.profile.opStatus')"
+                  leadingIcon="hub"
+                  [options]="opStatusOptions()"
+                  [value]="profile().opStatus"
+                  (valueChange)="setProfile('opStatus', $event)"
                 />
               </div>
-            }
-            <div>
-              <p class="lbl">{{ t()("dossiers.detail.info.org") }}</p>
-              <ui-select
-                class="mt-2 block"
-                [label]="t()('dossiers.detail.info.org')"
-                leadingIcon="hub"
-                [options]="orgOptions()"
-                [value]="form().orgId"
-                (valueChange)="setOrg($event)"
+              <div>
+                <p class="lbl">{{ t()("dossiers.new.profile.education") }}</p>
+                <ui-select
+                  class="mt-2 block"
+                  [label]="t()('dossiers.new.profile.education')"
+                  leadingIcon="school"
+                  [options]="educationOptions()"
+                  [value]="profile().education"
+                  (valueChange)="setProfile('education', $event)"
+                />
+              </div>
+              <ui-text-field
+                type="number"
+                inputmode="numeric"
+                [maxlength]="2"
+                icon="calendar_today"
+                [label]="t()('dossiers.new.profile.seniority')"
+                [optional]="t()('dossiers.new.optional')"
+                [hint]="t()('dossiers.new.profile.seniorityHint')"
+                [value]="profile().seniority"
+                [error]="profileError('seniority')"
+                (valueChange)="setProfile('seniority', $event)"
               />
-              @if (err("orgId")) {
-                <p class="field-err"><ui-icon name="warning" [size]="16" />{{ err("orgId") }}</p>
+              <div>
+                <p class="lbl">{{ t()("dossiers.new.profile.smartphone") }}</p>
+                <div
+                  class="seg seg-form mt-2"
+                  role="radiogroup"
+                  [attr.aria-label]="t()('dossiers.new.profile.smartphone')"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    [class.on]="profile().smartphone === true"
+                    [attr.aria-checked]="profile().smartphone === true"
+                    (click)="toggleSmartphone(true)"
+                  >
+                    {{ t()("dossiers.new.yes") }}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    [class.on]="profile().smartphone === false"
+                    [attr.aria-checked]="profile().smartphone === false"
+                    (click)="toggleSmartphone(false)"
+                  >
+                    {{ t()("dossiers.new.no") }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <h3 class="sec">
+              <ui-icon name="fact_check" [size]="18" />{{ t()("dossiers.new.profile.section.situation") }}
+            </h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              @for (flag of situationFlags(); track flag.key) {
+                <label class="flag" [class.on]="profile()[flag.key]">
+                  <input
+                    type="checkbox"
+                    [checked]="profile()[flag.key]"
+                    (change)="setProfile(flag.key, $any($event.target).checked)"
+                  />
+                  <span class="min-w-0">
+                    <span class="flag-title">{{ flag.label }}</span>
+                    <span class="flag-hint">{{ flag.hint }}</span>
+                  </span>
+                </label>
               }
             </div>
-            <ui-text-field
-              preset="village"
-              [label]="t()('dossiers.detail.info.village')"
-              [value]="form().village"
-              [error]="err('village')"
-              (valueChange)="setField('village', $event)"
-            />
-          </div>
-          <label class="check mt-5">
-            <input
-              type="checkbox"
-              [checked]="form().createMember"
-              (change)="setField('createMember', $any($event.target).checked)"
-            />
-            <span>{{ t()("dossiers.detail.edit.createMember") }}</span>
-          </label>
 
-          <!-- Pièces jointes -->
-          <h3 class="sec">
-            <ui-icon name="upload_file" [size]="18" />{{ t()("dossiers.new.section.pieces") }}
-            @if (files().length) {
-              <span class="n">{{ files().length }}</span>
+            <h3 class="sec">
+              <ui-icon name="landscape" [size]="18" />{{ t()("dossiers.new.profile.section.farm") }}
+            </h3>
+            <div class="grid gap-5 sm:grid-cols-3">
+              <ui-text-field
+                type="number"
+                inputmode="numeric"
+                [maxlength]="3"
+                [label]="t()('dossiers.new.profile.plotCount')"
+                [optional]="t()('dossiers.new.optional')"
+                [value]="profile().plotCount"
+                [error]="profileError('plotCount')"
+                (valueChange)="setProfile('plotCount', $event)"
+              />
+              <ui-text-field
+                inputmode="decimal"
+                [maxlength]="7"
+                [label]="t()('dossiers.new.profile.totalArea')"
+                [optional]="t()('dossiers.new.optional')"
+                [hint]="t()('dossiers.new.profile.areaHint')"
+                [value]="profile().totalArea"
+                [error]="profileError('totalArea')"
+                (valueChange)="setProfile('totalArea', $event)"
+              />
+              <ui-text-field
+                inputmode="decimal"
+                [maxlength]="7"
+                [label]="t()('dossiers.new.profile.cultivatedArea')"
+                [optional]="t()('dossiers.new.optional')"
+                [value]="profile().cultivatedArea"
+                [error]="profileError('cultivatedArea')"
+                (valueChange)="setProfile('cultivatedArea', $event)"
+              />
+            </div>
+          }
+
+          @if (step() === 3) {
+            <section class="recap" [attr.aria-label]="t()('dossiers.new.recap.title')">
+              <p class="recap-name">{{ recapName() }}</p>
+              <dl class="recap-grid">
+                @for (row of recapRows(); track row.label) {
+                  <div>
+                    <dt>{{ row.label }}</dt>
+                    <dd>{{ row.value }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+            <!-- Pièces jointes -->
+            <h3 class="sec">
+              <ui-icon name="upload_file" [size]="18" />{{ t()("dossiers.new.section.pieces") }}
+              @if (files().length) {
+                <span class="n">{{ files().length }}</span>
+              }
+            </h3>
+            <ui-file-slots
+              [slots]="fileSlots()"
+              [files]="slotFiles()"
+              accept="image/*,application/pdf"
+              [hint]="t()('dossiers.new.filesHint', { mb: maxMb })"
+              (added)="addFiles($event.slot, $event.files)"
+              (removed)="removeFile($event)"
+            />
+            @if (err("pièces")) {
+              <p class="field-err"><ui-icon name="warning" [size]="16" />{{ err("pièces") }}</p>
             }
-          </h3>
-          <ui-file-slots
-            [slots]="fileSlots()"
-            [files]="slotFiles()"
-            accept="image/*,application/pdf"
-            [hint]="t()('dossiers.new.filesHint', { mb: maxMb })"
-            (added)="addFiles($event.slot, $event.files)"
-            (removed)="removeFile($event)"
-          />
-          @if (err("pièces")) {
-            <p class="field-err"><ui-icon name="warning" [size]="16" />{{ err("pièces") }}</p>
           }
         </div>
-        <button modal-footer type="button" class="btn btn-ghost" (click)="newOpen.set(false)">
-          {{ t()("common.cancel") }}
-        </button>
+        @if (step() === 1) {
+          <button modal-footer type="button" class="btn btn-ghost" (click)="newOpen.set(false)">
+            {{ t()("common.cancel") }}
+          </button>
+        } @else {
+          <button modal-footer type="button" class="btn btn-ghost" (click)="goStep(step() - 1)">
+            <ui-icon name="arrow_back" [size]="18" />{{ t()("dossiers.new.back") }}
+          </button>
+        }
         <button
           modal-footer
           type="button"
@@ -528,7 +913,12 @@ const emptyForm = (scoopId: string): NewForm => ({
         >
           {{ t()("dossiers.new.submit") }}
         </button>
-        @if (store.can("dossier.submit")) {
+        @if (step() < 3) {
+          <button modal-footer type="button" class="btn btn-primary" (click)="next()">
+            {{ t()("dossiers.new.next") }}
+            <span class="btn-chip"><ui-icon name="arrow_forward" [size]="18" /></span>
+          </button>
+        } @else if (store.can("dossier.submit")) {
           <button modal-footer type="button" class="btn btn-primary" (click)="submitNew(true)">
             {{ t()("dossiers.new.submitNow") }}
             <span class="btn-chip"><ui-icon name="arrow_forward" [size]="18" /></span>
@@ -814,7 +1204,167 @@ export default class DossiersPage {
   /** Photo du producteur : gardée dans le brouillon, reportée sur sa fiche à l'approbation du dossier. */
   protected readonly photo = signal<string | null>(null);
 
+  // ───── Assistant en trois étapes : identité, profil et exploitation, pièces ─────
+  protected readonly step = signal(1);
+  protected readonly profile = signal<ProfileForm>(emptyProfile());
+  protected readonly profileIssues = signal<Record<string, string>>({});
+
+  protected readonly stepList = computed(() => [
+    { n: 1, label: this.t()("dossiers.new.step.identity") },
+    { n: 2, label: this.t()("dossiers.new.step.profile") },
+    { n: 3, label: this.t()("dossiers.new.step.pieces") },
+  ]);
+
+  protected readonly opStatusOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("dossiers.new.notFilled") },
+    ...OP_STATUS.map(([value, key]) => ({
+      value,
+      label: this.t()(`dossiers.new.opStatus.${key}` as MessageKey),
+    })),
+  ]);
+  protected readonly educationOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("dossiers.new.notFilled") },
+    ...EDUCATION.map(([value, key]) => ({
+      value,
+      label: this.t()(`dossiers.new.education.${key}` as MessageKey),
+    })),
+  ]);
+  protected readonly situationFlags = computed(() =>
+    (["womanHead", "handicap", "rotatingFund", "consent"] as ProfileFlag[]).map((key) => ({
+      key,
+      label: this.t()(`dossiers.new.profile.flag.${key}` as MessageKey),
+      hint: this.t()(`dossiers.new.profile.flag.${key}Hint` as MessageKey),
+    })),
+  );
+
+  protected setProfile<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]): void {
+    this.profile.update((p) => ({ ...p, [key]: value }));
+    this.profileIssues.update(({ [key]: _gone, ...rest }) => rest);
+  }
+
+  /** Re-cliquer la réponse choisie la retire : « non renseigné » reste possible. */
+  protected toggleSmartphone(value: boolean): void {
+    this.setProfile("smartphone", this.profile().smartphone === value ? null : value);
+  }
+
+  protected profileError(field: string): string {
+    return this.profileIssues()[field] ?? "";
+  }
+
+  /** Contrôle l'étape 2 (nombres et surfaces) : retourne les erreurs par champ. */
+  private checkProfile(): Record<string, string> {
+    const t = this.t();
+    const p = this.profile();
+    const found: Record<string, string> = {};
+    for (const [field, text] of [
+      ["seniority", p.seniority],
+      ["plotCount", p.plotCount],
+    ] as const) {
+      const value = parseNumber(text);
+      if (value !== null && (!Number.isInteger(value) || value < 0))
+        found[field] = t("dossiers.new.profile.err.integer");
+    }
+    const total = parseNumber(p.totalArea);
+    const cultivated = parseNumber(p.cultivatedArea);
+    if (total !== null && (!Number.isFinite(total) || total < 0))
+      found["totalArea"] = t("dossiers.new.profile.err.area");
+    if (cultivated !== null && (!Number.isFinite(cultivated) || cultivated < 0))
+      found["cultivatedArea"] = t("dossiers.new.profile.err.area");
+    if (
+      !found["totalArea"] &&
+      !found["cultivatedArea"] &&
+      total !== null &&
+      cultivated !== null &&
+      cultivated > total
+    )
+      found["cultivatedArea"] = t("dossiers.new.profile.err.cultivated");
+    return found;
+  }
+
+  /** Profil envoyé avec le dossier : seulement ce qui a été renseigné (une case cochée vaut « oui »). */
+  private buildProfile(): DossierProfile | undefined {
+    const p = this.profile();
+    const seniority = parseNumber(p.seniority);
+    const plotCount = parseNumber(p.plotCount);
+    const totalArea = parseNumber(p.totalArea);
+    const cultivatedArea = parseNumber(p.cultivatedArea);
+    const profile: DossierProfile = {
+      ...(p.opStatus && { opStatus: p.opStatus }),
+      ...(p.education && { education: p.education }),
+      ...(seniority !== null && Number.isFinite(seniority) && { seniorityYears: seniority }),
+      ...(p.smartphone !== null && { smartphone: p.smartphone }),
+      ...(p.womanHead && { womanHead: true }),
+      ...(p.handicap && { handicap: true }),
+      ...(p.rotatingFund && { rotatingFund: true }),
+      ...(p.consent && { consent: true }),
+      ...(plotCount !== null && Number.isFinite(plotCount) && { plotCount }),
+      ...(totalArea !== null && Number.isFinite(totalArea) && { totalAreaHa: totalArea }),
+      ...(cultivatedArea !== null &&
+        Number.isFinite(cultivatedArea) && { cultivatedAreaHa: cultivatedArea }),
+    };
+    return Object.keys(profile).length ? profile : undefined;
+  }
+
+  /** Revenir en arrière est toujours possible ; avancer passe par « Suivant » (contrôles de l'étape). */
+  protected goStep(n: number): void {
+    if (n < this.step()) this.step.set(n);
+  }
+
+  protected next(): void {
+    if (this.step() === 1) {
+      const found = validateDraft(this.draft(), 1).filter((i) =>
+        STEP_ONE_FIELDS.includes(i.field),
+      );
+      this.issues.set(found);
+      if (found.length) {
+        this.snackbar.error(this.t()("dossiers.detail.edit.fixFields"));
+        return;
+      }
+    } else if (this.step() === 2) {
+      const found = this.checkProfile();
+      this.profileIssues.set(found);
+      if (Object.keys(found).length) {
+        this.snackbar.error(this.t()("dossiers.detail.edit.fixFields"));
+        return;
+      }
+    }
+    this.step.update((n) => Math.min(3, n + 1));
+  }
+
+  protected readonly recapName = computed(() => {
+    const f = this.form();
+    return `${f.firstName.trim()} ${f.lastName.trim()}`.trim() || "—";
+  });
+
+  protected readonly recapRows = computed(() => {
+    const t = this.t();
+    const f = this.form();
+    const org = this.store.state().orgs.find((o) => o.id === f.orgId);
+    const answers = Object.keys(this.buildProfile() ?? {}).length;
+    return [
+      {
+        label: t("dossiers.new.recap.who"),
+        value: [t(f.sex === "F" ? "dossiers.new.female" : "dossiers.new.male"), f.age.trim()]
+          .filter(Boolean)
+          .join(" · "),
+      },
+      { label: t("dossiers.new.recap.contact"), value: f.phone.trim() || "—" },
+      { label: t("dossiers.new.recap.org"), value: org?.name ?? "—" },
+      { label: t("dossiers.new.recap.village"), value: f.village.trim() || "—" },
+      {
+        label: t("dossiers.new.recap.profile"),
+        value: answers
+          ? t("dossiers.new.recap.profileCount", { count: answers })
+          : t("dossiers.new.recap.profileNone"),
+      },
+      { label: t("dossiers.new.recap.pieces"), value: String(this.files().length) },
+    ];
+  });
+
   protected openNew(): void {
+    this.step.set(1);
+    this.profile.set(emptyProfile());
+    this.profileIssues.set({});
     this.photo.set(null);
     this.form.set(emptyForm(this.createScoops()[0]?.id ?? ""));
     this.issues.set([]);
@@ -888,6 +1438,7 @@ export default class DossiersPage {
       village: f.village.trim(),
       orgId: f.orgId,
       createMember: f.createMember,
+      ...(this.buildProfile() && { profile: this.buildProfile()! }),
       ...(this.photo() && { photoUrl: this.photo()! }),
     };
   }

@@ -93,12 +93,13 @@ export interface Producer extends RecordOrigin {
 
 /** Enquête Kobo d'un producteur (contrat d'import, `ProducerSurvey`). */
 export interface ProducerSurvey {
-  source: "kobo";
+  /** `kobo` : enquête importée ; `dossier` : renseignée à l'inscription par la coopérative. */
+  source: "kobo" | "dossier";
   batch: string;
   surveyedAt: string | null;
   phase: string;
   durationMin: number | null;
-  zone: "Nord" | "Centre" | "Sud";
+  zone: "Nord" | "Centre" | "Sud" | "";
   supervisor: string;
   opStatus: string;
   ageGroup: string | null;

@@ -197,6 +197,7 @@ import {
   requiresComment,
   validateDraft,
   type ActionResult,
+  surveyFromDossier,
 } from "./dossiers";
 
 export interface Session {
@@ -902,6 +903,7 @@ function producerFromDraft(d: ProducerDossier, approver: string, at: string): Pr
   const re = new RegExp(`^NIA-${d.scoopId.toUpperCase()}-N(\\d+)$`);
   const n = state.producers.reduce((m, p) => Math.max(m, Number(re.exec(p.code)?.[1] ?? 0)), 0) + 1;
   const draft = d.draft;
+  const survey = surveyFromDossier(draft, d.id, approver, at);
   return {
     id: nextId("p", state.producers),
     code: `NIA-${d.scoopId.toUpperCase()}-N${String(n).padStart(4, "0")}`,
@@ -909,7 +911,7 @@ function producerFromDraft(d: ProducerDossier, approver: string, at: string): Pr
     lastName: draft.lastName.trim(),
     sex: draft.sex,
     age: draft.age,
-    handicap: false,
+    handicap: draft.profile?.handicap ?? false,
     phone: draft.phone.trim(),
     cni: draft.cni.trim(),
     village: draft.village,
@@ -919,6 +921,7 @@ function producerFromDraft(d: ProducerDossier, approver: string, at: string): Pr
     ...(draft.photoUrl && { photoUrl: draft.photoUrl }),
     quality: "validé",
     crops: [],
+    ...(survey && { survey }),
     createdAt: at,
     enumerator: d.createdBy,
     history: [{ at, by: approver, field: "Création", from: "", to: `Dossier ${d.id} approuvé` }],

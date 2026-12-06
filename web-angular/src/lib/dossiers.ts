@@ -6,7 +6,7 @@
  * Un dossier refusé ne se rouvre pas : le technicien en crée un nouveau.
  */
 import { isSenegalPhone } from "./phone-sn";
-import type { Producer } from "./mock/data";
+import type { Producer, ProducerSurvey } from "./mock/data";
 import type {
   DossierDraft,
   DossierStatus,
@@ -167,4 +167,58 @@ export function dueReminders(
     const last = since[since.length - 1]?.at ?? d.submittedAt;
     return !!last && new Date(last).getTime() <= limit;
   });
+}
+
+/** Âge jusqu'auquel un producteur est compté comme « jeune » (15 à 35 ans). */
+const YOUTH_MAX_AGE = 35;
+
+/** Une réponse de profil, même « non », suffit : une case décochée à « non » est une information. */
+export function hasProfileAnswers(draft: DossierDraft): boolean {
+  return Object.values(draft.profile ?? {}).some(
+    (value) => value !== undefined && value !== null && value !== "",
+  );
+}
+
+/** Enquête de la fiche créée à l'approbation : reprend le profil saisi avec le dossier (`null` si rien n'a été saisi). */
+export function surveyFromDossier(
+  draft: DossierDraft,
+  dossierId: string,
+  filledBy: string,
+  at: string,
+): ProducerSurvey | null {
+  if (!hasProfileAnswers(draft)) return null;
+  const profile = draft.profile ?? {};
+  return {
+    source: "dossier",
+    batch: dossierId,
+    surveyedAt: at,
+    phase: "Inscription",
+    durationMin: null,
+    zone: "",
+    supervisor: filledBy,
+    opStatus: profile.opStatus ?? "",
+    ageGroup: null,
+    youth: draft.age === null ? null : draft.age <= YOUTH_MAX_AGE,
+    youthDeclared: null,
+    womanHead: profile.womanHead ?? null,
+    education: profile.education || null,
+    smartphone: profile.smartphone ?? null,
+    mobileApps: null,
+    seniorityYears: profile.seniorityYears ?? null,
+    plotCount: profile.plotCount ?? null,
+    totalAreaHa: profile.totalAreaHa ?? null,
+    cultivatedAreaHa: profile.cultivatedAreaHa ?? null,
+    cropsPracticed: [],
+    difficulties: [],
+    needs: [],
+    needsText: "",
+    rotatingFund: profile.rotatingFund ?? null,
+    interviewGps: null,
+    phoneValid: null,
+    cniFormatValid: null,
+    qualityStatus: "Validée",
+    alerts: [],
+    observations: "",
+    consent: profile.consent === undefined ? null : profile.consent ? "Oui" : "Non",
+  };
 }

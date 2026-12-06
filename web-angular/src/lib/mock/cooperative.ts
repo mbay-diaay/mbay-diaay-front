@@ -122,6 +122,21 @@ export const REFUSAL_REASONS: readonly RefusalReason[] = [
   "autre",
 ];
 
+/** Profil et exploitation saisis avec le dossier : tous les champs sont facultatifs. */
+export interface DossierProfile {
+  opStatus?: string | undefined;
+  education?: string | undefined;
+  seniorityYears?: number | null | undefined;
+  smartphone?: boolean | undefined;
+  womanHead?: boolean | undefined;
+  handicap?: boolean | undefined;
+  rotatingFund?: boolean | undefined;
+  consent?: boolean | undefined;
+  plotCount?: number | null | undefined;
+  totalAreaHa?: number | null | undefined;
+  cultivatedAreaHa?: number | null | undefined;
+}
+
 /** Champs d'une future fiche producteur, saisis par le technicien. */
 export interface DossierDraft {
   firstName: string;
@@ -136,6 +151,8 @@ export interface DossierDraft {
   createMember: boolean;
   /** Photo du producteur (aperçu local `data:`), reportée sur sa fiche à l'approbation. */
   photoUrl?: string | undefined;
+  /** Profil et exploitation (étape 2 du formulaire), reportés sur la fiche à l'approbation. */
+  profile?: DossierProfile | undefined;
 }
 
 export type DossierAction =
