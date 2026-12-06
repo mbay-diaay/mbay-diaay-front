@@ -110,6 +110,41 @@ interface TechnicianRow {
         </button>
       </header>
 
+      <!-- Demandes d'inscription : la coopérative valide ou refuse -->
+      @if (pendingRequests().length) {
+        <section class="card rise mt-8 overflow-hidden" aria-labelledby="requests-title">
+          <div class="px-5 pt-5">
+            <h2 id="requests-title" class="text-[20px] font-extrabold tracking-[-0.02em]">{{ t()("registration.requests.title") }}</h2>
+            <p class="sub mt-1">{{ t()("registration.requests.text") }}</p>
+          </div>
+          <ul class="divide-y px-5 pb-3" style="border-color: var(--v2-bord-carte)">
+            @for (request of pendingRequests(); track request.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div class="min-w-0">
+                  <p class="font-extrabold">
+                    {{ request.name }}
+                    <span class="badge ml-2" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{ t()(request.role === "technicien" ? "registration.role.technicien" : "registration.role.producteur") }}</span>
+                  </p>
+                  <p class="sub">
+                    {{ request.phone ? store.phone(request.phone) : "—" }}
+                    @if (request.organisationName) { · {{ request.organisationName }} }
+                    · {{ request.scoopName }}
+                  </p>
+                </div>
+                <span class="flex gap-2">
+                  <button type="button" class="btn btn-ghost" (click)="refusing.set(request)">
+                    <ui-icon name="close" [size]="18" />{{ t()("registration.refuse") }}
+                  </button>
+                  <button type="button" class="btn btn-primary" (click)="approve(request)">
+                    {{ t()("registration.approve") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <ui-stat-cards class="rise mt-8" [stats]="stats()" />
 
       <div class="toolbar card mt-6">
@@ -238,41 +273,6 @@ interface TechnicianRow {
             {{ t()("techniciens.edit.save") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
           </button>
         </ui-modal>
-      }
-
-      <!-- Demandes d'inscription : la coopérative valide ou refuse -->
-      @if (pendingRequests().length) {
-        <section class="card mt-8 overflow-hidden" aria-labelledby="requests-title">
-          <div class="px-5 pt-5">
-            <h2 id="requests-title" class="text-[20px] font-extrabold tracking-[-0.02em]">{{ t()("registration.requests.title") }}</h2>
-            <p class="sub mt-1">{{ t()("registration.requests.text") }}</p>
-          </div>
-          <ul class="divide-y px-5 pb-3" style="border-color: var(--v2-bord-carte)">
-            @for (request of pendingRequests(); track request.id) {
-              <li class="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div class="min-w-0">
-                  <p class="font-extrabold">
-                    {{ request.name }}
-                    <span class="badge ml-2" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{ t()(request.role === "technicien" ? "registration.role.technicien" : "registration.role.producteur") }}</span>
-                  </p>
-                  <p class="sub">
-                    {{ request.phone ? store.phone(request.phone) : "—" }}
-                    @if (request.organisationName) { · {{ request.organisationName }} }
-                    · {{ request.scoopName }}
-                  </p>
-                </div>
-                <span class="flex gap-2">
-                  <button type="button" class="btn btn-ghost" (click)="refusing.set(request)">
-                    <ui-icon name="close" [size]="18" />{{ t()("registration.refuse") }}
-                  </button>
-                  <button type="button" class="btn btn-primary" (click)="approve(request)">
-                    {{ t()("registration.approve") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
-                  </button>
-                </span>
-              </li>
-            }
-          </ul>
-        </section>
       }
 
       @if (refusing(); as refused) {
@@ -521,9 +521,9 @@ export default class TechniciensPage {
   protected async approve(request: RegistrationRequest & { scoopId: string }): Promise<void> {
     try {
       await approveRegistration(request.scoopId, request.id);
+      this.requests.update((current) => current.filter((candidate) => candidate.id !== request.id));
       this.snackbar.success(this.t()("registration.approved", { name: request.name }));
       await this.loadFromApi();
-      await this.loadRequests();
     } catch (error) {
       this.showApiError(error);
     }
@@ -537,10 +537,10 @@ export default class TechniciensPage {
     }
     try {
       await refuseRegistration(request.scoopId, request.id, reason);
+      this.requests.update((current) => current.filter((candidate) => candidate.id !== request.id));
       this.snackbar.success(this.t()("registration.refused", { name: request.name }));
       this.refusing.set(null);
       this.refusalReason.set("");
-      await this.loadRequests();
     } catch (error) {
       this.showApiError(error);
     }
