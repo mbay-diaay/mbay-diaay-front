@@ -8,7 +8,7 @@ import { SITE_GATE_ENABLED, applySiteGate } from "@/lib/site-gate";
 import { LocaleService } from "@shared/locale.service";
 import { IconComponent, SnackbarService, V2_PAGE_STYLES } from "@shared/ui";
 
-type Switch = { key: FeatureKey; label: MessageKey; hint: MessageKey; needsMail?: boolean; danger?: boolean };
+type Switch = { key: FeatureKey; label: MessageKey; hint: MessageKey; needsMail?: boolean; danger?: MessageKey };
 
 const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
   {
@@ -31,7 +31,8 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
     title: "settings.features.group.access",
     switches: [
       { key: "siteGate", label: "settings.features.siteGate", hint: "settings.features.siteGate.hint" },
-      { key: "testAccountsFixedCode", label: "settings.features.testCode", hint: "settings.features.testCode.hint", danger: true },
+      { key: "testAccountsFixedCode", label: "settings.features.testCode", hint: "settings.features.testCode.hint", danger: "settings.features.testCode.on" },
+      { key: "apiDocs", label: "settings.features.apiDocs", hint: "settings.features.apiDocs.hint", danger: "settings.features.apiDocs.on" },
     ],
   },
 ];
@@ -100,7 +101,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
                   <span class="sub mt-0.5 block">{{ t()(item.hint) }}</span>
                   @if (item.danger && checked(item.key)) {
                     <span class="badge mt-2" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{
-                      t()("settings.features.testCode.on")
+                      t()(item.danger)
                     }}</span>
                   }
                 </span>

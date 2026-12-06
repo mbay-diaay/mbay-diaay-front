@@ -8,7 +8,8 @@ export type FeatureKey =
   | "alertsStock"
   | "alertsCredit"
   | "alertsOperation"
-  | "testAccountsFixedCode";
+  | "testAccountsFixedCode"
+  | "apiDocs";
 
 export type FeatureSettings = {
   /** `siteGate` vaut `null` tant que rien n'a été réglé : le site garde sa valeur d'origine. */
