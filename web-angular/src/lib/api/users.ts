@@ -23,6 +23,9 @@ export type ApiUser = {
   /** Gestionnaire invité : n'a pas encore choisi son mot de passe avec le lien reçu par e-mail. */
   invitationPending?: boolean;
   invitationExpiresAt?: string | null;
+  /** Compte de test (code fixe) ; le code n'est jamais renvoyé. */
+  isTest?: boolean;
+  testCodeSet?: boolean;
 };
 
 /** Une page d'utilisateurs (tri par nom). */
@@ -40,6 +43,9 @@ export function createUser(body: {
   password?: string;
   /** Sans mot de passe : le serveur envoie une invitation par e-mail pour qu'elle le choisisse. */
   invite?: boolean;
+  /** Super administrateur seulement : compte de test avec son code fixe à 6 chiffres. */
+  isTest?: boolean;
+  testCode?: string;
 }) {
   return apiFetch<ApiUser & { invitationSent?: boolean }>("/users", { method: "POST", body });
 }
@@ -59,6 +65,9 @@ export function updateUser(
     phone?: string | null;
     sex?: "F" | "H" | null;
     age?: number | null;
+    /** Super administrateur seulement : marquer le compte comme compte de test, ou changer son code fixe. */
+    isTest?: boolean;
+    testCode?: string;
   },
 ) {
   return apiFetch<ApiUser>(`/users/${id}`, { method: "PATCH", body });

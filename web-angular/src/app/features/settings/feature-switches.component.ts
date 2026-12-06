@@ -100,7 +100,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
                   <span class="sub mt-0.5 block">{{ t()(item.hint) }}</span>
                   @if (item.danger && checked(item.key)) {
                     <span class="badge mt-2" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{
-                      current.testAccountsFixedCodeUntil ? t()("settings.features.testCode.until", { date: until() }) : t()("settings.features.testCode.on")
+                      t()("settings.features.testCode.on")
                     }}</span>
                   }
                 </span>
@@ -127,11 +127,6 @@ export class FeatureSwitchesComponent {
     const value = this.settings();
     return value?.updatedAt ? { date: fmtDateTime(value.updatedAt), by: value.updatedBy ?? "" } : null;
   });
-  protected readonly until = computed(() => {
-    const value = this.settings()?.testAccountsFixedCodeUntil;
-    return value ? fmtDateTime(value) : "";
-  });
-
   constructor() {
     if (this.apiMode) void this.load();
   }

@@ -222,6 +222,8 @@ export interface AuditEntry {
 }
 export interface AppUser {
   id: string;
+  /** Compte de test : se connecte avec le code fixe défini par le super administrateur. */
+  isTest?: boolean | undefined;
   name: string;
   email: string;
   phone: string;
@@ -944,6 +946,8 @@ export interface ApiUserRow {
   /** Gestionnaire invité par e-mail, qui n'a pas encore choisi son mot de passe. */
   invitationPending?: boolean | undefined;
   invitationExpiresAt?: string | null | undefined;
+  /** Compte de test (code fixe choisi par le super administrateur). */
+  isTest?: boolean | undefined;
 }
 
 function appUserFromApi(apiUser: ApiUserRow): AppUser {
@@ -963,6 +967,7 @@ function appUserFromApi(apiUser: ApiUserRow): AppUser {
     ...(apiUser.age && { age: apiUser.age }),
     ...(apiUser.photoUrl && { photoUrl: mediaSrc(apiUser.photoUrl) ?? apiUser.photoUrl }),
     active: apiUser.active,
+    ...(apiUser.isTest && { isTest: true }),
     // Le code lui-même n'est jamais relu : l'API ne garde que son empreinte. Seul « en attente » est connu.
     ...(apiUser.activationPending && {
       activation: { code: "", issuedAt: "", expiresAt: "", failedAttempts: 0 },

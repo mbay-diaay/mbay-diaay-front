@@ -7,7 +7,7 @@ import { map } from "rxjs";
 import { isApiMode } from "@/lib/api/config";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { listRolePermissions } from "@/lib/api/roles";
-import { createUser, inviteUser, listUsers } from "@/lib/api/users";
+import { createUser, inviteUser, listUsers, updateUser } from "@/lib/api/users";
 import { isPasswordValid, normalizeEmail } from "@/lib/auth/policy";
 import { isSenegalPhone } from "@/lib/phone-sn";
 import { nf } from "@/lib/format";
@@ -37,7 +37,8 @@ import {
 } from "@shared/ui";
 
 const ALL = "tous";
-type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "scoop", string>>;
+type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "scoop" | "testCode", string>>;
+const TEST_CODE_PATTERN = /^\d{6}$/;
 
 /**
  * Utilisateurs & rôles (charte V2) : comptes de la plateforme (création, rôle, activation, invitation de
@@ -127,7 +128,7 @@ type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "s
                         <span class="flex items-center gap-3">
                           <span class="avatar" [style.background]="tone(user.role).bg" [style.color]="tone(user.role).fg">{{ initials(user.name) }}</span>
                           <span class="min-w-0">
-                            <span class="block max-w-64 truncate font-bold">{{ user.name }}</span>
+                            <span class="block max-w-64 truncate font-bold">{{ user.name }}@if (user.isTest) {<span class="badge ml-2" [style.background]="toneAttente.bg" [style.color]="toneAttente.fg">{{ t()("utilisateurs.test.badge") }}</span>}</span>
                             <span class="sub block max-w-64 truncate">{{ user.email }}</span>
                             <span class="sub block tabular" [class.zero]="!user.phone">{{ user.phone ? store.phone(user.phone) : t()("utilisateurs.phoneNone") }}</span>
                           </span>
@@ -165,6 +166,9 @@ type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "s
                           @if (apiMode && !user.active && user.role !== "technicien" && store.can("user.manage")) {
                             <button type="button" class="act" [title]="t()('utilisateurs.action.invite')" [attr.aria-label]="t()('utilisateurs.action.invite') + ' · ' + user.name" (click)="sendInvitation(user)"><ui-icon name="mail" [size]="18" /></button>
                           }
+                          @if (apiMode && store.can("role.configure") && user.role !== lockedRole) {
+                            <button type="button" class="act" [title]="t()('utilisateurs.test.action')" [attr.aria-label]="t()('utilisateurs.test.action') + ' · ' + user.name" (click)="openTest(user)"><ui-icon name="badge" [size]="18" /></button>
+                          }
                           @if (canEditRole(user)) {
                             <button type="button" class="act" [title]="t()('utilisateurs.v2.changeRole')" [attr.aria-label]="t()('utilisateurs.v2.changeRoleFor', { name: user.name })" (click)="openRole(user)"><ui-icon name="admin_panel_settings" [size]="18" /></button>
                           }
@@ -196,6 +200,18 @@ type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "s
           <ui-text-field class="sm:col-span-2" [label]="t()('utilisateurs.form.password')" type="password" autocomplete="new-password" [hint]="t()('utilisateurs.form.passwordHint')" [value]="newPassword()" [error]="newErrors().password ?? ''" (valueChange)="newPassword.set($event)" />
           <ui-text-field [label]="t()('utilisateurs.form.phone')" preset="phoneSn" [optional]="t()('utilisateurs.v2.optional')" [value]="newPhone()" [error]="newErrors().phone ?? ''" (valueChange)="newPhone.set($event)" />
           <ui-select class="sm:col-span-2" [label]="t()('utilisateurs.form.role')" [options]="assignableRoleOptions()" [value]="newRole()" leadingIcon="admin_panel_settings" (valueChange)="pickNewRole($event)" />
+          @if (apiMode && store.can("role.configure") && newRole() !== lockedRole) {
+            <label class="sm:col-span-2 flex cursor-pointer items-start gap-3 rounded-2xl border p-4" style="border-color: var(--v2-bord-carte)">
+              <input type="checkbox" class="mt-0.5 size-5 shrink-0" style="accent-color: var(--v2-foret)" [checked]="newIsTest()" (change)="newIsTest.set($any($event.target).checked)" />
+              <span class="min-w-0">
+                <span class="block text-[15px] font-extrabold">{{ t()("utilisateurs.test.label") }}</span>
+                <span class="sub mt-0.5 block">{{ t()("utilisateurs.test.hint") }}</span>
+              </span>
+            </label>
+            @if (newIsTest()) {
+              <ui-text-field class="sm:col-span-2" [label]="t()('utilisateurs.test.code')" inputmode="numeric" [hint]="t()('utilisateurs.test.codeHint')" [value]="newTestCode()" [error]="newErrors().testCode ?? ''" (valueChange)="newTestCode.set(digitsOnly($event))" />
+            }
+          }
           @if (newRoleScoped()) {
             @if (newManyScoops()) {
               <ui-check-list class="sm:col-span-2" [label]="t()('roles.dialog.scoops')" [options]="scoopOptions()" [value]="newScoopIds()" [error]="newErrors().scoop ?? ''" (valueChange)="newScoopIds.set($event)" />
@@ -212,6 +228,26 @@ type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "s
         <button modal-footer type="button" class="btn btn-ghost" (click)="newOpen.set(false)">{{ t()("common.cancel") }}</button>
         <button modal-footer type="button" class="btn btn-primary" [disabled]="creating()" (click)="submitNewUser()">
           {{ t()("utilisateurs.create") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
+        </button>
+      </ui-modal>
+
+      <!-- Compte de test : repère et code fixe d'un compte existant -->
+      <ui-modal [open]="testOpen()" [title]="t()('utilisateurs.test.action')" [description]="testUser()?.name ?? ''" icon="badge" [width]="560" [closeLabel]="t()('common.close')" (closed)="testOpen.set(false)">
+        <div class="grid gap-4">
+          <label class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4" style="border-color: var(--v2-bord-carte)">
+            <input type="checkbox" class="mt-0.5 size-5 shrink-0" style="accent-color: var(--v2-foret)" [checked]="testFlag()" (change)="testFlag.set($any($event.target).checked)" />
+            <span class="min-w-0">
+              <span class="block text-[15px] font-extrabold">{{ t()("utilisateurs.test.label") }}</span>
+              <span class="sub mt-0.5 block">{{ t()("utilisateurs.test.hint") }}</span>
+            </span>
+          </label>
+          @if (testFlag()) {
+            <ui-text-field [label]="t()('utilisateurs.test.code')" inputmode="numeric" [hint]="t()(testCodeAlreadySet() ? 'utilisateurs.test.codeKeep' : 'utilisateurs.test.codeHint')" [value]="testCodeInput()" [error]="testError()" (valueChange)="testCodeInput.set(digitsOnly($event))" />
+          }
+        </div>
+        <button modal-footer type="button" class="btn btn-ghost" (click)="testOpen.set(false)">{{ t()("common.cancel") }}</button>
+        <button modal-footer type="button" class="btn btn-primary" [disabled]="creating()" (click)="submitTest()">
+          {{ t()("utilisateurs.test.saveButton") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
         </button>
       </ui-modal>
 
@@ -233,6 +269,7 @@ export default class UtilisateursPage {
   protected readonly toneInfo = TONE.info;
   protected readonly toneSuccess = TONE.succes;
   protected readonly toneNeutral = TONE.neutre;
+  protected readonly toneAttente = TONE.attente;
   /** Couleur d'un rôle : super administrateur en citron, rôles de coopérative en culture, consolidés en info. */
   protected tone(role: RoleId) {
     if (role === LOCKED_ROLE) return { bg: "var(--v2-citron)", fg: "var(--v2-foret)" };
@@ -263,7 +300,19 @@ export default class UtilisateursPage {
   protected readonly newPassword = signal("");
   protected readonly newRole = signal<RoleId>("gestionnaire");
   protected readonly newScoopIds = signal<string[]>([]);
+  protected readonly newIsTest = signal(false);
+  protected readonly newTestCode = signal("");
   private readonly newSubmitted = signal(false);
+
+  // Fenêtre « Compte de test » d'un compte existant.
+  protected readonly testOpen = signal(false);
+  protected readonly testFlag = signal(false);
+  protected readonly testCodeInput = signal("");
+  protected readonly testError = signal("");
+  private readonly testUserId = signal<string | null>(null);
+  protected readonly testUser = computed(() => this.users().find((user) => user.id === this.testUserId()) ?? null);
+  /** Un code fixe existe déjà : le laisser vide le conserve. */
+  protected readonly testCodeAlreadySet = computed(() => !!this.testUser()?.isTest);
 
   constructor() {
     effect(() => this.query.set(this.queryFromRoute()));
@@ -363,6 +412,8 @@ export default class UtilisateursPage {
       errors.password = t("utilisateurs.err.password");
     if (this.newRoleScoped() && !this.newScoopIds().length)
       errors.scoop = t("errors.roles.scoopRequired");
+    if (this.newIsTest() && !TEST_CODE_PATTERN.test(this.newTestCode()))
+      errors.testCode = t("utilisateurs.test.codeInvalid");
     return errors;
   });
 
@@ -423,8 +474,47 @@ export default class UtilisateursPage {
     this.newPassword.set("");
     this.newRole.set("gestionnaire");
     this.newScoopIds.set([]);
+    this.newIsTest.set(false);
+    this.newTestCode.set("");
     this.newSubmitted.set(false);
     this.newOpen.set(true);
+  }
+
+  protected digitsOnly(value: string): string {
+    return value.replace(/\D/g, "").slice(0, 6);
+  }
+
+  protected openTest(user: AppUser): void {
+    this.testUserId.set(user.id);
+    this.testFlag.set(!!user.isTest);
+    this.testCodeInput.set("");
+    this.testError.set("");
+    this.testOpen.set(true);
+  }
+
+  protected async submitTest(): Promise<void> {
+    const user = this.testUser();
+    if (!user) return;
+    const code = this.testCodeInput();
+    if (this.testFlag() && code && !TEST_CODE_PATTERN.test(code)) {
+      this.testError.set(this.t()("utilisateurs.test.codeInvalid"));
+      return;
+    }
+    if (this.testFlag() && !code && !user.isTest) {
+      this.testError.set(this.t()("utilisateurs.test.codeInvalid"));
+      return;
+    }
+    this.creating.set(true);
+    try {
+      const updated = await updateUser(user.id, this.testFlag() ? { isTest: true, ...(code ? { testCode: code } : {}) } : { isTest: false });
+      this.store.actions.mergeUsersFromApi([updated]);
+      this.snackbar.success(this.locale.tNow("utilisateurs.test.saved"));
+      this.testOpen.set(false);
+    } catch {
+      this.snackbar.error(this.locale.tNow("utilisateurs.v2.apiError"));
+    } finally {
+      this.creating.set(false);
+    }
   }
 
   protected pickNewRole(value: string): void {
@@ -455,6 +545,7 @@ export default class UtilisateursPage {
           ...(roleAllowsManyScoops(role) && scoopIds.length ? { scoopIds } : scoopIds[0] ? { scoopId: scoopIds[0] } : {}),
           ...(payload.phone ? { phone: payload.phone } : {}),
           password: this.newPassword(),
+          ...(this.newIsTest() ? { isTest: true, testCode: this.newTestCode() } : {}),
         });
         this.store.actions.mergeUsersFromApi([created]);
       } else {

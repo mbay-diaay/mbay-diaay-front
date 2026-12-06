@@ -13,7 +13,6 @@ export type FeatureKey =
 export type FeatureSettings = {
   /** `siteGate` vaut `null` tant que rien n'a été réglé : le site garde sa valeur d'origine. */
   features: Record<Exclude<FeatureKey, "siteGate">, boolean> & { siteGate: boolean | null };
-  testAccountsFixedCodeUntil: string | null;
   mailConfigured: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
