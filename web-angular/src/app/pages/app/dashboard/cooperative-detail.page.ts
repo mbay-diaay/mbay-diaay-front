@@ -2556,7 +2556,7 @@ export default class CooperativeDetailPage {
       phone: this.store.phone(u.phone),
       initials: initials(u.name),
       active: u.active,
-      invited: !!u.invited || !!u.activation,
+      invited: !!u.invited || u.registrationStatus === "en attente",
       scoops: u.scoopIds?.length ?? 1,
     })),
   );

@@ -311,14 +311,14 @@ type SaleRow = {
             <ui-text-field [label]="t()('commercial.ventes.channel.other')" [placeholder]="t()('commercial.ph.otherChannel')" [maxlength]="60" [value]="formOtherChannel()" (valueChange)="formOtherChannel.set($event)" />
           }
           <div class="grid gap-4 sm:grid-cols-2">
-            <ui-text-field [placeholder]="t()('commercial.ph.saleQty')" label="Quantité (kg)" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
-            <ui-text-field [placeholder]="t()('commercial.ph.pricePerKg')" label="Prix au kg (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
+            <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.saleQty')" label="Quantité (kg)" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
+            <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.pricePerKg')" label="Prix au kg (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
           </div>
           @if (formTotal() > 0) {
             <p class="sub" aria-live="polite">{{ t()("commercial.ventes.form.total") }} : <strong>{{ fcfa(formTotal()) }}</strong></p>
           }
           <div class="grid gap-4 sm:grid-cols-2">
-            <ui-text-field [placeholder]="t()('commercial.ph.paid')" label="Montant encaissé (FCFA)" type="number" [value]="formPaid()" (valueChange)="formPaid.set($event)" />
+            <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.paid')" label="Montant encaissé (FCFA)" type="number" [value]="formPaid()" (valueChange)="formPaid.set($event)" />
             <ui-text-field [placeholder]="t()('commercial.ph.buyer')" label="Acheteur" optional="facultatif" [value]="formBuyer()" (valueChange)="formBuyer.set($event)" />
           </div>
         </div>
@@ -342,7 +342,7 @@ type SaleRow = {
         (closed)="payTarget.set(null)"
       >
         <div class="grid gap-4">
-          <ui-text-field [placeholder]="t()('commercial.ph.payment')" label="Montant encaissé (FCFA)" type="number" [value]="payAmount()" (valueChange)="payAmount.set($event)" />
+          <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.payment')" label="Montant encaissé (FCFA)" type="number" [value]="payAmount()" (valueChange)="payAmount.set($event)" />
           <ui-text-field label="Date d’encaissement" type="date" [value]="payDate()" (valueChange)="payDate.set($event)" />
           <ui-text-field [placeholder]="t()('commercial.ph.payNote')" label="Note" optional="facultatif" [value]="payNote()" (valueChange)="payNote.set($event)" />
         </div>

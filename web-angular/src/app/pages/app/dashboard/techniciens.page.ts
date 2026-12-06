@@ -5,7 +5,8 @@ import { isApiMode } from "@/lib/api/config";
 import { syncImage } from "@/lib/api/media";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { technicianApiError } from "@/lib/api/technician-errors";
-import { deleteUser, isTechnicalEmail, listUsers, regenerateTechnicianCode, setTechnicianOrganisations, updateUser } from "@/lib/api/users";
+import { deleteUser, isTechnicalEmail, listUsers, setTechnicianOrganisations, updateUser } from "@/lib/api/users";
+import { approveRegistration, listRegistrations, refuseRegistration, type RegistrationRequest } from "@/lib/api/registration";
 import { nf } from "@/lib/format";
 import type { PreparedImage } from "@/lib/image";
 import type { MessageKey } from "@/lib/i18n";
@@ -239,11 +240,48 @@ interface TechnicianRow {
         </ui-modal>
       }
 
-      <!-- Nouveau code d'un technicien déjà actif : son mot de passe actuel ne marchera plus -->
-      @if (renewing(); as renewed) {
-        <ui-modal [open]="true" tone="danger" [title]="t()('techniciens.renew.title', { name: renewed.name })" [description]="t()('techniciens.renew.text', { name: renewed.name })" icon="lock" [width]="560" [closeLabel]="t()('common.close')" (closed)="renewing.set(null)">
-          <button modal-footer type="button" class="btn btn-ghost" (click)="renewing.set(null)">{{ t()("common.cancel") }}</button>
-          <button modal-footer type="button" class="btn btn-danger" (click)="newCode(renewed)">{{ t()("techniciens.renew.confirm") }}</button>
+      <!-- Demandes d'inscription : la coopérative valide ou refuse -->
+      @if (pendingRequests().length) {
+        <section class="card mt-8 overflow-hidden" aria-labelledby="requests-title">
+          <div class="px-5 pt-5">
+            <h2 id="requests-title" class="text-[20px] font-extrabold tracking-[-0.02em]">{{ t()("registration.requests.title") }}</h2>
+            <p class="sub mt-1">{{ t()("registration.requests.text") }}</p>
+          </div>
+          <ul class="divide-y px-5 pb-3" style="border-color: var(--v2-bord-carte)">
+            @for (request of pendingRequests(); track request.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div class="min-w-0">
+                  <p class="font-extrabold">
+                    {{ request.name }}
+                    <span class="badge ml-2" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{ t()(request.role === "technicien" ? "registration.role.technicien" : "registration.role.producteur") }}</span>
+                  </p>
+                  <p class="sub">
+                    {{ request.phone ? store.phone(request.phone) : "—" }}
+                    @if (request.organisationName) { · {{ request.organisationName }} }
+                    · {{ request.scoopName }}
+                  </p>
+                </div>
+                <span class="flex gap-2">
+                  <button type="button" class="btn btn-ghost" (click)="refusing.set(request)">
+                    <ui-icon name="close" [size]="18" />{{ t()("registration.refuse") }}
+                  </button>
+                  <button type="button" class="btn btn-primary" (click)="approve(request)">
+                    {{ t()("registration.approve") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (refusing(); as refused) {
+        <ui-modal [open]="true" tone="danger" [title]="t()('registration.refuse.title', { name: refused.name })" [description]="t()('registration.refuse.text')" icon="close" [width]="520" [closeLabel]="t()('common.close')" (closed)="refusing.set(null)">
+          <div class="pb-6">
+            <ui-text-field [label]="t()('registration.refuse.reason')" [maxlength]="300" [value]="refusalReason()" [error]="refusalError()" (valueChange)="refusalReason.set($event); refusalError.set('')" />
+          </div>
+          <button modal-footer type="button" class="btn btn-ghost" (click)="refusing.set(null)">{{ t()("common.cancel") }}</button>
+          <button modal-footer type="button" class="btn btn-danger" (click)="refuse(refused)">{{ t()("registration.refuse") }}</button>
         </ui-modal>
       }
 
@@ -275,7 +313,6 @@ export default class TechniciensPage {
   protected readonly orgFilter = signal("all");
   protected readonly addOpen = signal(false);
   protected readonly viewing = signal<AppUser | null>(null);
-  protected readonly renewing = signal<AppUser | null>(null);
   protected readonly codeView = signal<TechnicianCodeView | null>(null);
   protected readonly editing = signal<AppUser | null>(null);
   protected readonly removing = signal<AppUser | null>(null);
@@ -287,7 +324,7 @@ export default class TechniciensPage {
   protected readonly editError = signal("");
 
   constructor() {
-    if (isApiMode()) void this.loadFromApi();
+    if (isApiMode()) void this.loadFromApi().then(() => this.loadRequests());
   }
 
   /** L'adresse technique d'un technicien créé par téléphone seul ne s'affiche jamais. */
@@ -352,7 +389,7 @@ export default class TechniciensPage {
           .map((id) => state.orgs.find((org) => org.id === id))
           .filter((org): org is NonNullable<typeof org> => !!org && visible.has(org.scoopId))
           .map((org) => org.name),
-        state: user.activation ? "invited" : user.active ? "active" : "closed",
+        state: user.registrationStatus === "en attente" ? "invited" : user.active ? "active" : "closed",
       }));
   });
 
@@ -451,37 +488,59 @@ export default class TechniciensPage {
       }));
   });
 
-  /** Perdu ou expiré : on génère un nouveau code (l'ancien cesse de marcher) et on l'affiche une fois. */
-  /** Un technicien actif perd son mot de passe : on demande confirmation avant de générer. */
+  /** Code perdu : la coopérative définit un nouveau code à 5 chiffres (l'ancien ne marche plus). */
   protected askNewCode(user: AppUser): void {
     this.viewing.set(null);
-    if (user.active) this.renewing.set(user);
-    else this.newCode(user);
-  }
-
-  protected newCode(user: AppUser): void {
-    this.viewing.set(null);
-    this.renewing.set(null);
-    if (isApiMode()) {
-      void this.newCodeFromApi(user);
-      return;
-    }
-    const result = this.store.actions.regenerateTechnicianCode(user.id);
-    if (!result.ok) {
-      this.snackbar.error(result.error);
-      return;
-    }
-    this.codeView.set({ userId: user.id, name: user.name, code: result.code, expiresAt: result.expiresAt, email: user.email });
-  }
-
-  /** Le nouveau code est celui de l'API ; l'ancien et le mot de passe déjà choisi cessent de marcher. */
-  private async newCodeFromApi(user: AppUser): Promise<void> {
     const scoopId = this.scoopToLeave(user);
     if (!scoopId) return;
+    this.codeView.set({ userId: user.id, name: user.name, scoopId });
+  }
+
+  // ---------------------------------------------------------------- Demandes d'inscription
+
+  protected readonly requests = signal<(RegistrationRequest & { scoopId: string; scoopName: string })[]>([]);
+  protected readonly pendingRequests = computed(() => this.requests().filter((request) => request.status === "en attente"));
+  protected readonly refusing = signal<(RegistrationRequest & { scoopId: string }) | null>(null);
+  protected readonly refusalReason = signal("");
+  protected readonly refusalError = signal("");
+
+  /** Charge les demandes de chaque coopérative visible (une à la fois : pas de rafale vers le serveur). */
+  private async loadRequests(): Promise<void> {
+    const found: (RegistrationRequest & { scoopId: string; scoopName: string })[] = [];
+    for (const scoopId of this.visibleScoopIds()) {
+      try {
+        const scoopName = this.store.state().scoops.find((scoop) => scoop.id === scoopId)?.name ?? scoopId;
+        for (const request of await listRegistrations(scoopId)) found.push({ ...request, scoopId, scoopName });
+      } catch {
+        // Droit manquant sur cette coopérative : on passe à la suivante.
+      }
+    }
+    this.requests.set(found);
+  }
+
+  protected async approve(request: RegistrationRequest & { scoopId: string }): Promise<void> {
     try {
-      const result = await regenerateTechnicianCode(scoopId, user.id);
-      this.store.actions.mergeUsersFromApi([result.user]);
-      this.codeView.set({ userId: user.id, name: user.name, code: result.code, expiresAt: result.expiresAt, email: "" });
+      await approveRegistration(request.scoopId, request.id);
+      this.snackbar.success(this.t()("registration.approved", { name: request.name }));
+      await this.loadFromApi();
+      await this.loadRequests();
+    } catch (error) {
+      this.showApiError(error);
+    }
+  }
+
+  protected async refuse(request: RegistrationRequest & { scoopId: string }): Promise<void> {
+    const reason = this.refusalReason().trim();
+    if (reason.length < 3) {
+      this.refusalError.set(this.t()("registration.refuse.reasonRequired"));
+      return;
+    }
+    try {
+      await refuseRegistration(request.scoopId, request.id, reason);
+      this.snackbar.success(this.t()("registration.refused", { name: request.name }));
+      this.refusing.set(null);
+      this.refusalReason.set("");
+      await this.loadRequests();
     } catch (error) {
       this.showApiError(error);
     }

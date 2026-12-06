@@ -13,6 +13,7 @@ import { demandes } from "./messages/demandes";
 import { cooperative } from "./messages/cooperative";
 import { admin } from "./messages/admin";
 import { auth } from "./messages/auth";
+import { registration } from "./messages/registration";
 import { shell as shellMessages } from "./messages/shell";
 import { organisations } from "./messages/organisations";
 import { commercial } from "./messages/commercial";
@@ -93,6 +94,7 @@ export const fr = {
   ...cooperative,
   ...admin,
   ...auth,
+  ...registration,
   ...shellMessages,
   ...organisations,
   ...commercial,

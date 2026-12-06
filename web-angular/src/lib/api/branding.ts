@@ -13,7 +13,7 @@ export type Branding = {
   updatedBy: string | null;
 };
 
-export const MAIL_SAMPLE_TYPES = ["invitation", "meeting", "cancelled", "login", "technician"] as const;
+export const MAIL_SAMPLE_TYPES = ["invitation", "meeting", "cancelled", "login"] as const;
 export type MailSampleType = (typeof MAIL_SAMPLE_TYPES)[number];
 
 export const fetchBranding = () => apiFetch<Branding>("/branding", { auth: false });

@@ -19,7 +19,7 @@ export type ApiUser = {
   /** Technicien : identifiants des GIE suivis (vide : toute la coopérative). */
   organisationIds?: string[];
   /** Technicien : vrai tant qu'il n'a pas utilisé son code temporaire pour choisir son mot de passe. */
-  activationPending?: boolean;
+  registrationStatus?: "en attente" | "refusée" | null;
   /** Gestionnaire invité : n'a pas encore choisi son mot de passe avec le lien reçu par e-mail. */
   invitationPending?: boolean;
   invitationExpiresAt?: string | null;
@@ -105,37 +105,17 @@ export function linkTechnicianToScoop(scoopId: string, email: string) {
   });
 }
 
-/** Réponse de la création d'un technicien ou d'un nouveau code : le code n'est montré qu'ici, une seule fois. */
-export type TechnicianCodeResult = {
-  user: ApiUser;
-  /** Code temporaire à 5 chiffres, à usage unique. */
-  code: string;
-  expiresAt: string;
-  emailSent: boolean;
-};
-
-/** Ajoute un technicien à une coopérative : l'API génère le code temporaire et n'en garde que l'empreinte. */
-export function createTechnician(
-  scoopId: string,
-  body: { name: string; phone: string; sex: "F" | "H"; age: number; email?: string },
-) {
-  return apiFetch<TechnicianCodeResult>(`/scoops/${encodeURIComponent(scoopId)}/technicians`, {
+/** Code perdu : la coopérative définit un nouveau code à 5 chiffres (technicien ou producteur de sa coopérative). */
+export function setAccessCode(scoopId: string, userId: string, code: string) {
+  return apiFetch<ApiUser>(`/scoops/${encodeURIComponent(scoopId)}/accounts/${encodeURIComponent(userId)}/code`, {
     method: "POST",
-    body,
+    body: { code },
   });
-}
-
-/** Nouveau code (perdu ou expiré) : l'ancien cesse de marcher et le mot de passe déjà choisi est annulé. */
-export function regenerateTechnicianCode(scoopId: string, userId: string) {
-  return apiFetch<TechnicianCodeResult>(
-    `/scoops/${encodeURIComponent(scoopId)}/technicians/${encodeURIComponent(userId)}/code`,
-    { method: "POST", body: {} },
-  );
 }
 
 /** Adresse technique donnée à un technicien créé par téléphone seul : elle ne s'affiche jamais. */
 export function isTechnicalEmail(email: string): boolean {
-  return email.endsWith("@technicien.mbaydiaay.local");
+  return email.endsWith("@technicien.mbaydiaay.local") || email.endsWith("@producteur.mbaydiaay.local") || /^tel-\d+@(technicien|producteur)\.mbaydiaay\.local$/.test(email);
 }
 
 /** Envoie (ou renvoie) le lien d'activation par e-mail à un compte qui n'a pas encore de mot de passe. */

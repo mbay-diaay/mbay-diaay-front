@@ -229,8 +229,8 @@ type DraftStep = { id: string; kind: OperationKindDto; offsetDays: string; durat
             @for (step of formSteps(); track $index) {
               <div class="grid items-end gap-3 rounded-xl border p-3 sm:grid-cols-[1.3fr_0.7fr_0.7fr_auto]" style="border-color: var(--border)">
                 <ui-select label="Opération" [options]="kindOptions" [value]="step.kind" (valueChange)="patchStep($index, 'kind', $event)" />
-                <ui-text-field label="J+" type="number" [value]="step.offsetDays" (valueChange)="patchStep($index, 'offsetDays', $event)" />
-                <ui-text-field label="Durée (j)" type="number" [value]="step.durationDays" (valueChange)="patchStep($index, 'durationDays', $event)" />
+                <ui-text-field mask="digits" label="J+" type="number" [value]="step.offsetDays" (valueChange)="patchStep($index, 'offsetDays', $event)" />
+                <ui-text-field mask="digits" label="Durée (j)" type="number" [value]="step.durationDays" (valueChange)="patchStep($index, 'durationDays', $event)" />
                 <button
                   type="button"
                   class="act act-danger"

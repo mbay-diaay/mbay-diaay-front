@@ -189,10 +189,10 @@ import {
         <div class="grid gap-4">
           <ui-text-field [label]="t()('apercu.col.crop')" [placeholder]="t()('commercial.ph.product')" [value]="crop()" [disabled]="renaming()" (valueChange)="crop.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field [label]="t()('exploitation.norms.yield')" type="number" [value]="yieldKg()" (valueChange)="yieldKg.set($event)" />
-            <ui-text-field [label]="t()('exploitation.norms.revenue')" type="number" [value]="revenue()" (valueChange)="revenue.set($event)" />
+            <ui-text-field mask="decimal" [label]="t()('exploitation.norms.yield')" type="number" [value]="yieldKg()" (valueChange)="yieldKg.set($event)" />
+            <ui-text-field mask="decimal" [label]="t()('exploitation.norms.revenue')" type="number" [value]="revenue()" (valueChange)="revenue.set($event)" />
           </div>
-          <ui-text-field [label]="t()('exploitation.norms.charges')" type="number" [value]="charges()" (valueChange)="charges.set($event)" />
+          <ui-text-field mask="decimal" [label]="t()('exploitation.norms.charges')" type="number" [value]="charges()" (valueChange)="charges.set($event)" />
           <ui-text-field [label]="t()('exploitation.norms.source')" [placeholder]="t()('exploitation.norms.sourceExample')" [value]="source()" (valueChange)="source.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">

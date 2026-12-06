@@ -27,7 +27,6 @@ const SAMPLE_LABEL: Record<MailSampleType, MessageKey> = {
   meeting: "settings.mail.sample.meeting",
   cancelled: "settings.mail.sample.cancelled",
   login: "settings.mail.sample.login",
-  technician: "settings.mail.sample.technician",
 };
 
 /**

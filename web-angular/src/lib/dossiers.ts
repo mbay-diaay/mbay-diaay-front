@@ -129,6 +129,19 @@ export function validateDraft(d: DossierDraft, documentCount: number): DraftIssu
   return issues;
 }
 
+/**
+ * Format du téléphone et de la CNI quand ils sont renseignés : un brouillon peut rester incomplet, mais jamais contenir
+ * une valeur mal formée.
+ */
+export function draftFormatIssues(d: Pick<DossierDraft, "phone" | "cni">): DraftIssue[] {
+  const issues: DraftIssue[] = [];
+  if (d.phone.trim() && !isSenegalPhone(d.phone.trim()))
+    issues.push({ field: "phone", message: tNow("errors.dossier.leTelephoneDoitRessemblerA") });
+  if (d.cni.trim() && !CNI.test(digits(d.cni)))
+    issues.push({ field: "cni", message: tNow("errors.dossier.laCniDoitComporter13") });
+  return issues;
+}
+
 export interface Actor {
   email: string;
   role: RoleId;

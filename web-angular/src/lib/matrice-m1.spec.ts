@@ -447,46 +447,20 @@ describe("accueil d'un compte d'une seule coopérative", () => {
   });
 });
 
-describe("techniciens : code temporaire à usage unique", () => {
-  const input = { name: "Seydou Test", phone: "77 555 01 02", sex: "H" as const, age: 30, scoopIds: ["s1"] };
-
-  it("génère un code de 5 chiffres, sans e-mail obligatoire, et jamais deux comptes sur un même numéro", () => {
-    loginAs("gestionnaire", "babacar.fall@scoop-kms.example", "Babacar Fall");
-    const created = actions.createTechnician(input);
-    expect(created.ok).toBe(true);
-    if (!created.ok) return;
-    expect(created.code).toMatch(/^\d{5}$/);
-    const user = getState().users.find((candidate) => candidate.id === created.userId);
-    expect(user?.email).toBe("");
-    expect(user?.active).toBe(false);
-    expect(user?.activation?.code).toBe(created.code);
-    expect(actions.createTechnician({ ...input, name: "Autre Personne" }).ok).toBe(false);
-  });
-
-  it("un nouveau code annule le mot de passe déjà choisi : le technicien actif redevient « à activer »", () => {
+describe("techniciens : code perdu, nouveau code à 5 chiffres", () => {
+  it("la coopérative définit un code de 5 chiffres, rien d'autre", () => {
     loginAs("gestionnaire", "babacar.fall@scoop-kms.example", "Babacar Fall");
     const fatou = getState().users.find((candidate) => candidate.email === "fatou.sarr@cradesc.example")!;
-    expect(fatou.active).toBe(true);
-    expect(actions.regenerateTechnicianCode(fatou.id).ok).toBe(true);
-    const after = getState().users.find((candidate) => candidate.id === fatou.id)!;
-    expect(after.active).toBe(false);
-    expect(after.activation?.code).toMatch(/^\d{5}$/);
+    expect(actions.setTechnicianCode(fatou.id, "48291").ok).toBe(true);
+    expect(actions.setTechnicianCode(fatou.id, "4829").ok).toBe(false);
+    expect(actions.setTechnicianCode(fatou.id, "48a91").ok).toBe(false);
+    expect(actions.setTechnicianCode(fatou.id, "482910").ok).toBe(false);
   });
 
-  it("exige téléphone, sexe et âge, et change le code à la régénération", () => {
+  it("un compte qui n'est ni technicien ni producteur n'est pas concerné", () => {
     loginAs("gestionnaire", "babacar.fall@scoop-kms.example", "Babacar Fall");
-    expect(actions.createTechnician({ ...input, phone: "77 12", name: "Un Autre" }).ok).toBe(false);
-    expect(actions.createTechnician({ ...input, phone: "77 555 09 09", age: 5, name: "Un Autre" }).ok).toBe(false);
-    const created = actions.createTechnician({ ...input, phone: "77 555 03 04", name: "Ibou Kane" });
-    expect(created.ok).toBe(true);
-    if (!created.ok) return;
-    const again = actions.regenerateTechnicianCode(created.userId);
-    expect(again.ok).toBe(true);
-    if (!again.ok) return;
-    expect(again.code).toMatch(/^\d{5}$/);
-    expect(getState().users.find((candidate) => candidate.id === created.userId)?.active).toBe(false);
-    // L'ancien code ne peut plus partir par e-mail.
-    expect(actions.sendTechnicianCodeByEmail(created.userId, created.code).ok).toBe(false);
+    const manager = getState().users.find((candidate) => candidate.email === "babacar.fall@scoop-kms.example")!;
+    expect(actions.setTechnicianCode(manager.id, "48291").ok).toBe(false);
   });
 });
 

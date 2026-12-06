@@ -86,6 +86,7 @@ export type BuiltInRoleId =
   | "gestionnaire"
   | "faitiere"
   | "technicien"
+  | "producteur"
   | "representant"
   | "secretaire"
   | "ventes"
@@ -134,6 +135,7 @@ export const ROLE_LABEL: Record<BuiltInRoleId, string> = {
   gestionnaire: fr["role.gestionnaire"],
   faitiere: fr["role.faitiere"],
   technicien: fr["role.technicien"],
+  producteur: fr["role.producteur"],
   representant: fr["role.representant"],
   secretaire: fr["role.secretaire"],
   ventes: fr["role.ventes"],
@@ -359,6 +361,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "dossier.submit",
     "document.read",
   ],
+  // Producteur inscrit lui-même : il ne remplit que son propre dossier (le serveur le limite à ses dossiers).
+  producteur: ["dossier.create", "dossier.submit"],
   // Élu du bureau (président, secrétaire général, trésorier) : la vie de la SCOOP, sans la qualité des données.
   bureau: [
     "price.read",
@@ -590,6 +594,7 @@ export const ROLE_IS_SCOPED: Record<BuiltInRoleId, boolean> = {
   // Faîtière : liée à une, deux coopératives ou plus (lecture seule) ; sans lien, elle ne voit rien.
   faitiere: true,
   technicien: true,
+  producteur: true,
   representant: true,
   secretaire: true,
   ventes: true,
@@ -609,6 +614,7 @@ const DEMO_SCOOPS: Record<BuiltInRoleId, string[]> = {
   ventes: ["s1"],
   rapports: ["s1"],
   technicien: ["s1", "s2"],
+  producteur: ["s1"],
 };
 
 export function fetchMyPermissions(

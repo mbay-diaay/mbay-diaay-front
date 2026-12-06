@@ -24,6 +24,7 @@ export const DOC_ROLES: readonly DocRoleId[] = [
   "secretaire",
   "surveillance",
   "technicien",
+  "producteur",
   "ventes",
   "rapports",
 ];
@@ -261,12 +262,11 @@ export const ROLE_DOCS: Record<DocRoleId, RoleDoc> = {
     court: "Technicien",
     voit: "Une ou plusieurs SCOOP",
     mission: "Recense : crée et envoie les dossiers producteurs",
-    cree: "Ajouté par le gestionnaire de la coopérative, qui lui remet un code à 5 chiffres.",
+    cree: "S'inscrit lui-même depuis l'application ou le site ; sa coopérative valide la demande.",
     etapes: [
-      ["Ajout", "Le gestionnaire saisit nom, téléphone, sexe, âge et photo."],
-      ["Code", "Code à 5 chiffres, valable 72 h, une seule fois, remis en main propre."],
-      ["Activation sur téléphone", "Numéro + code, puis choix du mot de passe."],
-      ["Ensuite", "Numéro + mot de passe sur le mobile ; e-mail + mot de passe + code sur le web."],
+      ["Inscription", "Nom, téléphone, coopérative, GIE (facultatif) et un code de son choix à 5 chiffres."],
+      ["Validation", "Le gestionnaire de la coopérative choisie valide ou refuse la demande."],
+      ["Connexion", "Numéro + code à 5 chiffres, une fois la demande validée. Avant : « validation en cours »."],
     ],
     peut: [
       "Créer et envoyer des dossiers producteurs (photo, pièces jointes)",
@@ -275,6 +275,21 @@ export const ROLE_DOCS: Record<DocRoleId, RoleDoc> = {
     ],
     nepeut: ["Décider d'un dossier", "Modifier une fiche producteur déjà acceptée", "Gérer adhérents, réunions ou finances"],
     compte: { email: "fatou.sarr@cradesc.example", personne: "Fatou Sarr", perimetre: "SCOOP s1 et s2" },
+  },
+  producteur: {
+    nom: "Producteur",
+    court: "Producteur",
+    voit: "Ses propres dossiers",
+    mission: "Remplit et envoie son propre dossier producteur",
+    cree: "S'inscrit lui-même depuis l'application ou le site ; sa coopérative valide la demande.",
+    etapes: [
+      ["Inscription", "Nom, téléphone, coopérative, GIE (facultatif) et un code de son choix à 5 chiffres."],
+      ["Validation", "Le gestionnaire de la coopérative choisie valide ou refuse la demande."],
+      ["Connexion", "Numéro + code à 5 chiffres, une fois la demande validée."],
+    ],
+    peut: ["Créer et envoyer son dossier producteur", "Compléter un dossier renvoyé pour complément"],
+    nepeut: ["Voir le dossier d'un autre producteur", "Décider d'un dossier", "Gérer adhérents, réunions ou finances"],
+    compte: { email: "producteur.test@cradesc.example", personne: "Producteur inscrit", perimetre: "Sa coopérative" },
   },
   ventes: {
     nom: "Responsable des ventes",
@@ -482,7 +497,7 @@ export const PROCHAINES_ETAPES: readonly string[] = [
 export const API_ROUTES: readonly { domaine: string; routes: string; usage: string }[] = [
   { domaine: "Santé", routes: "GET /health · GET /ready", usage: "Supervision (Postgres, Redis)" },
   { domaine: "Connexion", routes: "POST /auth/sign-in · /auth/otp/verify · /auth/otp/resend · /auth/refresh · GET /me", usage: "E-mail + mot de passe, code à 6 chiffres ; jetons 1 h / 7 j" },
-  { domaine: "Technicien mobile", routes: "POST /auth/technician/activate · /auth/technician/sign-in", usage: "Téléphone + code à 5 chiffres, puis téléphone + mot de passe" },
+  { domaine: "Technicien et producteur", routes: "POST /auth/register · /auth/phone/sign-in · /scoops/:id/registrations", usage: "Inscription par soi-même, validation par la coopérative, connexion téléphone + code à 5 chiffres" },
   { domaine: "Comptes", routes: "/users · /scoops/:id/accounts · /scoops/:id/technicians", usage: "Création, modification, activation, liaison" },
   { domaine: "Rôles de coopérative", routes: "/scoops/:id/roles", usage: "Sous-rôles propres à une coopérative" },
   { domaine: "Administratif", routes: "/scoops · /organisations · /producers · /members · /contributions · /meetings · /documents", usage: "Listes paginées filtrées par périmètre" },

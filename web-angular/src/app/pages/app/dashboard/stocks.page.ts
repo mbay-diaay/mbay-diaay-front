@@ -297,14 +297,14 @@ type StockRow = {
             </div>
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
-            <ui-text-field [placeholder]="t()('commercial.ph.receivedQty')" label="Quantité reçue" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
-            <ui-text-field [placeholder]="t()('commercial.ph.unitPrice')" label="Prix unitaire (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
+            <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.receivedQty')" label="Quantité reçue" type="number" [value]="formQty()" (valueChange)="formQty.set($event)" />
+            <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.unitPrice')" label="Prix unitaire (FCFA)" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
           </div>
           <div class="grid items-start gap-4 sm:grid-cols-2">
             <ui-text-field [label]="t()('commercial.stocks.form.receivedAt')" type="date" [value]="formReceivedAt()" (valueChange)="formReceivedAt.set($event)" />
             <ui-text-field [label]="t()('commercial.stocks.form.expiresAt')" type="date" [optional]="t()('commercial.stocks.form.optional')" [value]="formExpiresAt()" (valueChange)="formExpiresAt.set($event)" />
           </div>
-          <ui-text-field [placeholder]="t()('commercial.ph.threshold')" [label]="t()('commercial.stocks.form.threshold')" type="number" [optional]="t()('commercial.stocks.form.optional')" [value]="formThreshold()" (valueChange)="formThreshold.set($event)" />
+          <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.threshold')" [label]="t()('commercial.stocks.form.threshold')" type="number" [optional]="t()('commercial.stocks.form.optional')" [value]="formThreshold()" (valueChange)="formThreshold.set($event)" />
           <ui-text-field [placeholder]="t()('commercial.ph.supplier')" label="Fournisseur" optional="facultatif" [value]="formSupplier()" (valueChange)="formSupplier.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
@@ -333,7 +333,7 @@ type StockRow = {
           @if (moveKind() === "distribution") {
             <ui-producer-select [label]="t()('commercial.stocks.form.member')" [scoopId]="target.scoopId" [selected]="moveMember()" (selectedChange)="moveMember.set($event)" />
           }
-          <ui-text-field [placeholder]="t()('commercial.ph.moveQty')" label="Quantité" type="number" [value]="moveQty()" (valueChange)="moveQty.set($event)" />
+          <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.moveQty')" label="Quantité" type="number" [value]="moveQty()" (valueChange)="moveQty.set($event)" />
           <ui-text-field [placeholder]="t()('commercial.ph.stockNote')" label="Note" optional="facultatif" [value]="moveNote()" (valueChange)="moveNote.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">

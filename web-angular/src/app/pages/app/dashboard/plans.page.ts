@@ -201,7 +201,7 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
             @for (line of formLines(); track $index; let lineIndex = $index) {
               <div class="grid items-end gap-3 rounded-xl border p-3 sm:grid-cols-[1.3fr_0.8fr_0.9fr_auto]" style="border-color: var(--border)">
                 <ui-text-field label="Culture" placeholder="Ex. : Oignon" [value]="line.crop" (valueChange)="patchLine($index, 'crop', $event)" />
-                <ui-text-field label="Surface (ha)" type="number" placeholder="Ex. : 0.5" [value]="line.areaHa" (valueChange)="patchLine($index, 'areaHa', $event)" />
+                <ui-text-field mask="decimal" label="Surface (ha)" type="number" placeholder="Ex. : 0.5" [value]="line.areaHa" (valueChange)="patchLine($index, 'areaHa', $event)" />
                 <ui-text-field label="Mois semis" type="text" placeholder="AAAA-MM" optional="facultatif" [value]="line.sowingMonth" (valueChange)="patchLine($index, 'sowingMonth', $event)" />
                 <button
                   type="button"
@@ -217,7 +217,7 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
                     <p class="lbl mb-2">{{ t()("agro.plans.plot") }}</p>
                     <ui-select [label]="t()('agro.plans.plot')" [options]="plotOptions()" [value]="line.plotId" (valueChange)="choosePlot($index, $event)" />
                   </div>
-                  <ui-text-field [label]="t()('agro.plans.expected')" type="number" [placeholder]="t()('agro.plans.expectedExample')" [value]="line.expectedKg" (valueChange)="patchLine($index, 'expectedKg', $event)" />
+                  <ui-text-field mask="decimal" [label]="t()('agro.plans.expected')" type="number" [placeholder]="t()('agro.plans.expectedExample')" [value]="line.expectedKg" (valueChange)="patchLine($index, 'expectedKg', $event)" />
                 </div>
                 <div class="grid gap-2 sm:col-span-4">
                   <div class="flex items-center justify-between">
@@ -229,7 +229,7 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
                   @for (input of line.inputs; track $index; let inputIndex = $index; ) {
                     <div class="grid items-end gap-2 sm:grid-cols-[1.4fr_0.8fr_0.7fr_auto]">
                       <ui-text-field [label]="t()('agro.plans.inputName')" [placeholder]="t()('agro.plans.inputNameExample')" [value]="input.name" (valueChange)="patchInput(lineIndex, inputIndex, 'name', $event)" />
-                      <ui-text-field [label]="t()('agro.plans.inputQuantity')" type="number" [value]="input.quantity" (valueChange)="patchInput(lineIndex, inputIndex, 'quantity', $event)" />
+                      <ui-text-field mask="decimal" [label]="t()('agro.plans.inputQuantity')" type="number" [value]="input.quantity" (valueChange)="patchInput(lineIndex, inputIndex, 'quantity', $event)" />
                       <ui-text-field [label]="t()('agro.plans.inputUnit')" [placeholder]="t()('agro.plans.inputUnitExample')" [value]="input.unit" (valueChange)="patchInput(lineIndex, inputIndex, 'unit', $event)" />
                       <button type="button" class="act act-danger" [title]="t()('agro.plans.removeInput')" [attr.aria-label]="t()('agro.plans.removeInput')" (click)="removeInput(lineIndex, inputIndex)">
                         <ui-icon name="delete" [size]="18" />

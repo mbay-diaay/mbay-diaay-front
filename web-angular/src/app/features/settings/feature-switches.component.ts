@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
-import { fetchFeatureSettings, updateFeatureSettings, type FeatureKey, type FeatureSettings } from "@/lib/api/settings";
+import { fetchFeatureSettings, updateFeatureSettings, updateSessionSettings, type FeatureKey, type FeatureSettings, type SessionUnit } from "@/lib/api/settings";
 import { fmtDateTime } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { SITE_GATE_ENABLED, applySiteGate } from "@/lib/site-gate";
 import { LocaleService } from "@shared/locale.service";
-import { IconComponent, SnackbarService, V2_PAGE_STYLES } from "@shared/ui";
+import { IconComponent, SelectComponent, SnackbarService, TextFieldComponent, V2_PAGE_STYLES } from "@shared/ui";
 
 type Switch = { key: FeatureKey; label: MessageKey; hint: MessageKey; needsMail?: boolean; danger?: MessageKey };
 
@@ -33,6 +33,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
       { key: "siteGate", label: "settings.features.siteGate", hint: "settings.features.siteGate.hint" },
       { key: "testAccountsFixedCode", label: "settings.features.testCode", hint: "settings.features.testCode.hint", danger: "settings.features.testCode.on" },
       { key: "apiDocs", label: "settings.features.apiDocs", hint: "settings.features.apiDocs.hint", danger: "settings.features.apiDocs.on" },
+      { key: "selfRegistration", label: "settings.registration.title", hint: "settings.registration.text" },
     ],
   },
 ];
@@ -40,7 +41,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
 /** Interrupteurs de la plateforme : chaque case s'applique dès qu'on la coche, et le changement est journalisé. */
 @Component({
   selector: "app-feature-switches",
-  imports: [IconComponent],
+  imports: [IconComponent, SelectComponent, TextFieldComponent],
   host: { class: "block" },
   styles: [
     V2_PAGE_STYLES,
@@ -109,6 +110,30 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
             }
           </div>
         }
+
+        <p class="group mt-8">{{ t()("settings.sessions.title") }}</p>
+        <p class="sub mt-1 max-w-2xl">{{ t()("settings.sessions.text") }}</p>
+        <div class="mt-3 grid gap-3 lg:grid-cols-2">
+          @for (client of sessionClients; track client) {
+            <div class="row" style="cursor: default; flex-direction: column">
+              <span class="block text-[15px] font-extrabold">{{ t()(client === "web" ? "settings.sessions.web" : "settings.sessions.mobile") }}</span>
+              <label class="flex items-center gap-2 text-[14px] font-bold" style="cursor: pointer">
+                <input type="checkbox" [checked]="draft()[client].unlimited" (change)="setUnlimited(client, $event)" />
+                {{ t()("settings.sessions.unlimited") }}
+              </label>
+              @if (!draft()[client].unlimited) {
+                <div class="grid w-full grid-cols-2 gap-3">
+                  <ui-text-field mask="digits" inputmode="numeric" [maxlength]="6" [label]="t()('settings.sessions.amount')" [value]="'' + draft()[client].amount" [error]="invalid() === client ? t()('settings.sessions.invalid') : ''" (valueChange)="setAmount(client, $event)" />
+                  <ui-select [label]="t()('settings.sessions.unit')" [options]="unitOptions()" [value]="draft()[client].unit" (valueChange)="setUnit(client, $event)" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <p class="sub mt-2">{{ t()("settings.sessions.note") }}</p>
+        <button type="button" class="btn btn-primary mt-4" [disabled]="saving() !== null" (click)="saveSessions()">
+          {{ t()("settings.sessions.save") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
+        </button>
       } @else {
         <p class="sub mt-4">{{ t()(failed() ? "settings.features.loadError" : "settings.mail.loading") }}</p>
       }
@@ -123,6 +148,52 @@ export class FeatureSwitchesComponent {
   protected readonly settings = signal<FeatureSettings | null>(null);
   protected readonly saving = signal<FeatureKey | null>(null);
   protected readonly failed = signal(false);
+
+  protected readonly sessionClients = ["web", "mobile"] as const;
+  protected readonly draft = signal<Record<"web" | "mobile", { unlimited: boolean; amount: number; unit: SessionUnit }>>({
+    web: { unlimited: false, amount: 7, unit: "days" },
+    mobile: { unlimited: false, amount: 7, unit: "days" },
+  });
+  protected readonly invalid = signal<"web" | "mobile" | null>(null);
+  protected readonly unitOptions = computed(() => [
+    { value: "minutes", label: this.t()("settings.sessions.unit.minutes") },
+    { value: "hours", label: this.t()("settings.sessions.unit.hours") },
+    { value: "days", label: this.t()("settings.sessions.unit.days") },
+  ]);
+
+  protected setUnlimited(client: "web" | "mobile", event: Event): void {
+    const unlimited = (event.target as HTMLInputElement).checked;
+    this.draft.update((current) => ({ ...current, [client]: { ...current[client], unlimited } }));
+  }
+
+  protected setAmount(client: "web" | "mobile", text: string): void {
+    this.invalid.set(null);
+    this.draft.update((current) => ({ ...current, [client]: { ...current[client], amount: Number(text) || 0 } }));
+  }
+
+  protected setUnit(client: "web" | "mobile", unit: string): void {
+    this.draft.update((current) => ({ ...current, [client]: { ...current[client], unit: unit as SessionUnit } }));
+  }
+
+  protected async saveSessions(): Promise<void> {
+    const current = this.draft();
+    for (const client of this.sessionClients) {
+      if (!current[client].unlimited && !(Number.isInteger(current[client].amount) && current[client].amount >= 1)) {
+        this.invalid.set(client);
+        return;
+      }
+    }
+    this.saving.set("siteGate");
+    try {
+      const updated = await updateSessionSettings(current);
+      this.settings.set(updated);
+      this.snackbar.success(this.t()("settings.sessions.saved"));
+    } catch {
+      this.snackbar.error(this.t()("settings.features.saveError"));
+    } finally {
+      this.saving.set(null);
+    }
+  }
 
   protected readonly lastChange = computed(() => {
     const value = this.settings();
@@ -157,7 +228,15 @@ export class FeatureSwitchesComponent {
 
   private async load() {
     try {
-      this.settings.set(await fetchFeatureSettings());
+      const loaded = await fetchFeatureSettings();
+      this.settings.set(loaded);
+      if (loaded.sessions) {
+        const { web, mobile } = loaded.sessions;
+        this.draft.set({
+          web: { unlimited: web.unlimited, amount: web.amount, unit: web.unit },
+          mobile: { unlimited: mobile.unlimited, amount: mobile.amount, unit: mobile.unit },
+        });
+      }
     } catch {
       this.failed.set(true);
     }

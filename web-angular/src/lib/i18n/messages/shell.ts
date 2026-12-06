@@ -125,6 +125,7 @@ export const shell = {
   "role.gestionnaire": "Gestionnaire de SCOOP",
   "role.faitiere": "Faîtière (USCN)",
   "role.technicien": "Technicien",
+  "role.producteur": "Producteur",
   "role.representant": "Représentant de SCOOP",
   "role.secretaire": "Secrétaire de SCOOP",
   "role.ventes": "Responsable des ventes",

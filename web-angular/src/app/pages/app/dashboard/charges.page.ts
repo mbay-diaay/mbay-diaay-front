@@ -215,7 +215,7 @@ type ChargeRow = {
           </div>
           <ui-text-field label="Libellé de la charge" placeholder="Ex. : Achat engrais NPK" [value]="formLabel()" (valueChange)="formLabel.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field label="Montant (FCFA)" [placeholder]="t()('exploitation.form.amountExample')" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
+            <ui-text-field mask="digits" label="Montant (FCFA)" [placeholder]="t()('exploitation.form.amountExample')" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
             <app-campaign-field [scoopId]="selectedProducer()?.scoopId ?? ''" [value]="formCampaign()" (valueChange)="formCampaign.set($event)" />
           </div>
         </div>

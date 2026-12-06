@@ -1,3 +1,4 @@
+import { formatSenegalPhone, isSenegalPhone } from "@/lib/phone-sn";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -718,11 +719,12 @@ const FIX_LABEL: Record<FixField, MessageKey> = {
                       <input
                         id="fix-value"
                         class="fix-input mt-2"
-                        [type]="fixField() === 'age' ? 'number' : 'text'"
-                        [attr.inputmode]="fixField() === 'age' ? 'numeric' : null"
+                        type="text"
+                        [attr.inputmode]="fixField() === 'age' || fixField() === 'phone' ? 'numeric' : null"
+                        [attr.maxlength]="fixField() === 'age' ? 3 : fixField() === 'phone' ? 12 : null"
                         [placeholder]="t()('qualite.strict.fix.valuePlaceholder')"
                         [value]="fixValue()"
-                        (input)="fixValue.set($any($event.target).value)"
+                        (input)="onFixInput($event)"
                       />
                     }
                   </div>
@@ -1141,6 +1143,16 @@ export default class QualiteDoublonsComparerPage {
     }
   });
 
+  /** Âge en chiffres seulement ; téléphone mis en forme « 77 123 45 67 » à la frappe. */
+  protected onFixInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    let value = target.value;
+    if (this.fixField() === "age") value = value.replace(/\D/g, "").slice(0, 3);
+    else if (this.fixField() === "phone") value = formatSenegalPhone(value);
+    target.value = value;
+    this.fixValue.set(value);
+  }
+
   protected chooseFixField(field: string): void {
     this.fixField.set(field as FixField);
     this.fixValue.set("");
@@ -1157,6 +1169,8 @@ export default class QualiteDoublonsComparerPage {
         const age = Number(value);
         return Number.isInteger(age) && age >= 15 && age <= 100 ? { body: { age } } : { error: t("qualite.strict.fix.ageRange") };
       }
+      case "phone":
+        return isSenegalPhone(value) ? { body: { phone: value } } : { error: t("utilisateurs.err.phone") };
       case "sex":
         return { body: { sex: value === "F" ? "F" : "H" } };
       case "status":

@@ -1159,7 +1159,7 @@ const isCancelled = (payment: { voided: unknown; reversalOf?: string | null }) =
                     [value]="rMonth()"
                     (valueChange)="rMonth.set($event)"
                   />
-                  <ui-text-field
+                  <ui-text-field mask="digits"
                     [label]="t()('cotisations.ruleDialog.dueDay')"
                     type="number"
                     inputmode="numeric"

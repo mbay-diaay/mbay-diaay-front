@@ -209,7 +209,7 @@ const TEST_CODE_PATTERN = /^\d{6}$/;
               </span>
             </label>
             @if (newIsTest()) {
-              <ui-text-field class="sm:col-span-2" [label]="t()('utilisateurs.test.code')" inputmode="numeric" [hint]="t()('utilisateurs.test.codeHint')" [value]="newTestCode()" [error]="newErrors().testCode ?? ''" (valueChange)="newTestCode.set(digitsOnly($event))" />
+              <ui-text-field mask="digits" class="sm:col-span-2" [label]="t()('utilisateurs.test.code')" inputmode="numeric" [hint]="t()('utilisateurs.test.codeHint')" [value]="newTestCode()" [error]="newErrors().testCode ?? ''" (valueChange)="newTestCode.set(digitsOnly($event))" />
             }
           }
           @if (newRoleScoped()) {
@@ -242,7 +242,7 @@ const TEST_CODE_PATTERN = /^\d{6}$/;
             </span>
           </label>
           @if (testFlag()) {
-            <ui-text-field [label]="t()('utilisateurs.test.code')" inputmode="numeric" [hint]="t()(testCodeAlreadySet() ? 'utilisateurs.test.codeKeep' : 'utilisateurs.test.codeHint')" [value]="testCodeInput()" [error]="testError()" (valueChange)="testCodeInput.set(digitsOnly($event))" />
+            <ui-text-field mask="digits" [label]="t()('utilisateurs.test.code')" inputmode="numeric" [hint]="t()(testCodeAlreadySet() ? 'utilisateurs.test.codeKeep' : 'utilisateurs.test.codeHint')" [value]="testCodeInput()" [error]="testError()" (valueChange)="testCodeInput.set(digitsOnly($event))" />
           }
         </div>
         <button modal-footer type="button" class="btn btn-ghost" (click)="testOpen.set(false)">{{ t()("common.cancel") }}</button>

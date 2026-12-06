@@ -29,6 +29,14 @@ export type FieldPreset =
   | "place"
   | "agendaItem";
 
+/**
+ * Mise en forme appliquée à chaque frappe : le champ ne laisse passer que des caractères valides.
+ * - `phoneSn` : numéro sénégalais « 77 123 45 67 » (espaces automatiques, indicatif 221 toléré) ;
+ * - `digits` : chiffres seulement (âge, CNI, montants en FCFA, codes) ;
+ * - `decimal` : chiffres et un seul séparateur décimal (la virgule devient un point).
+ */
+export type FieldMask = "phoneSn" | "digits" | "decimal";
+
 export interface FieldPresetDef {
   placeholder: MessageKey;
   icon?: IconName;
@@ -37,21 +45,22 @@ export interface FieldPresetDef {
   autocomplete?: string;
   maxlength?: number;
   /** Mise en forme automatique pendant la saisie. */
-  mask?: "phoneSn";
+  mask?: FieldMask;
 }
 
 export const FIELD_PRESETS: Record<FieldPreset, FieldPresetDef> = {
   firstName: { placeholder: "ui.field.ph.firstName", icon: "person", autocomplete: "given-name", maxlength: 60 },
   lastName: { placeholder: "ui.field.ph.lastName", autocomplete: "family-name", maxlength: 60 },
-  age: { placeholder: "ui.field.ph.age", icon: "calendar_today", type: "number", inputmode: "numeric", maxlength: 3 },
-  phone: { placeholder: "ui.field.ph.phone", icon: "call", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20 },
+  age: { placeholder: "ui.field.ph.age", icon: "calendar_today", inputmode: "numeric", maxlength: 3, mask: "digits" },
+  /** Tout téléphone de l'application est sénégalais : « phone » et « phoneSn » sont le même champ. */
+  phone: { placeholder: "ui.field.ph.phone", icon: "call", type: "tel", inputmode: "numeric", autocomplete: "tel-national", maxlength: 12, mask: "phoneSn" },
   phoneSn: { placeholder: "ui.field.ph.phone", icon: "call", type: "tel", inputmode: "numeric", autocomplete: "tel-national", maxlength: 12, mask: "phoneSn" },
-  cni: { placeholder: "ui.field.ph.cni", icon: "badge", inputmode: "numeric", autocomplete: "off", maxlength: 20 },
+  cni: { placeholder: "ui.field.ph.cni", icon: "badge", inputmode: "numeric", autocomplete: "off", maxlength: 13, mask: "digits" },
   village: { placeholder: "ui.field.ph.village", icon: "location_on", maxlength: 80 },
   commune: { placeholder: "ui.field.ph.commune", icon: "location_on", maxlength: 80 },
   region: { placeholder: "ui.field.ph.region", icon: "landscape", maxlength: 80 },
   email: { placeholder: "ui.field.ph.email", icon: "mail", type: "email", inputmode: "email", autocomplete: "email", maxlength: 120 },
-  amount: { placeholder: "ui.field.ph.amount", icon: "payments", type: "number", inputmode: "numeric" },
+  amount: { placeholder: "ui.field.ph.amount", icon: "payments", inputmode: "numeric", maxlength: 12, mask: "digits" },
   note: { placeholder: "ui.field.ph.note", icon: "edit", maxlength: 200 },
   scoopName: { placeholder: "ui.field.ph.scoopName", icon: "apartment", maxlength: 120 },
   scoopCode: { placeholder: "ui.field.ph.scoopCode", maxlength: 5 },

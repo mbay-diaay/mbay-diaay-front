@@ -6,8 +6,8 @@ const cell = (role: (typeof DOC_ROLES)[number], key: string) =>
   matrixRow(role)[MATRIX_COLUMNS.findIndex((c) => c.key === key)]!;
 
 describe("rapport L2", () => {
-  it("présente 10 rôles, sans rôle réservé à l'administration de la plateforme", () => {
-    expect(DOC_ROLES).toHaveLength(10);
+  it("présente 11 rôles, sans rôle réservé à l'administration de la plateforme", () => {
+    expect(DOC_ROLES).toHaveLength(11);
     expect(DOC_ROLES as readonly string[]).not.toContain("superadmin");
     for (const role of DOC_ROLES) expect(ROLE_DOCS[role].compte.email).toMatch(/\.example$/);
   });

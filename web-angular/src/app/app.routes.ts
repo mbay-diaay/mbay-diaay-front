@@ -28,6 +28,16 @@ export const routes: Routes = [
     loadComponent: () => import("./pages/login.page"),
   },
   {
+    path: "inscription",
+    canActivate: [siteGateGuard],
+    loadComponent: () => import("./pages/inscription.page"),
+  },
+  {
+    path: "connexion-telephone",
+    canActivate: [siteGateGuard],
+    loadComponent: () => import("./pages/connexion-telephone.page"),
+  },
+  {
     path: "mot-de-passe-oublie",
     canActivate: [siteGateGuard],
     loadComponent: () => import("./pages/mot-de-passe-oublie.page"),

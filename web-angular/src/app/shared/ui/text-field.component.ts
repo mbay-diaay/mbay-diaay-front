@@ -3,11 +3,27 @@ import { Component, ElementRef, computed, inject, input, output, signal, viewChi
 import { formatSenegalPhone } from "@/lib/phone-sn";
 
 import { LocaleService } from "../locale.service";
-import { FIELD_PRESETS, type FieldPreset } from "./field-presets";
+import { FIELD_PRESETS, type FieldMask, type FieldPreset } from "./field-presets";
 
 import { IconComponent, type IconName } from "./icon.component";
 
 let nextId = 0;
+
+/** Ne garde que les caractères permis par le masque (collage compris). */
+function applyMask(mask: FieldMask | null, raw: string, maxlength: number | null): string {
+  if (mask === "phoneSn") return formatSenegalPhone(raw);
+  if (mask === "digits") {
+    const digits = raw.replace(/\D/g, "");
+    return maxlength ? digits.slice(0, maxlength) : digits;
+  }
+  if (mask === "decimal") {
+    const cleaned = raw.replace(",", ".").replace(/[^\d.]/g, "");
+    const dot = cleaned.indexOf(".");
+    const single = dot < 0 ? cleaned : cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
+    return maxlength ? single.slice(0, maxlength) : single;
+  }
+  return raw;
+}
 
 /**
  * Champ de saisie (charte V2) : libellé en capitales, icône facultative, aide et message d'erreur.
@@ -188,6 +204,8 @@ export class TextFieldComponent {
   readonly disabled = input(false);
   /** Champ type de l'app : placeholder d'exemple, icône, clavier, longueur (voir `field-presets.ts`). */
   readonly preset = input<FieldPreset | null>(null);
+  /** Mise en forme à la frappe (voir `FieldMask`) ; sans valeur : celle du champ type, sinon « decimal » pour `type="number"`. */
+  readonly mask = input<FieldMask | null>(null);
   readonly valueChange = output<string>();
 
   private readonly t = inject(LocaleService).t;
@@ -197,14 +215,18 @@ export class TextFieldComponent {
   /** Valeurs effectives : ce qui est passé au champ, sinon le champ type, sinon rien. */
   protected readonly eff = computed(() => {
     const p = this.preset() ? FIELD_PRESETS[this.preset()!] : null;
+    const requestedType = this.type() ?? p?.type ?? "text";
+    // Un nombre n'est jamais un `type="number"` natif : il laisserait passer « e », « + », « - » et la molette.
+    const mask: FieldMask | null =
+      this.mask() ?? p?.mask ?? (requestedType === "number" ? "decimal" : null);
     return {
-      type: this.type() ?? p?.type ?? "text",
+      type: requestedType === "number" ? "text" : requestedType,
       placeholder: this.placeholder() || (p ? this.t()(p.placeholder) : ""),
       icon: this.icon() ?? p?.icon ?? null,
       autocomplete: this.autocomplete() || p?.autocomplete || "",
-      inputmode: this.inputmode() || p?.inputmode || "",
+      inputmode: this.inputmode() || p?.inputmode || (mask === "decimal" ? "decimal" : mask === "digits" ? "numeric" : ""),
       maxlength: this.maxlength() ?? p?.maxlength ?? null,
-      mask: p?.mask ?? null,
+      mask,
     };
   });
 
@@ -218,7 +240,7 @@ export class TextFieldComponent {
 
   /** Applique le masque du champ type (ex. téléphone sénégalais) puis rend la valeur, y compris dans la zone de saisie. */
   protected onInput(target: HTMLInputElement): void {
-    const formatted = this.eff().mask === "phoneSn" ? formatSenegalPhone(target.value) : target.value;
+    const formatted = applyMask(this.eff().mask, target.value, this.eff().maxlength);
     if (formatted !== target.value) target.value = formatted;
     this.valueChange.emit(formatted);
   }

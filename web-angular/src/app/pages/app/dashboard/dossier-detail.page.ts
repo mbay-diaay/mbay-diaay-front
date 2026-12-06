@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import { map } from "rxjs";
 
 import { KIND_KEY } from "@/lib/dossier-labels";
-import { decisionCheck } from "@/lib/dossiers";
+import { decisionCheck, draftFormatIssues } from "@/lib/dossiers";
 import { fmtDate, fmtDateTime, maskCni, maskPhone } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import {
@@ -872,11 +872,20 @@ export default class DossierDetailPage {
     return out;
   }
 
+  /** Téléphone et CNI mal formés : message précis, rien n'est enregistré. */
+  private refuseBadFormat(): boolean {
+    const found = draftFormatIssues(this.draftFromForm());
+    if (!found.length) return false;
+    this.say(false, found.map((issue) => issue.message).join(" "));
+    return true;
+  }
+
   async saveDraft(): Promise<void> {
     const d = this.dossier();
     if (!d) return;
     const p = this.patch();
     if (!Object.keys(p).length) return;
+    if (this.refuseBadFormat()) return;
     const res = await this.flow.updateDossier(d.id, p);
     this.say(res.ok, res.ok ? this.t()("dossiers.detail.edit.saved") : this.errMsg(res.error));
   }
@@ -885,6 +894,7 @@ export default class DossierDetailPage {
     const d = this.dossier();
     if (!d) return;
     const p = this.patch();
+    if (this.refuseBadFormat()) return;
     if (Object.keys(p).length) {
       const save = await this.flow.updateDossier(d.id, p);
       if (!save.ok) {

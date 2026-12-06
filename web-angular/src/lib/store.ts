@@ -234,12 +234,8 @@ export interface AppUser {
   scoopIds?: string[] | undefined;
   /** GIE suivis par un technicien. Vide : il suit toute la coopérative (association, pas une restriction de droits). */
   orgIds?: string[] | undefined;
-  /**
-   * Code temporaire à usage unique d'un technicien (5 chiffres), remis en main propre. Tant qu'il existe, le
-   * technicien n'a pas encore choisi son mot de passe sur l'application mobile. Démonstration seulement : l'API
-   * ne garde que son empreinte.
-   */
-  activation?: { code: string; issuedAt: string; expiresAt: string; failedAttempts: number } | undefined;
+  /** Inscription faite par la personne elle-même : « en attente » de sa coopérative, ou « refusée ». */
+  registrationStatus?: "en attente" | "refusée" | undefined;
   /** Sexe et âge d'un technicien (obligatoires à sa création). */
   sex?: "F" | "H" | undefined;
   age?: number | undefined;
@@ -347,15 +343,6 @@ const TOKEN_MS = 60 * 60 * 1000;
 /** Durée de validité du lien d'invitation d'un gestionnaire (hypothèse, à valider). */
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Un code temporaire de technicien vaut 72 heures. */
-const TECHNICIAN_CODE_TTL_MS = 72 * 60 * 60 * 1000;
-
-/** Code temporaire : 5 chiffres tirés au hasard (cryptographiquement), jamais un mot ni une lettre. */
-function generateTemporaryCode(): string {
-  const digits = new Uint32Array(5);
-  globalThis.crypto.getRandomValues(digits);
-  return Array.from(digits, (value) => String(value % 10)).join("");
-}
 const digitsOf = (value: string) => value.replace(/\D/g, "");
 let state: State = {
   session: null,
@@ -944,8 +931,8 @@ export interface ApiUserRow {
   photoUrl?: string | null | undefined;
   /** Technicien : GIE suivis, lus sur le serveur (absent : le serveur ne les a pas renvoyés). */
   organisationIds?: string[] | undefined;
-  /** Technicien qui n'a pas encore utilisé son code temporaire. */
-  activationPending?: boolean | undefined;
+  /** Inscription faite par la personne elle-même, pas encore validée (ou refusée) par sa coopérative. */
+  registrationStatus?: "en attente" | "refusée" | null | undefined;
   /** Gestionnaire invité par e-mail, qui n'a pas encore choisi son mot de passe. */
   invitationPending?: boolean | undefined;
   invitationExpiresAt?: string | null | undefined;
@@ -971,10 +958,7 @@ function appUserFromApi(apiUser: ApiUserRow): AppUser {
     ...(apiUser.photoUrl && { photoUrl: mediaSrc(apiUser.photoUrl) ?? apiUser.photoUrl }),
     active: apiUser.active,
     ...(apiUser.isTest && { isTest: true }),
-    // Le code lui-même n'est jamais relu : l'API ne garde que son empreinte. Seul « en attente » est connu.
-    ...(apiUser.activationPending && {
-      activation: { code: "", issuedAt: "", expiresAt: "", failedAttempts: 0 },
-    }),
+    ...(apiUser.registrationStatus && { registrationStatus: apiUser.registrationStatus }),
     // Lien d'activation envoyé par e-mail : sans date connue, le lien est considéré expiré (on peut le renvoyer).
     ...(apiUser.invitationPending && {
       invited: { sentAt: "", expiresAt: apiUser.invitationExpiresAt ?? new Date(0).toISOString() },
@@ -1432,118 +1416,20 @@ export const actions = {
     return { ok: true };
   },
   /**
-   * Invite un technicien : compte inactif jusqu'à l'activation (lien d'invitation), qui couvre une ou
-   * plusieurs coopératives du périmètre de la personne connectée.
+   * Code perdu : la coopérative définit un nouveau code à 5 chiffres pour un technicien ou un producteur. Le serveur ne
+   * garde que son empreinte ; le code n'entre jamais dans le journal.
    */
-  createTechnician(input: {
-    name: string;
-    email?: string;
-    phone: string;
-    sex: "F" | "H";
-    age: number;
-    scoopIds: string[];
-    orgIds?: string[];
-    photoUrl?: string | undefined;
-  }): ActionResult<{ userId: string; code: string; expiresAt: string }> {
-    const denied = access(["user.manage", "technician.invite"]);
-    if (denied) return denied;
-    const who = actor();
-    if (!who) return fail("errors.technician.notFound");
-    const name = input.name.trim().replace(/\s+/g, " ");
-    const email = (input.email ?? "").trim();
-    if (name.split(" ").length < 2) return fail("errors.technician.name");
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("errors.technician.email");
-    const profileError = technicianProfileError(input);
-    if (profileError) return fail(profileError as never);
-    if (
-      email &&
-      [...state.users.map((u) => u.email), ...state.members.map((m) => m.email)].some(
-        (e) => e && e.toLowerCase() === email.toLowerCase(),
-      )
-    )
-      return fail("errors.technician.emailTaken");
-    // Le téléphone est l'identifiant de connexion mobile : un seul compte par numéro.
-    if (state.users.some((u) => digitsOf(u.phone) === digitsOf(input.phone)))
-      return fail("errors.technician.phoneTaken");
-    const scoopIds = [...new Set(input.scoopIds)];
-    if (!scoopIds.length) return fail("errors.technician.scoops");
-    if (
-      inScope(scoopIds.map((scoopId) => ({ scoopId })), who.session).length !== scoopIds.length ||
-      scoopIds.some((id) => isArchived(id))
-    )
-      return fail("errors.technician.scope");
-    const issuedAt = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + TECHNICIAN_CODE_TTL_MS).toISOString();
-    const code = generateTemporaryCode();
-    const user: AppUser = {
-      id: nextId("u", state.users),
-      name,
-      email,
-      phone: input.phone.trim(),
-      sex: input.sex,
-      age: input.age,
-      role: "technicien",
-      scoopIds,
-      ...(input.photoUrl && { photoUrl: input.photoUrl }),
-      ...(input.orgIds?.length
-        ? { orgIds: [...new Set(input.orgIds)].filter((id) => state.orgs.some((o) => o.id === id && scoopIds.includes(o.scoopId))) }
-        : {}),
-      active: false,
-      activation: { code, issuedAt, expiresAt, failedAttempts: 0 },
-    };
-    set((s) => ({ users: [...s.users, user] }));
-    audit(
-      "Technicien ajouté",
-      `Utilisateur ${name}`,
-      scoopIds.map((id) => scoopName(id)).join(", "),
-      scoopIds[0],
-    );
-    audit("Code temporaire généré", `Utilisateur ${name}`, "Remis en main propre", scoopIds[0]);
-    return { ok: true, userId: user.id, code, expiresAt };
-  },
-  /**
-   * Génère un nouveau code temporaire (code perdu ou expiré) : l'ancien code cesse de marcher et le mot de passe déjà
-   * choisi est annulé (le technicien se réactive avec ce code). Le code n'est montré qu'à cet instant.
-   */
-  regenerateTechnicianCode(userId: string): ActionResult<{ code: string; expiresAt: string }> {
+  setTechnicianCode(userId: string, code: string): ActionResult {
     const denied = access(["user.manage", "technician.invite"]);
     if (denied) return denied;
     const who = actor();
     const user = state.users.find((u) => u.id === userId);
-    if (!who || !user || user.role !== "technicien") return fail("errors.technician.notFound");
+    if (!who || !user || (user.role !== "technicien" && user.role !== "producteur")) return fail("errors.technician.notFound");
     const scoopIds = user.scoopIds ?? (user.scoopId ? [user.scoopId] : []);
-    if (!inScope(scoopIds.map((scoopId) => ({ scoopId })), who.session).length)
-      return fail("errors.technician.scope");
-    const code = generateTemporaryCode();
-    const issuedAt = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + TECHNICIAN_CODE_TTL_MS).toISOString();
-    set((s) => ({
-      users: s.users.map((u) =>
-        // Le mot de passe déjà choisi ne vaut plus : le technicien se réactive avec ce code et en choisit un nouveau.
-        u.id === userId ? { ...u, active: false, activation: { code, issuedAt, expiresAt, failedAttempts: 0 } } : u,
-      ),
-    }));
-    audit("Nouveau code temporaire", `Utilisateur ${user.name}`, "Remis en main propre", scoopIds[0]);
-    return { ok: true, code, expiresAt };
-  },
-  /**
-   * Envoie le code par e-mail, seulement si le technicien le souhaite et a une adresse. Jamais par défaut ; le code
-   * lui-même n'entre pas dans le journal.
-   */
-  sendTechnicianCodeByEmail(userId: string, code: string): ActionResult<{ email: string }> {
-    if (isApiMode()) return apiUnavailable();
-    const denied = access(["user.manage", "technician.invite"]);
-    if (denied) return denied;
-    const who = actor();
-    const user = state.users.find((u) => u.id === userId);
-    if (!who || !user || user.role !== "technicien") return fail("errors.technician.notFound");
-    const scoopIds = user.scoopIds ?? (user.scoopId ? [user.scoopId] : []);
-    if (!inScope(scoopIds.map((scoopId) => ({ scoopId })), who.session).length)
-      return fail("errors.technician.scope");
-    if (!user.email) return fail("errors.technician.noEmail");
-    if (user.activation?.code !== code) return fail("errors.technician.codeStale");
-    audit("Code temporaire envoyé par e-mail", `Utilisateur ${user.name}`, user.email, scoopIds[0]);
-    return { ok: true, email: user.email };
+    if (!inScope(scoopIds.map((scoopId) => ({ scoopId })), who.session).length) return fail("errors.technician.scope");
+    if (!/^\d{5}$/.test(code)) return fail("errors.technician.code");
+    audit("Code redéfini", `Utilisateur ${user.name}`, user.role, scoopIds[0]);
+    return { ok: true };
   },
   /**
    * Coopératives couvertes par un technicien (ajout ou retrait). Un technicien couvre toujours au moins une

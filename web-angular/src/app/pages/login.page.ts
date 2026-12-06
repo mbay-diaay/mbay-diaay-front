@@ -654,7 +654,9 @@ type Step = { name: "credentials" } | { name: "code"; challengeId: string; sent:
           style="color: var(--v2-gris-texte)"
         >
           <lucide-angular [img]="icons.clock" [size]="14" />
-          {{ t()("auth.login.footer") }}
+          <a routerLink="/connexion-telephone" class="link">{{ t()("registration.login.mode.phone") }}</a>
+          ·
+          <a routerLink="/inscription" class="link">{{ t()("registration.register") }}</a>
         </p>
       </main>
     </div>

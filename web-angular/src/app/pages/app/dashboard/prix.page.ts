@@ -173,7 +173,7 @@ const UNITS: PriceUnit[] = ["kg", "sac", "caisse", "unite"];
           <ui-text-field [placeholder]="t()('commercial.ph.product')" [label]="t()('commercial.prices.product')" [value]="formProduct()" (valueChange)="formProduct.set($event)" />
           <ui-text-field [placeholder]="t()('commercial.ph.market')" [label]="t()('commercial.prices.market')" [value]="formMarket()" (valueChange)="formMarket.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field [placeholder]="t()('commercial.ph.price')" [label]="t()('commercial.prices.price')" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
+            <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.price')" [label]="t()('commercial.prices.price')" type="number" [value]="formPrice()" (valueChange)="formPrice.set($event)" />
             <div>
               <p class="lbl mb-2">{{ t()("commercial.prices.unit") }}</p>
               <ui-select [label]="t()('commercial.prices.unit')" [options]="unitOptions()" [value]="formUnit()" (valueChange)="formUnit.set($any($event))" />

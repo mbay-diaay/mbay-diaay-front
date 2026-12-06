@@ -11,7 +11,8 @@ const SENEGAL_PHONE = /^7[05678]\d{7}$/;
 /** Chiffres seulement, sans l'indicatif 221, au plus 9 chiffres. */
 export function senegalPhoneDigits(raw: string): string {
   let digits = raw.replace(/\D/g, "");
-  if (digits.length > 9 && digits.startsWith("221")) digits = digits.slice(3);
+  // Aucun numéro local ne commence par 22 : « 221 » est toujours l'indicatif, même tapé chiffre par chiffre.
+  if (digits.startsWith("221")) digits = digits.slice(3);
   return digits.slice(0, 9);
 }
 

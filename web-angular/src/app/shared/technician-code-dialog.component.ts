@@ -1,52 +1,36 @@
-import { Component, computed, inject, model, signal } from "@angular/core";
+import { Component, inject, model, signal } from "@angular/core";
 
 import type { MessageKey } from "@/lib/i18n";
+import { isApiMode } from "@/lib/api/config";
+import { technicianApiError } from "@/lib/api/technician-errors";
+import { setAccessCode } from "@/lib/api/users";
 
 import { LocaleService } from "./locale.service";
 import { StoreService } from "./store.service";
 import { IconComponent } from "./ui/icon.component";
 import { ModalComponent } from "./ui/modal.component";
 import { SnackbarService } from "./ui/snackbar.service";
+import { TextFieldComponent } from "./ui/text-field.component";
 import { V2_PAGE_STYLES } from "./ui/v2-page.styles";
 
-/** Code temporaire à montrer une seule fois, avec de quoi le remettre au technicien. */
+/** Compte (technicien ou producteur) dont la coopérative définit un nouveau code. */
 export interface TechnicianCodeView {
   userId: string;
   name: string;
-  /** 5 chiffres. */
-  code: string;
-  expiresAt: string;
-  /** Adresse e-mail du technicien, si elle est connue : active le bouton d'envoi. */
-  email: string;
+  /** Coopérative qui définit le code (celle du gestionnaire). */
+  scoopId: string;
 }
 
 /**
- * Code temporaire d'un technicien (charte V2) : affiché une seule fois, à remettre en main propre. L'envoi par e-mail
- * n'est jamais automatique : le gestionnaire l'envoie seulement si le technicien le demande.
+ * Code perdu (charte V2) : la coopérative saisit un nouveau code à 5 chiffres et le communique à la personne. Le code
+ * n'est jamais relu ni affiché ensuite : le serveur n'en garde que l'empreinte.
  *
- * `<app-technician-code-dialog [(view)]="codeView" />` : ouvert tant que `view` contient un code.
+ * `<app-technician-code-dialog [(view)]="codeView" />` : ouvert tant que `view` contient un compte.
  */
 @Component({
   selector: "app-technician-code-dialog",
-  imports: [IconComponent, ModalComponent],
-  styles: [
-    V2_PAGE_STYLES,
-    `
-      .code {
-        display: block;
-        border-radius: 20px;
-        background: var(--v2-sauge);
-        padding: 22px 16px;
-        text-align: center;
-        font-family: var(--v2-font-mono);
-        font-size: 40px;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        color: var(--v2-foret);
-        user-select: all;
-      }
-    `,
-  ],
+  imports: [IconComponent, ModalComponent, TextFieldComponent],
+  styles: [V2_PAGE_STYLES],
   template: `
     @if (view(); as shown) {
       <ui-modal
@@ -55,27 +39,27 @@ export interface TechnicianCodeView {
         [description]="t()('tech.code.description')"
         icon="lock"
         tone="brand"
-        [width]="560"
+        [width]="520"
         [closeLabel]="t()('common.close')"
-        (closed)="view.set(null)"
+        (closed)="close()"
       >
-        <div class="space-y-4 pb-6">
-          <span class="code" [attr.aria-label]="t()('tech.code.aria')">{{ grouped() }}</span>
-          <button type="button" class="btn btn-ghost w-full justify-center" (click)="copy(shown.code)">
-            <ui-icon [name]="copied() ? 'check' : 'content_copy'" [size]="18" />{{ copied() ? t()("tech.code.copied") : t()("tech.code.copy") }}
-          </button>
-          <p class="notice"><ui-icon name="info" [size]="18" />{{ t()("tech.code.rules", { date: expiry() }) }}</p>
-          @if (shown.email) {
-            <p class="sub">{{ t()("tech.code.emailText", { email: shown.email }) }}</p>
-          }
+        <div class="pb-6">
+          <ui-text-field
+            [label]="t()('tech.code.field')"
+            icon="lock"
+            inputmode="numeric"
+            autocomplete="off"
+            mask="digits"
+            [maxlength]="5"
+            [hint]="t()('tech.code.hint')"
+            [value]="code()"
+            [error]="error()"
+            (valueChange)="code.set($event); error.set('')"
+          />
         </div>
-        @if (shown.email) {
-          <button modal-footer type="button" class="btn btn-ghost" (click)="sendByEmail(shown)">
-            <ui-icon name="mail" [size]="18" />{{ t()("tech.code.sendEmail") }}
-          </button>
-        }
-        <button modal-footer type="button" class="btn btn-primary" (click)="view.set(null)">
-          {{ t()("tech.code.done") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
+        <button modal-footer type="button" class="btn btn-ghost" (click)="close()">{{ t()("common.cancel") }}</button>
+        <button modal-footer type="button" class="btn btn-primary" (click)="save(shown)">
+          {{ t()("tech.code.save") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
         </button>
       </ui-modal>
     }
@@ -89,41 +73,40 @@ export class TechnicianCodeDialogComponent {
   private readonly snackbar = inject(SnackbarService);
   protected readonly t = this.locale.t;
 
-  /** Vrai un court instant après la copie, pour le dire à la personne. */
-  protected readonly copied = signal(false);
+  protected readonly code = signal("");
+  protected readonly error = signal("");
+  private saving = false;
 
-  /** Copie le code sans espace (5 chiffres), prêt à être collé dans un message. */
-  protected async copy(code: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      this.snackbar.error(this.t()("tech.code.copyFailed"));
-      return;
-    }
-    this.copied.set(true);
-    this.snackbar.success(this.t()("tech.code.copiedToast"));
-    setTimeout(() => this.copied.set(false), 2500);
+  protected close(): void {
+    this.code.set("");
+    this.error.set("");
+    this.view.set(null);
   }
 
-  /** « 123 45 » : plus facile à lire à voix haute. */
-  protected readonly grouped = computed(() => {
-    const code = this.view()?.code ?? "";
-    return `${code.slice(0, 3)} ${code.slice(3)}`;
-  });
-
-  protected readonly expiry = computed(() => {
-    const at = this.view()?.expiresAt;
-    return at
-      ? new Intl.DateTimeFormat(this.locale.locale() === "wo" ? "fr-SN" : "fr-FR", { dateStyle: "long", timeStyle: "short" }).format(new Date(at))
-      : "";
-  });
-
-  protected sendByEmail(shown: TechnicianCodeView): void {
-    const result = this.store.actions.sendTechnicianCodeByEmail(shown.userId, shown.code);
-    if (!result.ok) {
-      this.snackbar.error(result.error);
+  protected async save(shown: TechnicianCodeView): Promise<void> {
+    if (this.saving) return;
+    if (!/^\d{5}$/.test(this.code())) {
+      this.error.set(this.t()("errors.technician.code"));
       return;
     }
-    this.snackbar.success(this.t()("tech.code.sent", { email: result.email }));
+    this.saving = true;
+    try {
+      if (isApiMode()) {
+        const user = await setAccessCode(shown.scoopId, shown.userId, this.code());
+        this.store.actions.mergeUsersFromApi([user]);
+      } else {
+        const result = this.store.actions.setTechnicianCode(shown.userId, this.code());
+        if (!result.ok) {
+          this.snackbar.error(this.locale.tNow(result.error as MessageKey));
+          return;
+        }
+      }
+      this.snackbar.success(this.t()("tech.code.saved", { name: shown.name }));
+      this.close();
+    } catch (failure) {
+      this.snackbar.error(this.locale.tNow(technicianApiError(failure).key));
+    } finally {
+      this.saving = false;
+    }
   }
 }

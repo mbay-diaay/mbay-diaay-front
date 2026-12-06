@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 
 import type { MessageKey } from "@/lib/i18n";
-import { type DraftIssue, validateDraft } from "@/lib/dossiers";
+import { type DraftIssue, draftFormatIssues, validateDraft } from "@/lib/dossiers";
 import {
   DOCUMENT_KINDS,
   type DossierDocumentKind,
@@ -767,7 +767,7 @@ const emptyForm = (scoopId: string): NewForm => ({
                   (valueChange)="setProfile('education', $event)"
                 />
               </div>
-              <ui-text-field
+              <ui-text-field mask="digits"
                 type="number"
                 inputmode="numeric"
                 [maxlength]="2"
@@ -831,7 +831,7 @@ const emptyForm = (scoopId: string): NewForm => ({
               <ui-icon name="landscape" [size]="18" />{{ t()("dossiers.new.profile.section.farm") }}
             </h3>
             <div class="grid gap-5 sm:grid-cols-3">
-              <ui-text-field
+              <ui-text-field mask="digits"
                 type="number"
                 inputmode="numeric"
                 [maxlength]="3"
@@ -841,7 +841,7 @@ const emptyForm = (scoopId: string): NewForm => ({
                 [error]="profileError('plotCount')"
                 (valueChange)="setProfile('plotCount', $event)"
               />
-              <ui-text-field
+              <ui-text-field mask="decimal"
                 inputmode="decimal"
                 [maxlength]="7"
                 [label]="t()('dossiers.new.profile.totalArea')"
@@ -851,7 +851,7 @@ const emptyForm = (scoopId: string): NewForm => ({
                 [error]="profileError('totalArea')"
                 (valueChange)="setProfile('totalArea', $event)"
               />
-              <ui-text-field
+              <ui-text-field mask="decimal"
                 inputmode="decimal"
                 [maxlength]="7"
                 [label]="t()('dossiers.new.profile.cultivatedArea')"
@@ -1460,6 +1460,12 @@ export default class DossiersPage {
       this.issues.set(
         validateDraft(draft, 1).filter((i) => i.field === "firstName" || i.field === "lastName"),
       );
+      return;
+    }
+    const badFormat = draftFormatIssues(draft);
+    if (badFormat.length) {
+      this.issues.set(badFormat);
+      this.snackbar.error(this.t()("dossiers.detail.edit.fixFields"));
       return;
     }
     const res = await this.flow.createDossier(this.form().scoopId, draft);

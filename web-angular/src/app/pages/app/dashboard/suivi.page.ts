@@ -237,7 +237,7 @@ import {
             <ui-text-field label="Date" type="date" [value]="formDate()" (valueChange)="formDate.set($event)" />
           </div>
           @if (formKind() === "récolte") {
-            <ui-text-field [label]="t()('agro.suivi.harvest')" type="number" [placeholder]="t()('agro.suivi.harvestExample')" [value]="formHarvest()" (valueChange)="formHarvest.set($event)" />
+            <ui-text-field mask="decimal" [label]="t()('agro.suivi.harvest')" type="number" [placeholder]="t()('agro.suivi.harvestExample')" [value]="formHarvest()" (valueChange)="formHarvest.set($event)" />
           }
           <ui-text-field label="Note" optional="facultatif" placeholder="Ex. : feuilles jaunies sur le bord de la parcelle" [value]="formNote()" (valueChange)="formNote.set($event)" />
         </div>

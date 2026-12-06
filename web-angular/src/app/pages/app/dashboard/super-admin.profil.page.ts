@@ -1,3 +1,4 @@
+import { formatSenegalPhone, isPhoneInputAccepted } from "@/lib/phone-sn";
 import { Component, computed, effect, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -600,8 +601,11 @@ type SexValue = "F" | "H" | "";
                       id="profil-phone"
                       type="tel"
                       class="field-input"
+                      inputmode="numeric"
+                      autocomplete="tel-national"
+                      maxlength="12"
                       [value]="draftPhone()"
-                      (input)="draftPhone.set($any($event.target).value)"
+                      (input)="onPhoneInput($event)"
                       [placeholder]="t()('superadmin.profil.field.phonePh')"
                     />
                   </div>
@@ -611,12 +615,12 @@ type SexValue = "F" | "H" | "";
                     </label>
                     <input
                       id="profil-age"
-                      type="number"
-                      min="16"
-                      max="110"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="3"
                       class="field-input"
                       [value]="draftAge()"
-                      (input)="draftAge.set($any($event.target).value)"
+                      (input)="onAgeInput($event)"
                       [placeholder]="t()('superadmin.profil.field.agePh')"
                     />
                   </div>
@@ -855,6 +859,22 @@ export default class SuperAdminProfilPage {
 
   protected readonly draftName = signal("");
   protected readonly draftPhone = signal("");
+
+  /** Téléphone : espaces automatiques, chiffres seulement, indicatif 221 toléré. */
+  protected onPhoneInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const formatted = formatSenegalPhone(target.value);
+    target.value = formatted;
+    this.draftPhone.set(formatted);
+  }
+
+  /** Âge : chiffres seulement. */
+  protected onAgeInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const digits = target.value.replace(/\D/g, "").slice(0, 3);
+    target.value = digits;
+    this.draftAge.set(digits);
+  }
   protected readonly draftSex = signal<SexValue>("");
   protected readonly draftAge = signal("");
 
@@ -989,6 +1009,11 @@ export default class SuperAdminProfilPage {
     }
 
     const cleanPhone = this.draftPhone().trim() || null;
+    // Numéro sénégalais exigé quand il change ; un ancien numéro laissé tel quel n'empêche pas d'enregistrer.
+    if (cleanPhone && !isPhoneInputAccepted(cleanPhone, p.phone)) {
+      this.snackbar.show("error", this.t()("utilisateurs.err.phone"));
+      return;
+    }
     const cleanSex = this.draftSex() || null;
     const parsedAge = this.draftAge().trim() ? Number(this.draftAge().trim()) : null;
     const cleanAge = parsedAge !== null && Number.isFinite(parsedAge) ? Math.round(parsedAge) : null;

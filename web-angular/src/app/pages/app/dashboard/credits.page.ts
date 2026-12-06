@@ -251,12 +251,12 @@ type CreditRow = {
           <ui-text-field [label]="t()('commercial.credits.form.grantedAt')" type="date" [value]="formGrantedAt()" (valueChange)="formGrantedAt.set($event)" />
           <ui-text-field label="Objet du crédit" placeholder="Ex. : Intrants campagne hivernage" [value]="formPurpose()" (valueChange)="formPurpose.set($event)" />
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field [placeholder]="t()('commercial.ph.creditAmount')" label="Montant (FCFA)" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
-            <ui-text-field [placeholder]="t()('commercial.ph.rate')" label="Taux (%)" type="number" [value]="formRate()" (valueChange)="formRate.set($event)" />
+            <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.creditAmount')" label="Montant (FCFA)" type="number" [value]="formAmount()" (valueChange)="formAmount.set($event)" />
+            <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.rate')" label="Taux (%)" type="number" [value]="formRate()" (valueChange)="formRate.set($event)" />
           </div>
           <div class="grid items-start gap-4 sm:grid-cols-2">
-            <ui-text-field [placeholder]="t()('commercial.ph.installments')" label="Nombre d’échéances" type="number" [value]="formInstallments()" (valueChange)="formInstallments.set($event)" />
-            <ui-text-field [placeholder]="t()('commercial.ph.everyMonths')" label="Périodicité (mois)" type="number" [value]="formEveryMonths()" (valueChange)="formEveryMonths.set($event)" />
+            <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.installments')" label="Nombre d’échéances" type="number" [value]="formInstallments()" (valueChange)="formInstallments.set($event)" />
+            <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.everyMonths')" label="Périodicité (mois)" type="number" [value]="formEveryMonths()" (valueChange)="formEveryMonths.set($event)" />
           </div>
           <ui-text-field label="Première échéance" type="date" optional="facultatif" [value]="formDueAt()" (valueChange)="formDueAt.set($event)" />
         </div>
@@ -274,7 +274,7 @@ type CreditRow = {
       <ui-modal [open]="!!target" [title]="'Remboursement · ' + target.member" description="Enregistrez un versement : il vient en déduction du reste dû." icon="payments" tone="brand" (closed)="repayTarget.set(null)">
         <div class="grid gap-4">
           <p class="sub">Reste dû : <strong>{{ fcfa(target.balance) }}</strong></p>
-          <ui-text-field [placeholder]="t()('commercial.ph.repayAmount')" label="Montant versé (FCFA)" type="number" [value]="repayAmount()" (valueChange)="repayAmount.set($event)" />
+          <ui-text-field mask="digits" [placeholder]="t()('commercial.ph.repayAmount')" label="Montant versé (FCFA)" type="number" [value]="repayAmount()" (valueChange)="repayAmount.set($event)" />
           <ui-text-field [label]="t()('commercial.credits.form.paidAt')" type="date" [value]="repayPaidAt()" (valueChange)="repayPaidAt.set($event)" />
           <ui-text-field [placeholder]="t()('commercial.ph.repayNote')" label="Note" optional="facultatif" [value]="repayNote()" (valueChange)="repayNote.set($event)" />
         </div>
