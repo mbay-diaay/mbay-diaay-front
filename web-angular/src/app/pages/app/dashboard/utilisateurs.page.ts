@@ -8,7 +8,7 @@ import { isApiMode } from "@/lib/api/config";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { listRolePermissions } from "@/lib/api/roles";
 import { createUser, inviteUser, listUsers, updateUser } from "@/lib/api/users";
-import { isPasswordValid, normalizeEmail } from "@/lib/auth/policy";
+import { normalizeEmail } from "@/lib/auth/policy";
 import { isSenegalPhone } from "@/lib/phone-sn";
 import { nf } from "@/lib/format";
 import { LOCKED_ROLE, roleAllowsManyScoops, SUPER_ADMIN_ONLY_ROLES, type RoleId } from "@/lib/permissions";
@@ -408,7 +408,8 @@ export default class UtilisateursPage {
       errors.email = t("utilisateurs.err.emailTaken");
     const phone = this.newPhone().trim();
     if (phone && !isSenegalPhone(phone)) errors.phone = t("utilisateurs.err.phone");
-    if (!isPasswordValid(this.newPassword(), email ?? typedEmail))
+    // Champ libre : seul le minimum de 8 caractères est exigé (le serveur applique la même règle).
+    if (this.newPassword().length < 8)
       errors.password = t("utilisateurs.err.password");
     if (this.newRoleScoped() && !this.newScoopIds().length)
       errors.scoop = t("errors.roles.scoopRequired");
