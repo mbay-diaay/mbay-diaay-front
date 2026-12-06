@@ -47,7 +47,9 @@ export async function signIn(page: Page, role: Role = "admin") {
   await page.keyboard.type(code!);
   // Après connexion, chaque rôle arrive sur son tableau de bord : /dashboard/<rôle>.
   await page.waitForURL((url) => url.pathname === `/dashboard/${role}`);
-  await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
+  // Les rôles « ventes » et « rapports » partagent leur adresse avec le module du même nom : le titre est celui du module.
+  const title = role === "ventes" ? /^Ventes/ : role === "rapports" ? /^Rapports/ : /^Bonjour/;
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
 /** Navigation interne sans recharger : conserve le store de démonstration en mémoire. */

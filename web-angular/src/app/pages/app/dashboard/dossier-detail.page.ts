@@ -395,88 +395,88 @@ type DialogKind = "approve" | "complement" | "refuse" | null;
                 </div>
               </div>
             } @else {
-              <dl class="facts">
+              <div class="facts">
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="person" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.sex") }}</dt>
-                    <dd>
+                    <p class="dt">{{ t()("dossiers.detail.info.sex") }}</p>
+                    <p class="dd">
                       {{
                         current.draft.sex === "F"
                           ? t()("dossiers.detail.info.female")
                           : t()("dossiers.detail.info.male")
                       }}
-                    </dd>
+                    </p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="calendar_today" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.age") }}</dt>
-                    <dd [class.zero]="current.draft.age === null">
+                    <p class="dt">{{ t()("dossiers.detail.info.age") }}</p>
+                    <p class="dd" [class.zero]="current.draft.age === null">
                       {{
                         current.draft.age === null
                           ? "—"
                           : t()("dossiers.detail.info.ageYears", { age: current.draft.age })
                       }}
-                    </dd>
+                    </p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="call" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.phone") }}</dt>
-                    <dd class="tabular-nums" [class.zero]="!current.draft.phone">
+                    <p class="dt">{{ t()("dossiers.detail.info.phone") }}</p>
+                    <p class="dd tabular-nums" [class.zero]="!current.draft.phone">
                       {{ store.phone(current.draft.phone) || "—" }}
-                    </dd>
+                    </p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="badge" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.cni") }}</dt>
-                    <dd class="tabular-nums" [class.zero]="!current.draft.cni">
+                    <p class="dt">{{ t()("dossiers.detail.info.cni") }}</p>
+                    <p class="dd tabular-nums" [class.zero]="!current.draft.cni">
                       {{ current.draft.cni ? maskCni(current.draft.cni) : "—" }}
-                    </dd>
+                    </p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="location_on" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.village") }}</dt>
-                    <dd [class.zero]="!current.draft.village">
+                    <p class="dt">{{ t()("dossiers.detail.info.village") }}</p>
+                    <p class="dd" [class.zero]="!current.draft.village">
                       {{ current.draft.village || "—" }}
-                    </dd>
+                    </p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="hub" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.org") }}</dt>
-                    <dd>{{ orgName(current.draft.orgId) }}</dd>
+                    <p class="dt">{{ t()("dossiers.detail.info.org") }}</p>
+                    <p class="dd">{{ orgName(current.draft.orgId) }}</p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="group" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("dossiers.detail.info.member") }}</dt>
-                    <dd>
+                    <p class="dt">{{ t()("dossiers.detail.info.member") }}</p>
+                    <p class="dd">
                       {{
                         current.draft.createMember
                           ? t()("dossiers.detail.info.willBeMember")
                           : t()("dossiers.detail.info.producerOnly")
                       }}
-                    </dd>
+                    </p>
                   </div>
                 </div>
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="apartment" [size]="18" /></span>
                   <div>
-                    <dt>{{ t()("reunions.detail.scoop") }}</dt>
-                    <dd>{{ scoopName(current.scoopId) }}</dd>
+                    <p class="dt">{{ t()("reunions.detail.scoop") }}</p>
+                    <p class="dd">{{ scoopName(current.scoopId) }}</p>
                   </div>
                 </div>
-              </dl>
+              </div>
             }
           </section>
 

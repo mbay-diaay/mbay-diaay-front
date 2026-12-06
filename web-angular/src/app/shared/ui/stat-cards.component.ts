@@ -85,7 +85,7 @@ export interface StatCard {
             </span>
           </div>
           <span class="relative mt-3 text-[34px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{{ stat.value }}</span>
-          <span class="relative mt-2 text-[13px] font-medium leading-snug" [style.opacity]="0.75">{{ stat.sub }}</span>
+          <span class="relative mt-2 text-[13px] font-medium leading-snug">{{ stat.sub }}</span>
         </div>
       }
     </div>

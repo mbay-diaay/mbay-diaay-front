@@ -1,0 +1,4 @@
+# Anciennes alertes connues : empreinte du mot de passe du super administrateur de démonstration,
+# retirée du code. Elle reste dans l historique Git ; seules ces deux occurrences précises sont ignorées.
+5154e31c15dfd9a0d610ae7ad4f3e31f549364a7:web-angular/.vercel/output/functions/__fallback.func/chunks/_/auth-B3-o0LRT.mjs:generic-api-key:109
+f7ea785276c43eaf074019f73016f811fa65af8d:web-angular/src/lib/auth/demo-service.ts:generic-api-key:26

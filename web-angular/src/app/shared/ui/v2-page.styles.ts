@@ -35,7 +35,7 @@ export const V2_PAGE_STYLES = `
     white-space: nowrap;
   }
   .zero {
-    color: var(--v2-gris-trait) !important;
+    color: var(--v2-gris-texte) !important;
   }
   .btn {
     display: inline-flex;
@@ -312,12 +312,14 @@ export const V2_PAGE_STYLES = `
     background: var(--v2-creme);
     color: var(--v2-foret);
   }
-  .fact dt {
+  .fact dt,
+  .fact .dt {
     font-size: 12px;
     font-weight: 600;
     color: var(--v2-gris-texte);
   }
-  .fact dd {
+  .fact dd,
+  .fact .dd {
     margin-top: 2px;
     overflow-wrap: anywhere;
     font-size: 15px;

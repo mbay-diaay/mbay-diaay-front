@@ -493,7 +493,7 @@ const initials = (name: string) =>
       animation: grow 0.8s cubic-bezier(0.32, 0.72, 0, 1) both;
     }
     .zero {
-      color: var(--v2-gris-trait) !important;
+      color: var(--v2-gris-texte) !important;
     }
     /* Action « Voir » des lignes : signale qu'un détail s'ouvre. */
     .act {
@@ -861,7 +861,6 @@ const initials = (name: string) =>
                     >
                     <span
                       class="relative mt-2 truncate text-[13px] font-medium"
-                      style="opacity: 0.75"
                       >{{ stat.sub }}</span
                     >
                     @if (stat.to) {

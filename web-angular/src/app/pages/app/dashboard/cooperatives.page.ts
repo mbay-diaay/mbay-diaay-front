@@ -361,7 +361,7 @@ const ACCOUNT: Record<AccountState, { label: MessageKey; bg: string; fg: string 
     }
     /* Un 0 est une information (ex. aucun GIE) : affiché, mais en gris pour ne pas se confondre avec un vrai chiffre. */
     .zero {
-      color: var(--v2-gris-trait) !important;
+      color: var(--v2-gris-texte) !important;
     }
     /* Même grille que les cartes de statistiques (1 → 2 → 4 colonnes, 16 px) : les colonnes s'alignent. */
     .network {
