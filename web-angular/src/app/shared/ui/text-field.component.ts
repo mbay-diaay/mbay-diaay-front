@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, input, output, viewChild } from "@angular/core";
+import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from "@angular/core";
 
 import { formatSenegalPhone } from "@/lib/phone-sn";
 
@@ -68,6 +68,23 @@ let nextId = 0;
         border-color 0.15s ease,
         box-shadow 0.15s ease;
     }
+    input.with-toggle {
+      padding-right: 52px;
+    }
+    .toggle {
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: grid;
+      width: 48px;
+      place-items: center;
+      border-radius: 0 16px 16px 0;
+      color: var(--v2-ardoise);
+      cursor: pointer;
+    }
+    .toggle:focus-visible {
+      outline: 2px solid var(--v2-foret);
+      outline-offset: -4px;
+    }
     input.with-icon {
       padding-left: 48px;
     }
@@ -122,8 +139,9 @@ let nextId = 0;
       <input
         #field
         [id]="inputId"
-        [type]="eff().type"
+        [type]="eff().type === 'password' && revealed() ? 'text' : eff().type"
         [class.with-icon]="!!eff().icon"
+        [class.with-toggle]="eff().type === 'password'"
         [placeholder]="eff().placeholder"
         [attr.autocomplete]="eff().autocomplete || null"
         [attr.inputmode]="eff().inputmode || null"
@@ -134,6 +152,18 @@ let nextId = 0;
         [disabled]="disabled()"
         (input)="onInput($any($event.target))"
       />
+      @if (eff().type === "password") {
+        <button
+          type="button"
+          class="toggle"
+          [disabled]="disabled()"
+          [attr.aria-label]="revealed() ? t()('auth.password.hide') : t()('auth.password.show')"
+          [attr.aria-pressed]="revealed()"
+          (click)="revealed.set(!revealed())"
+        >
+          <ui-icon [name]="revealed() ? 'visibility_off' : 'visibility'" [size]="20" />
+        </button>
+      }
     </div>
     @if (error()) {
       <p class="error" [id]="errorId" role="alert"><ui-icon name="warning" [size]="16" />{{ error() }}</p>
@@ -161,6 +191,8 @@ export class TextFieldComponent {
   readonly valueChange = output<string>();
 
   private readonly t = inject(LocaleService).t;
+  /** Mot de passe affiché en clair (bouton œil) : remis à « masqué » à chaque ouverture du formulaire. */
+  protected readonly revealed = signal(false);
 
   /** Valeurs effectives : ce qui est passé au champ, sinon le champ type, sinon rien. */
   protected readonly eff = computed(() => {

@@ -72,6 +72,7 @@ import markEmailUnreadSvg from "@material-symbols/svg-400/rounded/mark_email_unr
 import summarizeSvg from "@material-symbols/svg-400/rounded/summarize.svg";
 import tableViewSvg from "@material-symbols/svg-400/rounded/table_view.svg";
 import visibilitySvg from "@material-symbols/svg-400/rounded/visibility.svg";
+import visibilityOffSvg from "@material-symbols/svg-400/rounded/visibility_off.svg";
 import checkSvg from "@material-symbols/svg-400/rounded/check.svg";
 import labProfileSvg from "@material-symbols/svg-400/rounded/lab_profile.svg";
 import folderOpenSvg from "@material-symbols/svg-400/rounded/folder_open.svg";
@@ -187,6 +188,7 @@ const ICONS = {
   summarize: summarizeSvg,
   table_view: tableViewSvg,
   visibility: visibilitySvg,
+  visibility_off: visibilityOffSvg,
   check: checkSvg,
   lab_profile: labProfileSvg,
   folder_open: folderOpenSvg,
