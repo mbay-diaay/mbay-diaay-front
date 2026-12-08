@@ -16,7 +16,9 @@ import { TextFieldComponent } from "./ui/text-field.component";
 import { V2_PAGE_STYLES } from "./ui/v2-page.styles";
 
 /** Type proposé par défaut : « Autre » (Q-18). « À préciser » reste valide pour les données existantes. */
-const DEFAULT_TYPE: OrgType = "Autre";
+const DEFAULT_TYPE: OrgType = "GIE";
+/** Types non proposés à la création : une organisation regroupe plusieurs producteurs et a un type connu. */
+const HIDDEN_AT_CREATION: readonly OrgType[] = ["Individuel", "Autre", "À préciser"];
 
 /**
  * Nouveau GIE ou organisation dans une coopérative (charte V2). Droit `org.manage` ; le serveur vérifie aussi le périmètre.
@@ -94,9 +96,9 @@ export class OrganisationDialogComponent {
       .map((scoop) => ({ value: scoop.id, label: scoop.name, ...(scoop.code ? { hint: scoop.code } : {}) }));
   });
 
-  protected readonly typeOptions = computed<SelectOption[]>(() => [
-    ...ORG_TYPES.map((value) => ({ value, label: value })),
-  ]);
+  protected readonly typeOptions = computed<SelectOption[]>(() =>
+    ORG_TYPES.filter((value) => !HIDDEN_AT_CREATION.includes(value)).map((value) => ({ value, label: value })),
+  );
 
   constructor() {
     effect(() => {

@@ -40,6 +40,7 @@ import {
   type StatCard,
   ProducerSelectComponent,
   type ProducerSelection,
+  UiLoadingComponent,
 } from "@shared/ui";
 
 const fcfa = (value: number) => `${nf.format(value)} FCFA`;
@@ -66,6 +67,7 @@ type StockRow = {
 @Component({
   selector: "app-stocks-page",
   imports: [
+    UiLoadingComponent,
     PageTabsComponent,
     StockSummaryComponent,
     ProducerSelectComponent,
@@ -160,6 +162,9 @@ type StockRow = {
 
         @if (view() === "lots") {
         <section class="card mt-4 overflow-x-auto">
+          @if (loading()) {
+            <ui-loading />
+          }
           <table class="tbl">
             <thead>
               <tr>
@@ -334,6 +339,16 @@ type StockRow = {
             <ui-producer-select [label]="t()('commercial.stocks.form.member')" [scoopId]="target.scoopId" [selected]="moveMember()" (selectedChange)="moveMember.set($event)" />
           }
           <ui-text-field mask="decimal" [placeholder]="t()('commercial.ph.moveQty')" label="Quantité" type="number" [value]="moveQty()" (valueChange)="moveQty.set($event)" />
+          @if (moveKind() === "distribution") {
+            <ui-text-field mask="digits" type="number" [label]="t()('commercial.stocks.move.price', { unit: target.unit })" [placeholder]="t()('commercial.stocks.move.pricePh')" [value]="movePrice()" (valueChange)="movePrice.set($event)" />
+            <p class="sub" aria-live="polite">
+              @if (moveAmount() > 0) {
+                {{ t()("commercial.stocks.move.amount", { amount: fcfa(moveAmount()) }) }}
+              } @else {
+                {{ t()("commercial.stocks.move.free") }}
+              }
+            </p>
+          }
           <ui-text-field [placeholder]="t()('commercial.ph.stockNote')" label="Note" optional="facultatif" [value]="moveNote()" (valueChange)="moveNote.set($event)" />
         </div>
         <div modal-footer class="flex justify-end gap-3">
@@ -375,6 +390,7 @@ type StockRow = {
                     <div class="text-[12px]" style="color: var(--ink-2)">
                       {{ fmtDate(movement.createdAt) }} · {{ movement.recordedBy }}
                       @if (movement.memberId) { · {{ t()("commercial.stocks.history.member", { name: movement.memberName || movement.memberId }) }} }
+                      @if (movement.saleAmountFcfa > 0) { · {{ t()("commercial.stocks.history.billed", { amount: fcfa(movement.saleAmountFcfa) }) }} }
                     </div>
                     @if (movement.note) {
                       <div class="text-[12px]">{{ movement.note }}</div>
@@ -525,6 +541,9 @@ export default class StocksPage {
   protected readonly moveTarget = signal<StockRow | null>(null);
   protected readonly moveKind = signal<"distribution" | "consommation" | "perte">("distribution");
   protected readonly moveQty = signal("");
+  /** Prix de vente par unité d'une distribution ; vide : remise gratuite. */
+  protected readonly movePrice = signal("");
+  protected readonly moveAmount = computed(() => Math.round((Number(this.moveQty()) || 0) * (Number(this.movePrice()) || 0)));
   protected readonly moveNote = signal("");
 
   protected readonly detailTarget = signal<StockRow | null>(null);
@@ -771,6 +790,7 @@ export default class StocksPage {
     this.moveQty.set("");
     this.moveNote.set("");
     this.moveMember.set(null);
+    this.movePrice.set(row.unitPrice > 0 ? String(row.unitPrice) : "");
     this.moveTarget.set(row);
   }
 
@@ -784,6 +804,7 @@ export default class StocksPage {
         quantity: Number(this.moveQty()),
         memberId: this.moveKind() === "distribution" ? this.moveMember()?.id : undefined,
         memberName: this.moveKind() === "distribution" ? this.moveMember()?.name : undefined,
+        unitPriceFcfa: this.moveKind() === "distribution" && Number(this.movePrice()) > 0 ? Math.round(Number(this.movePrice())) : undefined,
         note: this.moveNote().trim() || undefined,
       });
       this.moveTarget.set(null);

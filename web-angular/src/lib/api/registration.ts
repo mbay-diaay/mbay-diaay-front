@@ -30,7 +30,8 @@ export type RegisterBody = {
   code: string;
   scoopId: string;
   organisationId?: string;
-  sex?: "F" | "H";
+  /** Obligatoire. */
+  sex: "F" | "H";
   age?: number;
 };
 

@@ -1207,23 +1207,6 @@ type KoboSection = "volumes" | "geojson" | "photos" | "sansCulture" | "sansPhoto
                     {{ t()("imports.done.qualify") }}
                   </a>
                 }
-                @if (importPlan.unknownCrops.length > 0 && store.can("config.manage")) {
-                  <a
-                    routerLink="/dashboard/referentiels"
-                    [queryParams]="{ section: 'noms' }"
-                    class="btn btn-ghost"
-                  >
-                    {{
-                      importPlan.unknownCrops.length === 1
-                        ? t()("imports.done.crops.un", {
-                            n: nf.format(importPlan.unknownCrops.length),
-                          })
-                        : t()("imports.done.crops.autre", {
-                            n: nf.format(importPlan.unknownCrops.length),
-                          })
-                    }}
-                  </a>
-                }
                 <button type="button" class="btn btn-primary" (click)="reset()">
                   {{ t()("imports.done.again") }}
                   <span class="btn-chip"><ui-icon name="upload_file" [size]="20" /></span>

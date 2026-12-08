@@ -155,8 +155,9 @@ export interface HeroMeta {
         <span class="truncate" aria-current="page" style="color: var(--v2-citron)">{{ title() }}</span>
       </nav>
 
-      <div class="relative mt-6 flex flex-wrap items-start justify-between gap-6">
-        <div class="flex min-w-0 items-start gap-5">
+      <!-- Grand écran : titre à gauche (il se replie si besoin), boutons en haut à droite sur la même ligne. -->
+      <div class="relative mt-6 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+        <div class="flex min-w-0 flex-1 items-start gap-5">
           <span class="mono" [attr.aria-hidden]="zoomable() && image() ? null : true" [class.has-image]="!!image()">
             @if (image() && zoomable()) {
               <button
@@ -203,13 +204,14 @@ export interface HeroMeta {
             }
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <ng-content select="[hero-actions]" />
+        <!-- Boutons toujours à droite, même quand ils passent sous le titre ; l'action principale en dernier (la plus à droite). -->
+        <div class="flex shrink-0 flex-wrap items-center justify-end gap-2 lg:justify-end">
           @if (backLabel()) {
             <a class="back" [routerLink]="crumb().link">
               <ui-icon name="arrow_forward" [size]="18" style="transform: rotate(180deg)" />{{ backLabel() }}
             </a>
           }
+          <ng-content select="[hero-actions]" />
         </div>
       </div>
       <ng-content select="[hero-extra]" />

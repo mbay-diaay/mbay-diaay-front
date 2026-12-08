@@ -67,6 +67,27 @@ import { TextFieldComponent } from "@shared/ui/text-field.component";
             <ui-text-field preset="firstName" [label]="t()('registration.firstName')" [value]="firstName()" [error]="errors().name ?? ''" (valueChange)="firstName.set($event)" />
             <ui-text-field preset="lastName" [label]="t()('registration.lastName')" [value]="lastName()" (valueChange)="lastName.set($event)" />
           </div>
+          <div>
+            <p class="mono mb-2" style="color: var(--v2-gris-texte)">{{ t()("registration.sex.label") }}</p>
+            <div class="flex gap-2" role="radiogroup" [attr.aria-label]="t()('registration.sex.label')">
+              @for (option of sexes; track option) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="flex-1 rounded-[16px] border-2 px-4 py-3 text-[15px] font-extrabold"
+                  [style.border-color]="sex() === option ? 'var(--v2-foret)' : errors().sex ? 'var(--v2-erreur-fg)' : 'var(--v2-bord-carte)'"
+                  [style.background]="sex() === option ? 'var(--v2-sauge)' : 'var(--v2-blanc)'"
+                  [attr.aria-checked]="sex() === option"
+                  (click)="sex.set(option); errors.update((current) => ({ ...current, sex: '' }))"
+                >
+                  {{ t()(option === "F" ? "registration.sex.F" : "registration.sex.H") }}
+                </button>
+              }
+            </div>
+            @if (errors().sex) {
+              <p class="alert mt-2">{{ errors().sex }}</p>
+            }
+          </div>
           <ui-text-field preset="phoneSn" [label]="t()('registration.phone')" [value]="phone()" [error]="errors().phone ?? ''" (valueChange)="phone.set($event)" />
 
           @if (scoops().length) {
@@ -107,6 +128,9 @@ export default class InscriptionPage {
 
   protected readonly roles: readonly RegistrationRole[] = ["technicien", "producteur"];
   protected readonly role = signal<RegistrationRole>("producteur");
+  protected readonly sexes = ["F", "H"] as const;
+  /** Obligatoire : aucune valeur par défaut, pour ne pas fausser les chiffres femmes / hommes. */
+  protected readonly sex = signal<"F" | "H" | "">("");
   protected readonly firstName = signal("");
   protected readonly lastName = signal("");
   protected readonly phone = signal("");
@@ -119,7 +143,7 @@ export default class InscriptionPage {
   protected readonly organisations = signal<PublicOrganisation[]>([]);
   protected readonly loading = signal(true);
   protected readonly closedMessage = signal("");
-  protected readonly errors = signal<Partial<Record<"name" | "phone" | "code" | "codeConfirm" | "scoop", string>>>({});
+  protected readonly errors = signal<Partial<Record<"name" | "sex" | "phone" | "code" | "codeConfirm" | "scoop", string>>>({});
   protected readonly apiError = signal("");
   protected readonly busy = signal(false);
   protected readonly done = signal(false);
@@ -161,13 +185,15 @@ export default class InscriptionPage {
     const t = this.t();
     const found: ReturnType<typeof this.errors> = {};
     if (!this.firstName().trim() || !this.lastName().trim()) found.name = t("registration.error.name");
+    if (!this.sex()) found.sex = t("registration.error.sex");
     if (!isSenegalPhone(this.phone())) found.phone = t("registration.error.phone");
     if (!/^\d{5}$/.test(this.code())) found.code = t("registration.error.code");
     else if (this.code() !== this.codeConfirm()) found.codeConfirm = t("registration.error.codeMismatch");
     if (!this.scoopId()) found.scoop = t("registration.error.scoop");
     this.errors.set(found);
     this.apiError.set("");
-    if (Object.keys(found).length) return;
+    const sex = this.sex();
+    if (Object.keys(found).length || !sex) return;
 
     this.busy.set(true);
     try {
@@ -175,6 +201,7 @@ export default class InscriptionPage {
         role: this.role(),
         firstName: this.firstName().trim(),
         lastName: this.lastName().trim(),
+        sex,
         phone: this.phone(),
         code: this.code(),
         scoopId: this.scoopId(),

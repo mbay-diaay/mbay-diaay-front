@@ -31,8 +31,7 @@ import {
   StatCardsComponent,
   TONE,
   V2_PAGE_STYLES,
-  type StatCard,
-} from "@shared/ui";
+  type StatCard, UiLoadingComponent } from "@shared/ui";
 
 type Vue = "a-rapprocher" | "candidats" | "liees";
 
@@ -81,7 +80,7 @@ const norm = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").t
  */
 @Component({
   selector: "app-comptes-page",
-  imports: [UiEmptyStateComponent, AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent],
+  imports: [UiLoadingComponent, UiEmptyStateComponent, AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent],
   styles: [
     V2_PAGE_STYLES,
     `
@@ -157,7 +156,7 @@ const norm = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").t
 
       <section class="card mt-4 overflow-hidden">
         @if (loading()) {
-          <div class="p-10 text-center" role="status"><p class="sub">{{ t()("shell.loading") }}</p></div>
+          <ui-loading />
         } @else {
           @switch (vue()) {
             @case ("a-rapprocher") {

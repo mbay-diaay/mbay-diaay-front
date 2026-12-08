@@ -305,7 +305,7 @@ function ensureSessionHydrated(): Promise<void> {
       <div class="charte-v2 flex min-h-screen">
         <aside
           class="sidebar sticky top-0 z-30 hidden h-svh shrink-0 self-start lg:block"
-          [style.width.px]="collapsed() ? 84 : 272"
+          [style.width.px]="collapsed() ? 84 : 312"
         >
           <ng-container [ngTemplateOutlet]="sidebarContent" [ngTemplateOutletContext]="{ rail: collapsed() }" />
         </aside>
@@ -317,7 +317,7 @@ function ensureSessionHydrated(): Promise<void> {
               (click)="mobileOpen.set(false)"
             ></div>
             <div
-              class="relative flex h-full w-[288px] max-w-[85vw] flex-col"
+              class="relative flex h-full w-[320px] max-w-[85vw] flex-col"
               style="box-shadow: var(--v2-ombre-modale)"
               role="dialog"
               aria-modal="true"
@@ -500,12 +500,6 @@ function ensureSessionHydrated(): Promise<void> {
                         <a class="pop-item" routerLink="/dashboard/super-admin/parametres" (click)="topMenu.set(null)">
                           <ui-icon name="tune" [size]="20" />
                           <span class="flex-1">{{ t()("nav.item.superadminParametres") }}</span>
-                        </a>
-                      }
-                      @if (canSee("config.manage")) {
-                        <a class="pop-item" routerLink="/dashboard/referentiels" (click)="topMenu.set(null)">
-                          <ui-icon name="dataset" [size]="20" />
-                          <span class="flex-1">{{ t()("nav.item.referentiels") }}</span>
                         </a>
                       }
                     </div>

@@ -21,6 +21,7 @@ import {
   UiPageHeaderComponent,
   V2_PAGE_STYLES,
   type SelectOption,
+  UiLoadingComponent,
 } from "@shared/ui";
 
 import { injectOwners } from "../../../features/agronomy/owners";
@@ -32,6 +33,7 @@ const UNITS: PriceUnit[] = ["kg", "sac", "caisse", "unite"];
 @Component({
   selector: "app-prix-page",
   imports: [
+    UiLoadingComponent,
     AppShellComponent,
     PageTabsComponent,
     UiPageHeaderComponent,
@@ -78,6 +80,9 @@ const UNITS: PriceUnit[] = ["kg", "sac", "caisse", "unite"];
         </div>
 
         <section class="card mt-4 overflow-x-auto">
+          @if (loading()) {
+            <ui-loading />
+          }
           @if (view() === "latest") {
             <table class="tbl">
               <thead>

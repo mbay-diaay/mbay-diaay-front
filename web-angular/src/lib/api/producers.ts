@@ -4,6 +4,7 @@ import type {
   CorrectionRequest,
   CorrectionStatus,
   Producer,
+  ProducerCreation,
   ProducerSurvey,
 } from "../mock/data";
 import type {
@@ -54,6 +55,8 @@ export type ApiProducer = ApiOrigin & {
   koboUuid?: string | null;
   /** Enquête socio-économique Kobo (import Kobo). */
   survey?: ProducerSurvey | null;
+  /** Qui a créé la fiche et par quel moyen ; absent sur une API plus ancienne. */
+  origin?: ProducerCreation;
 };
 
 /**
@@ -85,6 +88,7 @@ export function producerFromApi(row: ApiProducer): Producer {
     ...(photoUrl && { photoUrl }),
     ...(row.koboUuid && { koboUuid: row.koboUuid }),
     ...(row.survey && { survey: surveyFromApi(row.survey) }),
+    ...(row.origin && { creation: row.origin }),
     ...originFromApi(row),
   };
 }

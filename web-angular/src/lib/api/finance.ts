@@ -1,0 +1,183 @@
+import { apiFetch } from "./client";
+import { withPage, type Page, type PageQuery } from "./pagination";
+
+export type FinanceKind = "recette" | "dépense";
+
+export type FinanceFilters = {
+  scoopId?: string;
+  kind?: FinanceKind;
+  category?: string;
+  q?: string;
+  fromDate?: string;
+  toDate?: string;
+};
+
+export type FinanceEntryDto = {
+  id: string;
+  scoopId: string;
+  kind: FinanceKind;
+  category: string;
+  label: string;
+  amountFcfa: number;
+  entryDate: string;
+  paymentMethod: string;
+  counterparty: string;
+  reference: string;
+  campaign: string;
+  note: string;
+  createdBy: string;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+};
+
+export type FinanceTotalsDto = { incomeFcfa: number; expenseFcfa: number; balanceFcfa: number };
+
+export type FinanceSummaryDto = FinanceTotalsDto & {
+  byCategory: { kind: FinanceKind; category: string; totalFcfa: number }[];
+  byMonth: ({ month: string } & FinanceTotalsDto)[];
+};
+
+export type CreateFinanceEntryBody = {
+  scoopId: string;
+  kind: FinanceKind;
+  category: string;
+  label: string;
+  amountFcfa: number;
+  entryDate: string;
+  paymentMethod?: string;
+  counterparty?: string;
+  reference?: string;
+  note?: string;
+};
+
+function path(base: string, filters: FinanceFilters, page?: PageQuery): string {
+  const params: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(filters)) if (value?.trim()) params[name] = value.trim();
+  if (page) {
+    params["page"] = page.page ?? 1;
+    params["limit"] = page.limit ?? 20;
+  }
+  return withPage(base, params);
+}
+
+export function listFinanceEntries(filters: FinanceFilters, page: PageQuery): Promise<Page<FinanceEntryDto>> {
+  return apiFetch<Page<FinanceEntryDto>>(path("/finance/entries", filters, page));
+}
+
+export function getFinanceSummary(filters: FinanceFilters): Promise<FinanceSummaryDto> {
+  return apiFetch<FinanceSummaryDto>(path("/finance/summary", filters));
+}
+
+export function createFinanceEntry(body: CreateFinanceEntryBody): Promise<FinanceEntryDto> {
+  return apiFetch<FinanceEntryDto>("/finance/entries", { method: "POST", body });
+}
+
+export function cancelFinanceEntry(entryId: string, reason: string): Promise<FinanceEntryDto> {
+  return apiFetch<FinanceEntryDto>(`/finance/entries/${encodeURIComponent(entryId)}/cancel`, { method: "POST", body: { reason } });
+}
+
+function plainPath(base: string, filters: Record<string, string | undefined>, page?: PageQuery): string {
+  const params: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(filters)) if (value?.trim()) params[name] = value.trim();
+  if (page) {
+    params["page"] = page.page ?? 1;
+    params["limit"] = page.limit ?? 20;
+  }
+  return withPage(base, params);
+}
+
+export type LoanStatus = "en cours" | "soldé";
+
+export type LoanDto = {
+  id: string;
+  scoopId: string;
+  lender: string;
+  purpose: string;
+  principalFcfa: number;
+  totalDueFcfa: number;
+  repaidFcfa: number;
+  receivedAt: string;
+  dueAt: string | null;
+  status: LoanStatus;
+  note: string;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+};
+
+export type LoanRepaymentDto = {
+  id: string;
+  loanId: string;
+  amountFcfa: number;
+  paidAt: string;
+  note: string;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  recordedBy: string;
+};
+
+export type LoansSummaryDto = { count: number; borrowedFcfa: number; dueFcfa: number; repaidFcfa: number; balanceFcfa: number };
+
+export type CreateLoanBody = {
+  scoopId: string;
+  lender: string;
+  purpose?: string;
+  principalFcfa: number;
+  totalDueFcfa?: number;
+  receivedAt: string;
+  dueAt?: string;
+  note?: string;
+};
+
+export type LoanFilters = { scoopId?: string; status?: LoanStatus; q?: string };
+
+export function listLoans(filters: LoanFilters, page: PageQuery): Promise<Page<LoanDto>> {
+  return apiFetch<Page<LoanDto>>(plainPath("/finance/loans", filters, page));
+}
+
+export function getLoansSummary(filters: LoanFilters): Promise<LoansSummaryDto> {
+  return apiFetch<LoansSummaryDto>(plainPath("/finance/loans/summary", { scoopId: filters.scoopId }));
+}
+
+export function createLoan(body: CreateLoanBody): Promise<LoanDto> {
+  return apiFetch<LoanDto>("/finance/loans", { method: "POST", body });
+}
+
+export function cancelLoan(loanId: string, reason: string): Promise<LoanDto> {
+  return apiFetch<LoanDto>(`/finance/loans/${encodeURIComponent(loanId)}/cancel`, { method: "POST", body: { reason } });
+}
+
+export function listLoanRepayments(loanId: string, page: PageQuery): Promise<Page<LoanRepaymentDto>> {
+  return apiFetch<Page<LoanRepaymentDto>>(plainPath(`/finance/loans/${encodeURIComponent(loanId)}/repayments`, {}, page));
+}
+
+export function recordLoanRepayment(loanId: string, body: { amountFcfa: number; paidAt: string; note?: string }): Promise<{ loan: LoanDto; repayment: LoanRepaymentDto }> {
+  return apiFetch(`/finance/loans/${encodeURIComponent(loanId)}/repayments`, { method: "POST", body });
+}
+
+export function cancelLoanRepayment(repaymentId: string, reason: string): Promise<{ loan: LoanDto | null; repayment: LoanRepaymentDto }> {
+  return apiFetch(`/finance/loan-repayments/${encodeURIComponent(repaymentId)}/cancel`, { method: "POST", body: { reason } });
+}
+
+export type OperatingLine = "harvestSales" | "inputSales" | "otherIncome" | "harvestPurchases" | "inputPurchases" | "loanRepayments" | "otherExpenses";
+
+export type OperatingPeriodDto = {
+  period: string;
+  lines: Record<OperatingLine, number>;
+  revenueFcfa: number;
+  expenseFcfa: number;
+  resultFcfa: number;
+  marginPercent: number | null;
+};
+
+export type OperatingAccountDto = {
+  year: number;
+  months: OperatingPeriodDto[];
+  yearTotal: OperatingPeriodDto;
+  years: OperatingPeriodDto[];
+  loansBalanceFcfa: number;
+  membersCreditsBalanceFcfa: number;
+};
+
+export function getOperatingAccount(filters: { scoopId?: string; year: number }): Promise<OperatingAccountDto> {
+  return apiFetch<OperatingAccountDto>(plainPath("/finance/operating-account", { scoopId: filters.scoopId, year: String(filters.year) }));
+}

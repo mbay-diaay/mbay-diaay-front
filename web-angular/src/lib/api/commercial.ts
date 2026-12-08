@@ -8,6 +8,8 @@ export type CommercialQuery = PageQuery & {
   alert?: string;
   status?: string;
   paymentStatus?: string;
+  /** Ventes saisies par les producteurs : « à valider », « validée » ou « refusée ». */
+  validationStatus?: string;
   fromDate?: string;
   toDate?: string;
   campaign?: string;
@@ -54,6 +56,8 @@ export type StockMovementBody = {
   quantity: number;
   memberId?: string;
   memberName?: string;
+  /** Prix de vente par unité pour une distribution : le montant facturé au membre est quantité × prix. */
+  unitPriceFcfa?: number;
   note?: string;
 };
 
@@ -65,6 +69,8 @@ export type StockMovementDto = {
   quantity: number;
   memberId: string | null;
   memberName: string;
+  /** Montant facturé au membre pour une distribution (0 : remise gratuite ou sortie sans vente). */
+  saleAmountFcfa: number;
   note: string | null;
   recordedBy: string;
   cancelledAt: string | null;
@@ -156,6 +162,10 @@ export type SaleDto = {
   cancelledAt: string | null;
   cancelReason: string | null;
   cancelledBy: string | null;
+  /** Vente saisie par le producteur : « à valider » par la coopérative avant de compter. */
+  validationStatus?: "à valider" | "validée" | "refusée";
+  refusalReason?: string | null;
+  enteredByProducer?: boolean;
 };
 
 export type CreateSaleBody = {
@@ -179,6 +189,7 @@ function buildFilterParams(q: Omit<CommercialQuery, "page" | "limit">): URLSearc
   if (q.alert) params.set("alert", q.alert);
   if (q.status) params.set("status", q.status);
   if (q.paymentStatus) params.set("paymentStatus", q.paymentStatus);
+  if (q.validationStatus) params.set("validationStatus", q.validationStatus);
   if (q.fromDate) params.set("fromDate", q.fromDate);
   if (q.toDate) params.set("toDate", q.toDate);
   if (q.campaign?.trim()) params.set("campaign", q.campaign.trim());
@@ -324,6 +335,19 @@ export function recordSalePayment(
     `/commercial/sales/${encodeURIComponent(saleId)}/payments`,
     { method: "POST", body },
   );
+}
+
+/** La coopérative valide une vente saisie par le producteur : elle compte alors dans les totaux. */
+export function validateSale(saleId: string): Promise<SaleDto> {
+  return apiFetch<SaleDto>(`/commercial/sales/${encodeURIComponent(saleId)}/validate`, { method: "POST" });
+}
+
+/** La coopérative refuse une vente saisie par le producteur ; le motif lui est montré. */
+export function refuseSale(saleId: string, reason: string): Promise<SaleDto> {
+  return apiFetch<SaleDto>(`/commercial/sales/${encodeURIComponent(saleId)}/refuse`, {
+    method: "POST",
+    body: { reason },
+  });
 }
 
 export function cancelSale(saleId: string, reason: string): Promise<SaleDto> {

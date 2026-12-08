@@ -35,6 +35,7 @@ import {
   type ProducerSelection,
   type SelectOption,
   type StatCard,
+  UiLoadingComponent,
 } from "@shared/ui";
 
 const fcfa = (value: number) => `${nf.format(value)} FCFA`;
@@ -54,6 +55,7 @@ type ChargeRow = {
 @Component({
   selector: "app-charges-page",
   imports: [
+    UiLoadingComponent,
     AppShellComponent,
     CampaignFieldComponent,
     UiPageHeaderComponent,
@@ -119,6 +121,9 @@ type ChargeRow = {
         </div>
 
         <section class="card mt-4 overflow-x-auto">
+          @if (loading()) {
+            <ui-loading />
+          }
           <table class="tbl">
             <thead>
               <tr>

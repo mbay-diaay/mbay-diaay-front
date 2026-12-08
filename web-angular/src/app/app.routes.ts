@@ -61,6 +61,10 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/app/dashboard/appareils.page"),
       },
       {
+        path: "dashboard/application-mobile",
+        loadComponent: () => import("./pages/app/dashboard/application-mobile.page"),
+      },
+      {
         path: "dashboard/audit",
         loadComponent: () => import("./pages/app/dashboard/audit.page"),
       },
@@ -194,10 +198,6 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/app/dashboard/rapports.page"),
       },
       {
-        path: "dashboard/referentiels",
-        loadComponent: () => import("./pages/app/dashboard/referentiels.page"),
-      },
-      {
         path: "dashboard/reunions",
         loadComponent: () => import("./pages/app/dashboard/reunions.page"),
       },
@@ -264,6 +264,22 @@ export const routes: Routes = [
       {
         path: "dashboard/prix",
         loadComponent: () => import("./pages/app/dashboard/prix.page"),
+      },
+      {
+        path: "dashboard/achats-recolte",
+        loadComponent: () => import("./pages/app/dashboard/achats-recolte.page"),
+      },
+      {
+        path: "dashboard/emprunts",
+        loadComponent: () => import("./pages/app/dashboard/emprunts.page"),
+      },
+      {
+        path: "dashboard/compte-cooperative",
+        loadComponent: () => import("./pages/app/dashboard/compte-cooperative.page"),
+      },
+      {
+        path: "dashboard/finances",
+        loadComponent: () => import("./pages/app/dashboard/finances.page"),
       },
       {
         path: "dashboard/alertes",

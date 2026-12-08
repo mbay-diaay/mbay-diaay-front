@@ -9,7 +9,7 @@ import { AppShellComponent } from "@shared/app-shell.component";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
 import { StoreService } from "@shared/store.service";
-import { IconComponent, PaginationComponent, SnackbarService, TONE, UiEmptyComponent, UiEmptyStateComponent, UiPageHeaderComponent, V2_PAGE_STYLES } from "@shared/ui";
+import { IconComponent, PaginationComponent, SnackbarService, TONE, UiEmptyComponent, UiEmptyStateComponent, UiPageHeaderComponent, V2_PAGE_STYLES, UiLoadingComponent } from "@shared/ui";
 
 import { PageTabsComponent, type PageTab } from "../../../features/commercial/page-tabs.component";
 
@@ -18,7 +18,7 @@ const TYPES: AlertType[] = ["stock", "credit", "operation"];
 /** Alertes en cours : stocks bas, échéances de crédit, opérations culturales à venir. */
 @Component({
   selector: "app-alertes-page",
-  imports: [RouterLink, AppShellComponent, PageTabsComponent, UiPageHeaderComponent, UiEmptyComponent, UiEmptyStateComponent, PaginationComponent, IconComponent],
+  imports: [RouterLink, UiLoadingComponent, AppShellComponent, PageTabsComponent, UiPageHeaderComponent, UiEmptyComponent, UiEmptyStateComponent, PaginationComponent, IconComponent],
   styles: [V2_PAGE_STYLES],
   template: `
     <app-shell [perm]="perms" [area]="t()('nav.item.alertes')">
@@ -43,6 +43,9 @@ const TYPES: AlertType[] = ["stock", "credit", "operation"];
         <app-page-tabs class="mt-4" [label]="t()('commercial.alerts.type')" [tabs]="tabs()" [value]="type()" (valueChange)="show($event)" />
 
         <section class="card mt-4 overflow-x-auto">
+          @if (loading()) {
+            <ui-loading />
+          }
           <table class="tbl">
             <thead>
               <tr>

@@ -1,4 +1,5 @@
 import { audit } from "./messages/audit";
+import { mobileApi } from "./messages/mobile-api";
 import { common } from "./messages/common";
 import { cooperatives } from "./messages/cooperatives";
 import { cotisations } from "./messages/cotisations";
@@ -17,6 +18,8 @@ import { registration } from "./messages/registration";
 import { shell as shellMessages } from "./messages/shell";
 import { organisations } from "./messages/organisations";
 import { commercial } from "./messages/commercial";
+import { finance } from "./messages/finance";
+import { coopActivity } from "./messages/coop-activity";
 import { agronomie } from "./messages/agronomie";
 import { cartographie } from "./messages/cartographie";
 import { imports } from "./messages/imports";
@@ -80,6 +83,7 @@ export const fr = {
   "common.count.autre": "{count} éléments",
 
   ...audit,
+  ...mobileApi,
   ...common,
   ...cooperatives,
   ...cotisations,
@@ -98,6 +102,8 @@ export const fr = {
   ...shellMessages,
   ...organisations,
   ...commercial,
+  ...finance,
+  ...coopActivity,
   ...agronomie,
   ...cartographie,
   ...imports,

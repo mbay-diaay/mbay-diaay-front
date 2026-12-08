@@ -27,8 +27,7 @@ import {
   type DetailView,
   type IconName,
   type SelectOption,
-  type StatCard,
-} from "@shared/ui";
+  type StatCard, UiLoadingComponent } from "@shared/ui";
 
 /** Actions à surveiller : données personnelles, exports, sauvegardes, fusions et accès coupés. */
 const SENSITIVE =
@@ -108,7 +107,7 @@ const ALL = "__all";
  */
 @Component({
   selector: "app-audit-page",
-  imports: [
+  imports: [UiLoadingComponent, 
     UiEmptyStateComponent,
     AppShellComponent,
     DetailModalComponent,
@@ -282,9 +281,7 @@ const ALL = "__all";
 
       <section class="card mt-3 overflow-hidden">
         @if (loading()) {
-          <div class="flex flex-col items-center gap-3 p-10 text-center" aria-live="polite">
-            <p class="sub">{{ t()("audit.loading") }}</p>
-          </div>
+          <ui-loading [label]="t()('audit.loading')" />
         } @else if (failed()) {
           <div class="flex flex-col items-center gap-3 p-10 text-center" role="alert">
             <span

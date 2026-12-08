@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 
 import { isApiMode } from "@/lib/api/config";
 import {
@@ -8,6 +9,8 @@ import {
   listSalePayments,
   listSales,
   recordSalePayment,
+  refuseSale,
+  validateSale,
   type CommercialStatsDto,
   type SaleDto,
   type SalePaymentDto,
@@ -40,6 +43,7 @@ import {
   type ProducerSelection,
   type SelectOption,
   type StatCard,
+  UiLoadingComponent,
 } from "@shared/ui";
 
 const fcfa = (value: number) => `${nf.format(value)} FCFA`;
@@ -59,11 +63,15 @@ type SaleRow = {
   campaign: string;
   cancelledAt: string | null;
   cancelReason: string | null;
+  validation: "à valider" | "validée" | "refusée";
+  refusalReason: string | null;
+  enteredByProducer: boolean;
 };
 
 @Component({
   selector: "app-ventes-page",
   imports: [
+    UiLoadingComponent,
     PageTabsComponent,
     SalesRecapComponent,
     SalesChannelsComponent,
@@ -103,6 +111,21 @@ type SaleRow = {
       </ui-page-header>
 
       @if (apiMode) {
+        @if (pendingCount() > 0 && store.can("sales.manage")) {
+          <div class="pending card mt-6 flex flex-wrap items-center gap-4 p-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-[14px]" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">
+              <ui-icon name="notifications_active" [size]="22" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] font-extrabold">{{ t()("sales.pending.title", { count: nf.format(pendingCount()) }) }}</p>
+              <p class="sub">{{ t()("sales.pending.text") }}</p>
+            </div>
+            <button type="button" class="btn btn-primary" style="height: 42px" (click)="showPending()">
+              {{ t()("sales.pending.show") }}
+              <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
+            </button>
+          </div>
+        }
         <ui-stat-cards class="rise mt-6" [stats]="stats()" />
         <app-page-tabs class="mt-6" [label]="t()('commercial.ventes.tab.label')" [tabs]="tabs()" [value]="view()" (valueChange)="view.set($event)" />
 
@@ -134,6 +157,14 @@ type SaleRow = {
             [value]="paymentFilter()"
             [highlight]="!!paymentFilter()"
             (valueChange)="onFilterChange('payment', $event)"
+          />
+          <ui-select
+            variant="compact"
+            [label]="t()('sales.validation.label')"
+            [options]="validationFilterOptions()"
+            [value]="validationFilter()"
+            [highlight]="!!validationFilter()"
+            (valueChange)="onFilterChange('validation', $event)"
           />
           <ui-select
             variant="compact"
@@ -181,7 +212,7 @@ type SaleRow = {
               (change)="onFilterChange('toDate', $any($event.target).value)"
             />
           </div>
-          @if (q() || scoopFilter() || paymentFilter() || channelFilter() || cropFilter() || campaignFilter() || fromDateFilter() || toDateFilter()) {
+          @if (q() || scoopFilter() || paymentFilter() || validationFilter() || channelFilter() || cropFilter() || campaignFilter() || fromDateFilter() || toDateFilter()) {
             <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="resetFilters()">
               Réinitialiser
             </button>
@@ -190,6 +221,9 @@ type SaleRow = {
 
         @if (view() === "list") {
         <section class="card mt-4 overflow-x-auto">
+          @if (loading()) {
+            <ui-loading />
+          }
           <table class="tbl compact">
             <thead>
               <tr>
@@ -213,7 +247,12 @@ type SaleRow = {
               @for (row of pager().items(); track row.id) {
                 <tr class="cursor-pointer" (click)="openDetail(row)">
                   <td>{{ fmtDate(row.date) }}</td>
-                  <td class="font-bold">{{ row.producer }}</td>
+                  <td class="font-bold">
+                    {{ row.producer }}
+                    @if (row.enteredByProducer) {
+                      <span class="mt-1 block text-[11px] font-semibold" style="color: var(--v2-gris-texte)">{{ t()("sales.byProducer") }}</span>
+                    }
+                  </td>
                   <td>{{ row.scoop }}</td>
                   <td>{{ row.crop }}</td>
                   <td class="num">{{ nf.format(row.quantityKg) }}</td>
@@ -223,6 +262,10 @@ type SaleRow = {
                   <td>
                     @if (row.cancelledAt) {
                       <span class="badge" [style.background]="'var(--v2-erreur-bg)'" [style.color]="'var(--v2-erreur-fg)'">Annulée</span>
+                    } @else if (row.validation === "à valider") {
+                      <span class="badge" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{ t()("sales.validation.pending") }}</span>
+                    } @else if (row.validation === "refusée") {
+                      <span class="badge" style="background: var(--v2-erreur-bg); color: var(--v2-erreur-fg)">{{ t()("sales.validation.refused") }}</span>
                     } @else {
                       <span class="badge" [style.background]="paymentTone(row.payment).bg" [style.color]="paymentTone(row.payment).fg">{{
                         row.payment
@@ -234,11 +277,30 @@ type SaleRow = {
                   @if (store.can("sales.manage")) {
                     <td class="num">
                       <div class="inline-flex items-center gap-2">
+                        @if (row.validation === "à valider" && !row.cancelledAt) {
+                          <button
+                            type="button"
+                            class="btn btn-primary"
+                            style="height: 36px; padding: 0 12px; font-size: 13px"
+                            [disabled]="saving()"
+                            (click)="approve(row); $event.stopPropagation()"
+                          >
+                            {{ t()("sales.validate") }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-ghost"
+                            style="height: 36px; padding: 0 12px; font-size: 13px"
+                            (click)="openRefuse(row); $event.stopPropagation()"
+                          >
+                            {{ t()("sales.refuse") }}
+                          </button>
+                        } @else {
                         <button
                           type="button"
                           class="btn btn-ghost"
                           style="height: 36px; padding: 0 12px; font-size: 13px"
-                          [disabled]="!!row.cancelledAt || row.paid >= row.total"
+                          [disabled]="!!row.cancelledAt || row.validation !== 'validée' || row.paid >= row.total"
                           (click)="openPay(row); $event.stopPropagation()"
                         >
                           Encaisser
@@ -252,6 +314,7 @@ type SaleRow = {
                         >
                           Annuler
                         </button>
+                        }
                       </div>
                     </td>
                   }
@@ -385,6 +448,25 @@ type SaleRow = {
       </ui-modal>
     }
 
+    @if (refuseTarget(); as target) {
+      <ui-modal
+        [open]="!!target"
+        [title]="t()('sales.refuse.title', { name: target.producer })"
+        [description]="t()('sales.refuse.text')"
+        icon="block"
+        tone="danger"
+        (closed)="refuseTarget.set(null)"
+      >
+        <ui-text-field [label]="t()('sales.refuse.reason')" [placeholder]="t()('sales.refuse.reasonPh')" [value]="refuseReason()" (valueChange)="refuseReason.set($event)" />
+        <div modal-footer class="flex justify-end gap-3">
+          <button type="button" class="btn btn-ghost" (click)="refuseTarget.set(null)">{{ t()("sales.refuse.back") }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !refuseReason().trim()" (click)="submitRefuse()">
+            {{ t()("sales.refuse.confirm") }}
+          </button>
+        </div>
+      </ui-modal>
+    }
+
     @if (detailTarget(); as sale) {
       <ui-modal
         [open]="!!detailTarget()"
@@ -395,6 +477,11 @@ type SaleRow = {
         (closed)="detailTarget.set(null)"
       >
         <div class="grid gap-3">
+          @if (sale.validation === "refusée" && sale.refusalReason) {
+            <div class="rounded-lg border p-3 text-[13px]" style="border-color: var(--border); color: var(--v2-erreur-fg)">
+              {{ t()("sales.refused.reason", { reason: sale.refusalReason }) }}
+            </div>
+          }
           @if (sale.cancelledAt && sale.cancelReason) {
             <div class="rounded-lg border p-3 text-[13px]" style="border-color: var(--border); color: var(--v2-erreur-fg)">
               Vente annulée · Motif : {{ sale.cancelReason }}
@@ -463,8 +550,20 @@ export default class VentesPage {
   private readonly scoopName = computed(() => new Map(this.store.state().scoops.map((scoop) => [scoop.id, scoop.name])));
 
   protected readonly q = signal("");
-  protected readonly scoopFilter = signal("");
+  private readonly route = inject(ActivatedRoute);
+  protected readonly scoopFilter = signal(this.route.snapshot.queryParamMap.get("scoop") ?? "");
   protected readonly paymentFilter = signal("");
+  protected readonly validationFilter = signal("");
+  /** Ventes saisies par les producteurs qui attendent la validation de la coopérative (bandeau). */
+  protected readonly pendingCount = signal(0);
+  protected readonly refuseTarget = signal<SaleRow | null>(null);
+  protected readonly refuseReason = signal("");
+  protected readonly validationFilterOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("sales.validation.all") },
+    { value: "à valider", label: this.t()("sales.validation.pending") },
+    { value: "validée", label: this.t()("sales.validation.validated") },
+    { value: "refusée", label: this.t()("sales.validation.refused") },
+  ]);
   protected readonly channelFilter = signal("");
   protected readonly cropFilter = signal("");
   protected readonly campaignFilter = signal("");
@@ -528,13 +627,22 @@ export default class VentesPage {
       const q = this.q();
       const scoopId = this.scoopFilter();
       const paymentStatus = this.paymentFilter();
+      const validationStatus = this.validationFilter();
       const channel = this.channelFilter();
       const crop = this.cropFilter();
       const campaign = this.campaignFilter();
       const fromDate = this.fromDateFilter();
       const toDate = this.toDateFilter();
       this.reloadTick();
-      void this.loadApi(page, limit, q, scoopId, paymentStatus, channel, crop, campaign, fromDate, toDate);
+      void this.loadApi(page, limit, q, scoopId, paymentStatus, channel, crop, campaign, fromDate, toDate, validationStatus);
+    });
+    effect(() => {
+      if (!this.apiMode) return;
+      const scoopId = this.scoopFilter();
+      this.reloadTick();
+      void listSales({ page: 1, limit: 1, scoopId: scoopId || undefined, validationStatus: "à valider" })
+        .then((res) => this.pendingCount.set(res.total))
+        .catch(() => this.pendingCount.set(0));
     });
     effect(() => {
       if (!this.apiMode) return;
@@ -573,6 +681,7 @@ export default class VentesPage {
     campaign: string,
     fromDate: string,
     toDate: string,
+    validationStatus: string,
   ) {
     this.loading.set(true);
     try {
@@ -582,6 +691,7 @@ export default class VentesPage {
         q,
         scoopId: scoopId || undefined,
         paymentStatus: paymentStatus || undefined,
+        validationStatus: validationStatus || undefined,
         channel: channel || undefined,
         crop: crop || undefined,
         campaign: campaign || undefined,
@@ -611,6 +721,9 @@ export default class VentesPage {
       campaign: s.campaign,
       cancelledAt: s.cancelledAt,
       cancelReason: s.cancelReason,
+      validation: s.validationStatus ?? "validée",
+      refusalReason: s.refusalReason ?? null,
+      enteredByProducer: s.enteredByProducer ?? false,
     };
   }
 
@@ -667,10 +780,11 @@ export default class VentesPage {
   );
 
   protected onFilterChange(
-    kind: "scoop" | "payment" | "channel" | "crop" | "campaign" | "fromDate" | "toDate",
+    kind: "scoop" | "payment" | "validation" | "channel" | "crop" | "campaign" | "fromDate" | "toDate",
     value: string,
   ) {
     if (kind === "scoop") this.scoopFilter.set(value);
+    else if (kind === "validation") this.validationFilter.set(value);
     else if (kind === "payment") this.paymentFilter.set(value);
     else if (kind === "channel") this.channelFilter.set(value);
     else if (kind === "crop") this.cropFilter.set(value);
@@ -684,6 +798,7 @@ export default class VentesPage {
     this.q.set("");
     this.scoopFilter.set("");
     this.paymentFilter.set("");
+    this.validationFilter.set("");
     this.channelFilter.set("");
     this.cropFilter.set("");
     this.campaignFilter.set("");
@@ -774,6 +889,43 @@ export default class VentesPage {
       this.cancelTarget.set(null);
       this.reloadTick.update((v) => v + 1);
       this.snackbar.info("Vente annulée.");
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected showPending() {
+    this.validationFilter.set("à valider");
+    this.view.set("list");
+    this.page.set(1);
+  }
+
+  protected async approve(row: SaleRow) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    try {
+      await validateSale(row.id);
+      this.reloadTick.update((v) => v + 1);
+      this.snackbar.success(this.t()("sales.validated", { name: row.producer }));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected openRefuse(row: SaleRow) {
+    this.refuseReason.set("");
+    this.refuseTarget.set(row);
+  }
+
+  protected async submitRefuse() {
+    const target = this.refuseTarget();
+    if (!target || !this.refuseReason().trim() || this.saving()) return;
+    this.saving.set(true);
+    try {
+      await refuseSale(target.id, this.refuseReason().trim());
+      this.refuseTarget.set(null);
+      this.reloadTick.update((v) => v + 1);
+      this.snackbar.info(this.t()("sales.refused", { name: target.producer }));
     } finally {
       this.saving.set(false);
     }

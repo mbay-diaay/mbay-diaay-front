@@ -32,8 +32,7 @@ import {
   TextFieldComponent,
   TONE,
   V2_PAGE_STYLES,
-  type StatCard,
-} from "@shared/ui";
+  type StatCard, UiLoadingComponent } from "@shared/ui";
 
 type Filter = "tous" | "actifs" | "revoques";
 type ConfirmKind = "revoke" | "reactivate" | "signout";
@@ -69,7 +68,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  */
 @Component({
   selector: "app-appareils-page",
-  imports: [UiEmptyStateComponent, AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent, TextFieldComponent],
+  imports: [UiLoadingComponent, UiEmptyStateComponent, AppShellComponent, IconComponent, ModalComponent, PaginationComponent, RouterLink, StatCardsComponent, TextFieldComponent],
   styles: [
     V2_PAGE_STYLES,
     `
@@ -129,7 +128,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
       <section class="card mt-4 overflow-hidden">
         @if (loading()) {
-          <div class="p-10 text-center" role="status"><p class="sub">{{ t()("shell.loading") }}</p></div>
+          <ui-loading />
         } @else if (shown().length) {
           <div class="overflow-x-auto">
             <table class="tbl min-w-[900px]">

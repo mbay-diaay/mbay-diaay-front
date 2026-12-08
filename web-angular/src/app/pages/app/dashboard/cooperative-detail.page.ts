@@ -40,11 +40,12 @@ import {
   type IconName,
   type Tone,
 } from "@shared/ui";
+import { CoopFinanceOverviewComponent } from "@shared/coop-finance-overview.component";
 import { MemberDialogComponent } from "@shared/member-dialog.component";
 import { OrganisationDialogComponent } from "@shared/organisation-dialog.component";
 import { TechnicianDialogComponent } from "@shared/technician-dialog.component";
 
-type Tab = "apercu" | "gie" | "membres" | "techniciens" | "reunions" | "cotisations";
+type Tab = "apercu" | "finances" | "gie" | "membres" | "techniciens" | "reunions" | "cotisations";
 
 const ACCOUNT: Record<AccountState, { label: MessageKey; bg: string; fg: string }> = {
   active: {
@@ -137,8 +138,7 @@ const initials = (name: string) =>
  */
 @Component({
   selector: "app-cooperative-detail-page",
-  imports: [
-    UiEmptyStateComponent,
+  imports: [CoopFinanceOverviewComponent, UiEmptyStateComponent,
     RouterLink,
     AppShellComponent,
     ContactScoopModalComponent,
@@ -1044,6 +1044,9 @@ const initials = (name: string) =>
             }
 
             <!-- ═════ GIE et organisations ═════ -->
+            @if (current === "finances") {
+              <app-coop-finance-overview [scoopId]="id()" />
+            }
             @if (current === "gie") {
               @if (canManageOrgs()) {
                 <div class="mt-6 flex justify-end">
@@ -1985,6 +1988,7 @@ export default class CooperativeDetailPage {
   });
 
   protected readonly apiMode = isApiMode();
+  protected readonly showFinanceTab = computed(() => isApiMode() && (this.store.can("finance.read") || this.store.can("sales.read")));
 
   /** Faux en mode API tant que les organisations de la coopérative n'ont pas été lues sur le serveur. */
   protected readonly orgsReady = signal(!isApiMode());
@@ -2158,6 +2162,10 @@ export default class CooperativeDetailPage {
         label: t("cooperatives.fiche.tab.apercu"),
         count: null,
       },
+      // Finances de la coopérative : en mode API, pour qui peut lire ses finances ou ses ventes.
+      ...(this.showFinanceTab()
+        ? [{ id: "finances" as const, icon: "account_balance_wallet" as IconName, label: t("coopFinance.tab"), count: null }]
+        : []),
       // Les onglets disent ce qu'ils comptent : TOUTES les organisations, TOUTES les personnes inscrites.
       {
         id: "gie" as const,

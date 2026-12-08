@@ -1,3 +1,4 @@
+import { ActivatedRoute } from "@angular/router";
 import { Component, computed, effect, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
@@ -39,6 +40,7 @@ import {
   type ProducerSelection,
   type SelectOption,
   type StatCard,
+  UiLoadingComponent,
 } from "@shared/ui";
 
 const fcfa = (value: number) => `${nf.format(value)} FCFA`;
@@ -62,6 +64,7 @@ type CreditRow = {
 @Component({
   selector: "app-credits-page",
   imports: [
+    UiLoadingComponent,
     CreditMembersComponent,
     CreditTreasuryComponent,
     PageTabsComponent,
@@ -159,6 +162,9 @@ type CreditRow = {
 
         @if (view() === "list") {
         <section class="card mt-4 overflow-x-auto">
+          @if (loading()) {
+            <ui-loading />
+          }
           <table class="tbl">
             <thead>
               <tr>
@@ -426,7 +432,8 @@ export default class CreditsPage {
   private readonly scoopName = computed(() => new Map(this.store.state().scoops.map((scoop) => [scoop.id, scoop.name])));
 
   protected readonly q = signal("");
-  protected readonly scoopFilter = signal("");
+  private readonly route = inject(ActivatedRoute);
+  protected readonly scoopFilter = signal(this.route.snapshot.queryParamMap.get("scoop") ?? "");
   protected readonly stateFilter = signal("");
   protected readonly fromDateFilter = signal("");
   protected readonly toDateFilter = signal("");

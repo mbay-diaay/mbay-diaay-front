@@ -33,8 +33,7 @@ import {
   TONE,
   V2_PAGE_STYLES,
   type SelectOption,
-  type StatCard,
-} from "@shared/ui";
+  type StatCard, UiLoadingComponent } from "@shared/ui";
 
 const ALL = "tous";
 type NewUserErrors = Partial<Record<"name" | "email" | "phone" | "password" | "scoop" | "testCode", string>>;
@@ -46,7 +45,7 @@ const TEST_CODE_PATTERN = /^\d{6}$/;
  */
 @Component({
   selector: "app-utilisateurs-page",
-  imports: [
+  imports: [UiLoadingComponent, 
     UiEmptyStateComponent,
     AccountActionsComponent,
     AppShellComponent,
@@ -107,7 +106,7 @@ const TEST_CODE_PATTERN = /^\d{6}$/;
 
         <section class="card mt-3 overflow-hidden">
           @if (loading()) {
-            <p class="sub p-6">{{ t()("utilisateurs.v2.loading") }}</p>
+            <ui-loading [label]="t()('utilisateurs.v2.loading')" />
           } @else if (shownUsers().length) {
             <div class="overflow-x-auto">
               <table class="tbl min-w-[860px]">

@@ -1849,6 +1849,17 @@ const SEASON_KEYS = [
   `,
 })
 export default class ProducteurDetailPage {
+  /** « Awa Diop (Technicien) · dossier saisi sur l'application mobile » ; « Origine inconnue » pour une fiche ancienne. */
+  protected creationText(producer: Producer): string {
+    const t = this.t();
+    const creation = producer.creation;
+    if (!creation?.channel) return t("producteurs.origin.unknown");
+    const how = t(`producteurs.origin.channel.${creation.channel}` as MessageKey);
+    if (!creation.byName) return how;
+    const role = creation.byRole ? ` (${t(`role.${creation.byRole}` as MessageKey)})` : "";
+    return `${creation.byName}${role} · ${how}`;
+  }
+
   private readonly route = inject(ActivatedRoute);
   readonly store = inject(StoreService);
   private readonly flow = inject(ProducerWorkflow);
@@ -2164,6 +2175,8 @@ export default class ProducteurDetailPage {
       { icon: "location_on", text: p.village },
       ...(o ? [{ icon: "hub" as const, text: o.name }] : []),
       { icon: "apartment", text: this.scoopName(p.scoopId) },
+      // Origine de la fiche : qui l'a créée et comment, bien en vue dans l'en-tête.
+      { icon: "history", text: `${this.t()("producteurs.origin.title")} ${this.creationText(p)}` },
     ];
   });
 

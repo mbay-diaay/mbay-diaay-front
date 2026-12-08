@@ -41,7 +41,6 @@ test.describe("téléphone 360 px en wolof (textes repères)", () => {
       "/dashboard/utilisateurs",
       "/dashboard/comptes",
       "/dashboard/appareils",
-      "/dashboard/referentiels",
       "/dashboard/imports",
       "/dashboard/donnees",
       "/dashboard/audit",

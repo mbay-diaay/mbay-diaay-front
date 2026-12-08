@@ -33,6 +33,8 @@ import {
   KeyRound,
   User,
   Tag,
+  Banknote,
+  Calculator,
 } from "lucide-angular";
 // NOTE: `lucide-angular` is the deprecated package, kept deliberately for its
 // `<lucide-angular [img]="data">` generic-by-value rendering, which matches
@@ -46,7 +48,7 @@ import { fr, type MessageKey } from "@/lib/i18n/fr";
 import { cooperativeHomeId } from "@/lib/scope";
 import type { Session } from "@/lib/store";
 
-/** `perm` : une permission, ou une liste dont une seule suffit (espace regroupant plusieurs files). */
+/** `perm` : une permission, ou une liste dont une seule suffit (espace regroupant plusieurs files) ; liste vide = ouvert à tous les comptes connectés. */
 export type NavItem = {
   to: string;
   /** Clé du libellé : à traduire à l'affichage (`t(item.labelKey)`). */
@@ -76,7 +78,7 @@ export const navAllowed = (session: Session, i: NavItem) =>
     (i.audience === "consolidated") === (session.scope.kind === "consolidé")) &&
   (!session.allowedPages || session.allowedPages.includes(i.to)) &&
   (Array.isArray(i.perm)
-    ? i.perm.some((p) => session.permissions.includes(p))
+    ? i.perm.length === 0 || i.perm.some((p) => session.permissions.includes(p))
     : session.permissions.includes(i.perm));
 export type NavGroup = {
   group: string;
@@ -244,6 +246,34 @@ export const NAV: NavGroup[] = [
         module: "commercial",
       }),
       entry({
+        to: "/dashboard/finances",
+        labelKey: "nav.item.finances",
+        icon: Landmark,
+        perm: "finance.read",
+        module: "commercial",
+      }),
+      entry({
+        to: "/dashboard/achats-recolte",
+        labelKey: "nav.item.harvest",
+        icon: Sprout,
+        perm: "sales.read",
+        module: "commercial",
+      }),
+      entry({
+        to: "/dashboard/emprunts",
+        labelKey: "nav.item.loans",
+        icon: Banknote,
+        perm: "finance.read",
+        module: "commercial",
+      }),
+      entry({
+        to: "/dashboard/compte-cooperative",
+        labelKey: "nav.item.operating",
+        icon: Calculator,
+        perm: "finance.read",
+        module: "commercial",
+      }),
+      entry({
         to: "/dashboard/prix",
         labelKey: "nav.item.prix",
         icon: Tag,
@@ -385,12 +415,10 @@ export const NAV: NavGroup[] = [
         perm: "device.manage",
       }),
       entry({
-        to: "/dashboard/referentiels",
-        labelKey: "nav.item.referentiels",
-        icon: BookMarked,
-        perm: "config.manage",
-        // Masquée : les réglages n'ont pas encore de route serveur (rien ne s'enregistre en mode API). À reprendre plus tard.
-        hidden: true,
+        to: "/dashboard/application-mobile",
+        labelKey: "mobileApi.nav",
+        icon: Smartphone,
+        perm: [],
       }),
       entry({
         to: "/dashboard/imports",

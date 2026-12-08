@@ -68,8 +68,7 @@ import {
   type IconName,
   type SelectOption,
   type StatCard,
-  type Tone,
-} from "@shared/ui";
+  type Tone, UiLoadingComponent } from "@shared/ui";
 
 const ALL = "__tous";
 /** Initiales (deux lettres au plus) d'un nom, pour la pastille de la fiche de détail. */
@@ -227,7 +226,7 @@ type StatusFilter = "all" | "enabled" | "paused";
  */
 @Component({
   selector: "app-rappels-page",
-  imports: [
+  imports: [UiLoadingComponent, 
     AppShellComponent,
     DetailModalComponent,
     IconComponent,
@@ -626,7 +625,7 @@ type StatusFilter = "all" | "enabled" | "paused";
       <!-- ───── Liste ───── -->
       <section class="card mt-3 overflow-hidden">
         @if (loading()) {
-          <p class="sub p-10 text-center">{{ t()("rappels.loading") }}</p>
+          <ui-loading [label]="t()('rappels.loading')" />
         } @else if (loadFailed()) {
           <div class="flex flex-col items-center gap-3 p-10 text-center">
             <span

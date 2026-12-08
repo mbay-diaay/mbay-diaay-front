@@ -1,3 +1,4 @@
+import { RegistrationRequestsComponent } from "@shared/registration-requests.component";
 import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, effect, inject, linkedSignal, signal, untracked } from "@angular/core";
 import { ActivatedRoute, type ParamMap, Router } from "@angular/router";
@@ -113,6 +114,7 @@ const STATUS = {
 @Component({
   selector: "app-producteurs-page",
   imports: [
+    RegistrationRequestsComponent,
     UiEmptyStateComponent,
     GlobalFiltersComponent,
     AppShellComponent,
@@ -247,6 +249,9 @@ const STATUS = {
           }
         </span>
       </header>
+
+      <!-- ───── Demandes d'inscription des producteurs (application mobile) ───── -->
+      <app-registration-requests role="producteur" (approved)="reloadAfterApproval()" />
 
       <!-- ───── Statistiques ───── -->
       <ui-stat-cards class="rise mt-8" [stats]="stats()" />
@@ -813,7 +818,7 @@ export default class ProducteursPage {
       },
       {
         label: t("producteurs.index.stat.validated"),
-        value: `${pct(validated)} %`,
+        value: nf.format(validated),
         sub: t("producteurs.index.stat.validatedSub", { count: nf.format(toCheck) }),
         icon: "task_alt",
         ...TONE.succes,
@@ -901,6 +906,11 @@ export default class ProducteursPage {
   /** Retour en page 1 à chaque changement de filtre ; le clic sur la pagination change la page et relance l'appel. */
   private readonly serverPage = linkedSignal({ source: this.serverQuery, computation: () => 1 });
   private readonly serverLimit = signal(DEFAULT_PAGE_SIZE);
+
+  /** Inscription validée : la nouvelle fiche apparaît dans la liste et dans les chiffres. */
+  protected reloadAfterApproval(): void {
+    this.workflow.refreshTick.update((tick) => tick + 1);
+  }
 
   private readonly _loadServerPage = effect(() => {
     if (!this.serverMode) return;

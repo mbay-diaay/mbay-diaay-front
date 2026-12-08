@@ -67,6 +67,10 @@ export type Permission =
   | "credit.manage"
   | "expense.read"
   | "expense.write"
+  | "finance.read"
+  | "finance.write"
+  | "own.read"
+  | "own.write"
   | "exploitation.read"
   | "norm.manage"
   | "price.read"
@@ -233,6 +237,7 @@ const SCOOP_READ_ONLY: Permission[] = [
   "campaign.read",
   "calendar.read",
   "operation.read",
+  "finance.read",
 ];
 
 /**
@@ -247,6 +252,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     (permission) =>
       ![
         "role.configure",
+        // Espace producteur : réservé au producteur pour ses propres données.
+        "own.read",
+        "own.write",
         "meeting.manage",
         "minutes.manage",
         "decision.manage",
@@ -317,6 +325,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "credit.manage",
     "expense.read",
     "expense.write",
+    "finance.read",
+    "finance.write",
     "exploitation.read",
     "norm.manage",
   ],
@@ -343,6 +353,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "stock.read",
     "credit.read",
     "expense.read",
+    "finance.read",
     "exploitation.read",
   ],
   // Technicien : il recense les producteurs et les GIE de ses coopératives, et y suit les opérations de culture.
@@ -362,7 +373,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "document.read",
   ],
   // Producteur inscrit lui-même : il ne remplit que son propre dossier (le serveur le limite à ses dossiers).
-  producteur: ["dossier.create", "dossier.submit"],
+  producteur: ["dossier.create", "dossier.submit", "own.read", "own.write"],
   // Élu du bureau (président, secrétaire général, trésorier) : la vie de la SCOOP, sans la qualité des données.
   bureau: [
     "price.read",
@@ -414,6 +425,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "stock.read",
     "credit.read",
     "expense.read",
+    "finance.read",
     "exploitation.read",
   ],
   secretaire: [
@@ -576,10 +588,14 @@ export const PERMISSION_GROUPS: readonly { key: string; permissions: readonly Pe
       "credit.manage",
       "expense.read",
       "expense.write",
+      "finance.read",
+      "finance.write",
       "exploitation.read",
       "norm.manage",
       "price.read",
       "price.write",
+      "own.read",
+      "own.write",
     ],
   },
 ];

@@ -6,7 +6,6 @@ import { syncImage } from "@/lib/api/media";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { technicianApiError } from "@/lib/api/technician-errors";
 import { deleteUser, isTechnicalEmail, listUsers, setTechnicianOrganisations, updateUser } from "@/lib/api/users";
-import { approveRegistration, listRegistrations, refuseRegistration, type RegistrationRequest } from "@/lib/api/registration";
 import { nf } from "@/lib/format";
 import type { PreparedImage } from "@/lib/image";
 import type { MessageKey } from "@/lib/i18n";
@@ -17,6 +16,7 @@ import { createPager } from "@shared/pager";
 import { LocaleService } from "@shared/locale.service";
 import { StoreService } from "@shared/store.service";
 import { TechnicianCodeDialogComponent, type TechnicianCodeView } from "@shared/technician-code-dialog.component";
+import { RegistrationRequestsComponent } from "@shared/registration-requests.component";
 import { TechnicianDialogComponent } from "@shared/technician-dialog.component";
 import {
   AvatarComponent,
@@ -57,6 +57,7 @@ interface TechnicianRow {
 @Component({
   selector: "app-techniciens-page",
   imports: [
+    RegistrationRequestsComponent,
     UiEmptyStateComponent,
     AppShellComponent,
     AvatarComponent,
@@ -110,40 +111,8 @@ interface TechnicianRow {
         </button>
       </header>
 
-      <!-- Demandes d'inscription : la coopérative valide ou refuse -->
-      @if (pendingRequests().length) {
-        <section class="card rise mt-8 overflow-hidden" aria-labelledby="requests-title">
-          <div class="px-5 pt-5">
-            <h2 id="requests-title" class="text-[20px] font-extrabold tracking-[-0.02em]">{{ t()("registration.requests.title") }}</h2>
-            <p class="sub mt-1">{{ t()("registration.requests.text") }}</p>
-          </div>
-          <ul class="divide-y px-5 pb-3" style="border-color: var(--v2-bord-carte)">
-            @for (request of pendingRequests(); track request.id) {
-              <li class="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div class="min-w-0">
-                  <p class="font-extrabold">
-                    {{ request.name }}
-                    <span class="badge ml-2" style="background: var(--v2-attente-bg); color: var(--v2-attente-fg)">{{ t()(request.role === "technicien" ? "registration.role.technicien" : "registration.role.producteur") }}</span>
-                  </p>
-                  <p class="sub">
-                    {{ request.phone ? store.phone(request.phone) : "—" }}
-                    @if (request.organisationName) { · {{ request.organisationName }} }
-                    · {{ request.scoopName }}
-                  </p>
-                </div>
-                <span class="flex gap-2">
-                  <button type="button" class="btn btn-ghost" (click)="refusing.set(request)">
-                    <ui-icon name="close" [size]="18" />{{ t()("registration.refuse") }}
-                  </button>
-                  <button type="button" class="btn btn-primary" (click)="approve(request)">
-                    {{ t()("registration.approve") }}<span class="btn-chip"><ui-icon name="check" [size]="18" /></span>
-                  </button>
-                </span>
-              </li>
-            }
-          </ul>
-        </section>
-      }
+      <!-- Demandes d'inscription des techniciens : la coopérative valide ou refuse -->
+      <app-registration-requests role="technicien" (approved)="loadFromApi()" />
 
       <ui-stat-cards class="rise mt-8" [stats]="stats()" />
 
@@ -275,16 +244,6 @@ interface TechnicianRow {
         </ui-modal>
       }
 
-      @if (refusing(); as refused) {
-        <ui-modal [open]="true" tone="danger" [title]="t()('registration.refuse.title', { name: refused.name })" [description]="t()('registration.refuse.text')" icon="close" [width]="520" [closeLabel]="t()('common.close')" (closed)="refusing.set(null)">
-          <div class="pb-6">
-            <ui-text-field [label]="t()('registration.refuse.reason')" [maxlength]="300" [value]="refusalReason()" [error]="refusalError()" (valueChange)="refusalReason.set($event); refusalError.set('')" />
-          </div>
-          <button modal-footer type="button" class="btn btn-ghost" (click)="refusing.set(null)">{{ t()("common.cancel") }}</button>
-          <button modal-footer type="button" class="btn btn-danger" (click)="refuse(refused)">{{ t()("registration.refuse") }}</button>
-        </ui-modal>
-      }
-
       <!-- Retirer -->
       @if (removing(); as removed) {
         <ui-modal [open]="true" tone="danger" [title]="t()('techniciens.remove.title', { name: removed.name })" [description]="t()(isOnlyHere(removed) ? 'techniciens.remove.textAlone' : 'techniciens.remove.textShared', { name: removed.name })" icon="delete_forever" [width]="540" [closeLabel]="t()('common.close')" (closed)="removing.set(null)">
@@ -324,7 +283,7 @@ export default class TechniciensPage {
   protected readonly editError = signal("");
 
   constructor() {
-    if (isApiMode()) void this.loadFromApi().then(() => this.loadRequests());
+    if (isApiMode()) void this.loadFromApi();
   }
 
   /** L'adresse technique d'un technicien créé par téléphone seul ne s'affiche jamais. */
@@ -333,7 +292,7 @@ export default class TechniciensPage {
   }
 
   /** Mode API : la liste vient du serveur, pour qu'un technicien créé survive au rechargement. */
-  private async loadFromApi(): Promise<void> {
+  protected async loadFromApi(): Promise<void> {
     try {
       this.store.actions.replaceUsersFromApi(await fetchAllPages(listUsers));
     } catch {
@@ -494,56 +453,6 @@ export default class TechniciensPage {
     const scoopId = this.scoopToLeave(user);
     if (!scoopId) return;
     this.codeView.set({ userId: user.id, name: user.name, scoopId });
-  }
-
-  // ---------------------------------------------------------------- Demandes d'inscription
-
-  protected readonly requests = signal<(RegistrationRequest & { scoopId: string; scoopName: string })[]>([]);
-  protected readonly pendingRequests = computed(() => this.requests().filter((request) => request.status === "en attente"));
-  protected readonly refusing = signal<(RegistrationRequest & { scoopId: string }) | null>(null);
-  protected readonly refusalReason = signal("");
-  protected readonly refusalError = signal("");
-
-  /** Charge les demandes de chaque coopérative visible (une à la fois : pas de rafale vers le serveur). */
-  private async loadRequests(): Promise<void> {
-    const found: (RegistrationRequest & { scoopId: string; scoopName: string })[] = [];
-    for (const scoopId of this.visibleScoopIds()) {
-      try {
-        const scoopName = this.store.state().scoops.find((scoop) => scoop.id === scoopId)?.name ?? scoopId;
-        for (const request of await listRegistrations(scoopId)) found.push({ ...request, scoopId, scoopName });
-      } catch {
-        // Droit manquant sur cette coopérative : on passe à la suivante.
-      }
-    }
-    this.requests.set(found);
-  }
-
-  protected async approve(request: RegistrationRequest & { scoopId: string }): Promise<void> {
-    try {
-      await approveRegistration(request.scoopId, request.id);
-      this.requests.update((current) => current.filter((candidate) => candidate.id !== request.id));
-      this.snackbar.success(this.t()("registration.approved", { name: request.name }));
-      await this.loadFromApi();
-    } catch (error) {
-      this.showApiError(error);
-    }
-  }
-
-  protected async refuse(request: RegistrationRequest & { scoopId: string }): Promise<void> {
-    const reason = this.refusalReason().trim();
-    if (reason.length < 3) {
-      this.refusalError.set(this.t()("registration.refuse.reasonRequired"));
-      return;
-    }
-    try {
-      await refuseRegistration(request.scoopId, request.id, reason);
-      this.requests.update((current) => current.filter((candidate) => candidate.id !== request.id));
-      this.snackbar.success(this.t()("registration.refused", { name: request.name }));
-      this.refusing.set(null);
-      this.refusalReason.set("");
-    } catch (error) {
-      this.showApiError(error);
-    }
   }
 
   /** Ligne du technicien affiché (toujours à jour après une modification). */

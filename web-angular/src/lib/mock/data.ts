@@ -89,6 +89,19 @@ export interface Producer extends RecordOrigin {
   koboUuid?: string | undefined;
   /** Enquête socio-économique Kobo ; absente pour les fiches de démonstration ou saisies sur le web. */
   survey?: ProducerSurvey | undefined;
+  /** Qui a créé la fiche, avec quel rôle et par quel moyen (fiches lues sur l'API). */
+  creation?: ProducerCreation | undefined;
+}
+
+/** Moyen de création d'une fiche : dossier saisi sur le site ou l'application, inscription par le producteur, import. */
+export type CreationChannel = "dossier_web" | "dossier_mobile" | "dossier" | "inscription" | "import";
+
+/** Origine d'une fiche producteur (`origin` de l'API) ; tout peut être vide pour une fiche ancienne. */
+export interface ProducerCreation {
+  channel: CreationChannel | null;
+  byUserId: string | null;
+  byName: string | null;
+  byRole: string | null;
 }
 
 /** Enquête Kobo d'un producteur (contrat d'import, `ProducerSurvey`). */

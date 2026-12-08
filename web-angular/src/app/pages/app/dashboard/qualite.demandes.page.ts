@@ -34,8 +34,7 @@ import {
   TONE,
   V2_PAGE_STYLES,
   type SelectOption,
-  type StatCard,
-} from "@shared/ui";
+  type StatCard, UiLoadingComponent } from "@shared/ui";
 
 const STATUS_TONE: Record<CoopRequestStatus, { bg: string; fg: string }> = {
   ouverte: TONE.attente,
@@ -67,7 +66,7 @@ const KIND_TONE: Record<CoopRequestKind, { bg: string; fg: string }> = {
  */
 @Component({
   selector: "app-qualite-demandes-page",
-  imports: [
+  imports: [UiLoadingComponent, 
     AppShellComponent,
     IconComponent,
     ModalComponent,
@@ -249,7 +248,7 @@ const KIND_TONE: Record<CoopRequestKind, { bg: string; fg: string }> = {
         </div>
 
         @if (loading()) {
-          <p class="card sub mt-4 p-10 text-center" role="status">{{ t()("demandes.loading") }}</p>
+          <ui-loading class="card mt-4 block" [label]="t()('demandes.loading')" />
         } @else if (loadFailed()) {
           <div class="card mt-4 grid justify-items-center gap-3 p-10 text-center" role="alert">
             <p class="sub">{{ t()("demandes.loadFailed") }}</p>
