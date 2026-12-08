@@ -9,6 +9,15 @@ export const routes: Routes = [
     loadComponent: () => import("./pages/architecture.page"),
   },
   {
+    path: "application-mobile",
+    title: "Application mobile · Mbay Diaay",
+    loadComponent: () => import("./pages/application-mobile.page"),
+  },
+  {
+    path: "dashboard/application-mobile",
+    redirectTo: "application-mobile",
+  },
+  {
     path: "confidentialite",
     title: "Politique de confidentialité · Mbay Diaay",
     loadComponent: () => import("./pages/confidentialite.page"),
@@ -59,10 +68,6 @@ export const routes: Routes = [
       {
         path: "dashboard/appareils",
         loadComponent: () => import("./pages/app/dashboard/appareils.page"),
-      },
-      {
-        path: "dashboard/application-mobile",
-        loadComponent: () => import("./pages/app/dashboard/application-mobile.page"),
       },
       {
         path: "dashboard/audit",

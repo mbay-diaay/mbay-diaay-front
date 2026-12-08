@@ -1,7 +1,6 @@
 /** Page de référence de l'application mobile : ce que font le technicien et le producteur, et les routes de l'API (français = référence ; le wolof n'est jamais traduit automatiquement). */
 export const mobileApi = {
-  "mobileApi.nav": "API de l'application mobile",
-  "mobileApi.area": "Application mobile",
+  "mobileApi.toLogin": "Aller à la connexion",
   "mobileApi.eyebrow": "Référence",
   "mobileApi.title": "Application mobile : ce que font le technicien et le producteur",
   "mobileApi.description": "Chaque rôle s'inscrit lui-même sur l'application, sa coopérative le valide, puis il se connecte avec son numéro et son code à 5 chiffres. Il ne voit et ne touche que son périmètre : ses GIE pour le technicien, sa seule fiche pour le producteur.",

@@ -48,7 +48,7 @@ import { fr, type MessageKey } from "@/lib/i18n/fr";
 import { cooperativeHomeId } from "@/lib/scope";
 import type { Session } from "@/lib/store";
 
-/** `perm` : une permission, ou une liste dont une seule suffit (espace regroupant plusieurs files) ; liste vide = ouvert à tous les comptes connectés. */
+/** `perm` : une permission, ou une liste dont une seule suffit (espace regroupant plusieurs files). */
 export type NavItem = {
   to: string;
   /** Clé du libellé : à traduire à l'affichage (`t(item.labelKey)`). */
@@ -78,7 +78,7 @@ export const navAllowed = (session: Session, i: NavItem) =>
     (i.audience === "consolidated") === (session.scope.kind === "consolidé")) &&
   (!session.allowedPages || session.allowedPages.includes(i.to)) &&
   (Array.isArray(i.perm)
-    ? i.perm.length === 0 || i.perm.some((p) => session.permissions.includes(p))
+    ? i.perm.some((p) => session.permissions.includes(p))
     : session.permissions.includes(i.perm));
 export type NavGroup = {
   group: string;
@@ -413,12 +413,6 @@ export const NAV: NavGroup[] = [
         labelKey: "nav.item.appareils",
         icon: Smartphone,
         perm: "device.manage",
-      }),
-      entry({
-        to: "/dashboard/application-mobile",
-        labelKey: "mobileApi.nav",
-        icon: Smartphone,
-        perm: [],
       }),
       entry({
         to: "/dashboard/imports",

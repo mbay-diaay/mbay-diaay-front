@@ -88,7 +88,6 @@ const SCREEN_ICONS: Record<string, IconName> = {
   "/dashboard/utilisateurs": "manage_accounts",
   "/dashboard/comptes": "link",
   "/dashboard/appareils": "devices",
-  "/dashboard/application-mobile": "devices",
   "/dashboard/imports": "upload_file",
   "/dashboard/audit": "history",
   "/dashboard/super-admin/roles": "admin_panel_settings",

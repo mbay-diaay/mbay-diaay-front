@@ -1,26 +1,44 @@
+import "@shared/ui/charte-v2-fonts";
+
 import { Component, computed, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 
 import { MOBILE_API_BASE, MOBILE_API_BODIES, MOBILE_API_ROUTES, type MobileApiWho } from "@/lib/mobile-api";
 import type { MessageKey } from "@/lib/i18n";
-import { AppShellComponent } from "@shared/app-shell.component";
 import { LocaleService } from "@shared/locale.service";
-import { IconComponent, TONE, V2_PAGE_STYLES } from "@shared/ui";
+import { BrandLogoComponent, IconComponent, TONE, V2_PAGE_STYLES } from "@shared/ui";
 
 type Filter = "all" | MobileApiWho;
 const FILTERS: Filter[] = ["all", "both", "tech", "prod"];
 const METHOD_TONE = { GET: TONE.info, POST: TONE.succes, PUT: TONE.attente, PATCH: TONE.attente, DELETE: TONE.erreur } as const;
 
 /**
- * Référence de l'application mobile (ouverte à tous les comptes connectés) : ce que font le technicien et le producteur,
- * et la route de l'API derrière chaque action. Les données sont dans `lib/mobile-api.ts`, les textes dans les messages.
+ * Référence de l'application mobile, page publique (`/application-mobile`, sans connexion ni menu) : ce que font le
+ * technicien et le producteur, et la route de l'API derrière chaque action. Les données sont dans `lib/mobile-api.ts`, les textes dans les messages.
  */
 @Component({
   selector: "app-application-mobile-page",
-  imports: [AppShellComponent, IconComponent],
-  styles: [V2_PAGE_STYLES],
+  imports: [BrandLogoComponent, IconComponent, RouterLink],
+  host: { class: "charte-v2 block" },
+  styles: [
+    V2_PAGE_STYLES,
+    `
+      :host {
+        display: block;
+        min-height: 100vh;
+        background: var(--v2-creme);
+        color: var(--v2-encre);
+        font-family: var(--v2-font);
+      }
+    `,
+  ],
   template: `
-    <app-shell [perm]="[]" [area]="t()('mobileApi.area')">
-      <header class="rise">
+    <div class="mx-auto max-w-[1100px] px-5 pb-12 pt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <ui-brand-logo variant="color" [size]="44" />
+        <a routerLink="/login" class="btn btn-ghost" style="height: 40px; padding: 0 16px; font-size: 14px">{{ t()("mobileApi.toLogin") }}</a>
+      </div>
+      <header class="rise mt-8">
         <p class="mono" style="color: var(--v2-gris-texte)">{{ t()("mobileApi.eyebrow") }}</p>
         <h1 class="mt-2 max-w-3xl text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[38px]">{{ t()("mobileApi.title") }}</h1>
         <p class="mt-2 max-w-3xl text-[16px] font-medium" style="color: var(--v2-gris-texte)">{{ t()("mobileApi.description") }}</p>
@@ -140,7 +158,7 @@ const METHOD_TONE = { GET: TONE.info, POST: TONE.succes, PUT: TONE.attente, PATC
           }
         </div>
       </section>
-    </app-shell>
+    </div>
   `,
 })
 export default class ApplicationMobilePage {
