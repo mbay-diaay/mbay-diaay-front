@@ -35,13 +35,16 @@ export class AuthError extends Error {
   }
 }
 
+/** Réponse à l'étape 1 : un code est envoyé, ou l'appareil est déjà reconnu et la session s'ouvre sans code. */
+export type SignInResult = (CodeSent & { challengeId: string; signedIn?: false }) | { signedIn: true; user: AuthUser };
+
 /**
  * Contrat d'authentification entre l'interface et le serveur.
  * Le service de démonstration l'implémente en mémoire ; l'API réelle le remplacera sans changer les écrans.
  */
 export interface AuthService {
   /** Étape 1 : e-mail et mot de passe. Envoie le code à usage unique par e-mail. */
-  signIn(email: string, password: string): Promise<CodeSent & { challengeId: string }>;
+  signIn(email: string, password: string): Promise<SignInResult>;
   /** Étape 2 : valide le code et ouvre la session. */
   verifyOtp(challengeId: string, code: string): Promise<AuthUser>;
   resendOtp(challengeId: string): Promise<CodeSent>;

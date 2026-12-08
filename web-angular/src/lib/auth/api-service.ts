@@ -50,11 +50,17 @@ export function createApiAuthService(): AuthService {
   return {
     async signIn(email, password) {
       try {
-        return await apiFetch<SignInResponse>("/auth/sign-in", {
+        const data = await apiFetch<SignInResponse | TokenResponse>("/auth/sign-in", {
           method: "POST",
           body: { email, password },
           auth: false,
         });
+        // Appareil déjà reconnu : le serveur ouvre la session sans code.
+        if ("accessToken" in data) {
+          setAccessToken(data.accessToken);
+          return { signedIn: true as const, user: { email: data.user.email, name: data.user.name, role: data.user.role } };
+        }
+        return data;
       } catch (e) {
         mapAuthError(e);
       }

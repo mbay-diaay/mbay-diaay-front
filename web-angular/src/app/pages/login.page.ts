@@ -809,7 +809,18 @@ export default class LoginPage {
     this.busy.set(true);
     this.snackbar.dismiss();
     try {
-      const { challengeId, ...sent } = await this.auth.signIn(normalized, this.password());
+      const result = await this.auth.signIn(normalized, this.password());
+      if (result.signedIn) {
+        // Appareil déjà reconnu : pas de code, la session est ouverte.
+        if (isApiMode()) {
+          if (!(await hydrateSessionFromApi())) throw new Error("session");
+        } else {
+          this.store.actions.login(result.user.name, result.user.email, result.user.role);
+        }
+        await this.router.navigate(["/dashboard", result.user.role]);
+        return;
+      }
+      const { challengeId, signedIn: _signedIn, ...sent } = result;
       this.step.set({ name: "code", challengeId, sent });
     } catch (e) {
       this.snackbar.error(authErrorMessage(e, this.t()));
