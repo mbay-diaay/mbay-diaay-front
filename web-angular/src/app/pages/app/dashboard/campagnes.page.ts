@@ -26,6 +26,7 @@ import {
   IconComponent,
   ModalComponent,
   PaginationComponent,
+  ProducerSelectComponent,
   SelectComponent,
   SnackbarService,
   StatCardsComponent,
@@ -36,6 +37,7 @@ import {
   UiEventCalendarComponent,
   UiPageHeaderComponent,
   V2_PAGE_STYLES,
+  type ProducerSelection,
   type SelectOption,
   type StatCard,
 } from "@shared/ui";
@@ -53,6 +55,7 @@ import {
     IconComponent,
     ModalComponent,
     SelectComponent,
+    ProducerSelectComponent,
     TextFieldComponent,
     CampaignOverviewComponent,
   ],
@@ -60,7 +63,7 @@ import {
   template: `
     <app-shell [perm]="perms" [area]="t()('nav.item.campagnes')">
       <ui-page-header [title]="t()('nav.item.campagnes')" [description]="t()('agronomique.campagnes.description')">
-        @if (apiMode && store.can("campaign.manage")) {
+        @if (apiMode && canCreate()) {
           <button actions type="button" class="btn btn-primary" (click)="openCreate()">
             <span>Nouvelle campagne</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="add" [size]="16" /></span>
@@ -88,7 +91,8 @@ import {
             />
           }
           <ui-select variant="compact" label="Statut" [options]="statusOptions" [value]="status()" [highlight]="!!status()" (valueChange)="onStatus($event)" />
-          @if (q() || status() || scoopFilter()) {
+          <ui-select variant="compact" [label]="t()('campaign.filter.scope')" [options]="scopeOptions()" [value]="campaignScope()" [highlight]="campaignScope() !== 'cooperative'" (valueChange)="onCampaignScope($event)" />
+          @if (q() || status() || scoopFilter() || campaignScope() !== "cooperative") {
             <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="resetFilters()">
               Réinitialiser
             </button>
@@ -142,7 +146,12 @@ import {
               <tbody>
                 @for (row of pager().items(); track row.id) {
                   <tr class="row-link" (click)="detailTarget.set(row)">
-                    <td class="font-bold">{{ row.name }}</td>
+                    <td class="font-bold">
+                      {{ row.name }}
+                      @if (row.producerId) {
+                        <span class="badge" style="margin-left: 6px" [style]="tone('en cours')">{{ t()("campaign.badge.personal") }}</span>
+                      }
+                    </td>
                     <td>{{ owners.label(row.scoopId) }}</td>
                     <td>{{ fmtDate(row.startDate) }}</td>
                     <td>{{ fmtDate(row.endDate) }}</td>
@@ -153,7 +162,7 @@ import {
                         <button type="button" class="act" title="Voir le détail" aria-label="Voir le détail" (click)="detailTarget.set(row)">
                           <ui-icon name="visibility" [size]="18" />
                         </button>
-                        @if (owners.canManage("campaign.manage", row.scoopId)) {
+                        @if (!row.producerId && owners.canManage("campaign.manage", row.scoopId)) {
                           <button type="button" class="act" title="Modifier la campagne" aria-label="Modifier la campagne" (click)="openEdit(row)">
                             <ui-icon name="edit" [size]="18" />
                           </button>
@@ -179,7 +188,7 @@ import {
                 [title]="q() || status() ? t()('emptyState.filtered.title') : 'Aucune campagne enregistrée'"
                 [description]="q() || status() ? t()('emptyState.filtered.description') : 'Les campagnes agricoles de la coopérative apparaîtront ici.'"
               >
-                @if (!(q() || status()) && apiMode && store.can("campaign.manage")) {
+                @if (!(q() || status()) && apiMode && canCreate()) {
                   <button type="button" class="btn btn-primary" (click)="openCreate()">
                     <span>Nouvelle campagne</span>
                     <span class="btn-chip" aria-hidden="true"><ui-icon name="add" [size]="16" /></span>
@@ -208,7 +217,18 @@ import {
         (closed)="formOpen.set(false)"
       >
         <div class="grid gap-4">
-          @if (!editing() && owners.createOptions().length > 1) {
+          @if (!editing() && !canOfficial()) {
+            <div>
+              <p class="lbl mb-2">{{ t()("campaign.producer.fieldRequired") }}</p>
+              <ui-producer-select
+                [label]="t()('campaign.producer.fieldRequired')"
+                [selected]="formProducer()"
+                (selectedChange)="formProducer.set($event)"
+              />
+              <p class="sub mt-2" style="font-size: 12px">{{ t()("campaign.producer.hintRequired") }}</p>
+            </div>
+          }
+          @if (!editing() && !formProducer() && owners.createOptions().length > 1) {
             <div>
               <p class="lbl mb-2">{{ t()("agro.owner.field") }}</p>
               <ui-select [label]="t()('agro.owner.field')" [options]="owners.createOptions()" [value]="formOwner()" (valueChange)="formOwner.set($event)" />
@@ -222,7 +242,7 @@ import {
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">Annuler</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || !formName().trim() || !formStart() || !formEnd() || !!periodMessage()" (click)="submitForm()">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !formName().trim() || !formStart() || !formEnd() || !!periodMessage() || (!canOfficial() && !formProducer())" (click)="submitForm()">
             <span>{{ editing() ? "Enregistrer" : "Créer" }}</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
           </button>
@@ -261,7 +281,7 @@ import {
           </div>
         </div>
         <div modal-footer class="flex justify-end gap-3">
-          @if (owners.canManage("campaign.manage", camp.scoopId)) {
+          @if (!camp.producerId && owners.canManage("campaign.manage", camp.scoopId)) {
             <button type="button" class="btn btn-ghost" (click)="detailTarget.set(null); openEdit(camp)">Modifier</button>
           }
           <button type="button" class="btn btn-primary" (click)="detailTarget.set(null)">Fermer</button>
@@ -314,6 +334,15 @@ export default class CampagnesPage {
   protected readonly formOwner = signal("");
   protected readonly q = signal("");
   protected readonly status = signal("");
+  protected readonly campaignScope = signal<"cooperative" | "personnelle">("cooperative");
+  protected readonly formProducer = signal<ProducerSelection | null>(null);
+  /** Le gestionnaire crée aussi des campagnes officielles ; le technicien qui aide ne crée que celles d'un producteur. */
+  protected readonly canOfficial = computed(() => this.store.can("campaign.manage"));
+  protected readonly canCreate = computed(() => this.store.can("campaign.manage") || this.store.can("plan.assist"));
+  protected readonly scopeOptions = computed<SelectOption[]>(() => [
+    { value: "cooperative", label: this.t()("campaign.filter.official") },
+    { value: "personnelle", label: this.t()("campaign.filter.personal") },
+  ]);
   protected readonly page = signal(1);
   protected readonly limit = signal(20);
   protected readonly loading = signal(false);
@@ -367,7 +396,7 @@ export default class CampagnesPage {
   private async load(page: number, limit: number, q: string, status: string, scoopId: string) {
     this.loading.set(true);
     try {
-      const res = await listCampaigns({ page, limit, q, status: status || undefined, scoopId: scoopId || undefined });
+      const res = await listCampaigns({ page, limit, q, status: status || undefined, scoopId: scoopId || undefined, campaignScope: this.campaignScope() });
       this.meta.set({ total: res.total, page: res.page, limit: res.limit, pages: res.pages });
       this.rows.set(res.items);
     } finally {
@@ -396,11 +425,18 @@ export default class CampagnesPage {
     this.scoopFilter.set("");
     this.q.set("");
     this.status.set("");
+    this.campaignScope.set("cooperative");
+    this.page.set(1);
+  }
+
+  protected onCampaignScope(value: string) {
+    this.campaignScope.set(value === "personnelle" ? "personnelle" : "cooperative");
     this.page.set(1);
   }
 
   protected openCreate() {
     this.editing.set(null);
+    this.formProducer.set(null);
     this.formOwner.set(this.scoopFilter() || this.owners.defaultOwner());
     this.formName.set("");
     this.formStart.set("");
@@ -432,6 +468,7 @@ export default class CampagnesPage {
 
   protected onCalendarDayCreate(date: Date) {
     this.editing.set(null);
+    this.formProducer.set(null);
     this.formOwner.set(this.scoopFilter() || this.owners.defaultOwner());
     this.formName.set("");
     this.formStart.set(date.toISOString().slice(0, 10));
@@ -457,8 +494,10 @@ export default class CampagnesPage {
         });
         this.snackbar.success("Campagne mise à jour.");
       } else {
+        const producer = this.formProducer();
         await createCampaign({
-          scoopId: this.formOwner(),
+          scoopId: producer ? undefined : this.formOwner(),
+          producerId: producer?.id,
           name: this.formName().trim(),
           startDate: this.formStart(),
           endDate: this.formEnd(),

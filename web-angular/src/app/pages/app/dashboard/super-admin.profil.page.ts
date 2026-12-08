@@ -365,7 +365,7 @@ type SexValue = "F" | "H" | "";
     `,
   ],
   template: `
-    <app-shell perm="dashboard.read" [area]="t()('superadmin.profil.title')">
+    <app-shell [perm]="[]" [area]="t()('superadmin.profil.title')">
       <header class="rise flex flex-wrap items-end justify-between gap-4">
         <div>
           <p class="mono inline-flex items-center gap-1.5" style="color: var(--v2-gris-texte)">
@@ -454,6 +454,7 @@ type SexValue = "F" | "H" | "";
                     <ui-icon name="hub" [size]="14" />
                     {{ scopeSummary() }}
                   </span>
+                  @if (isSuperAdmin()) {
                   <span
                     class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
                     style="background: var(--v2-creme); color: var(--v2-ardoise)"
@@ -461,6 +462,7 @@ type SexValue = "F" | "H" | "";
                     <ui-icon name="lock" [size]="14" />
                     {{ apiMode ? t()("superadmin.profil.mode.api") : t()("superadmin.profil.mode.demo") }}
                   </span>
+                  }
                 </div>
               </div>
             </div>
@@ -486,11 +488,13 @@ type SexValue = "F" | "H" | "";
 
         <!-- Chiffres clés -->
         <section class="rise mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="kpi-card">
-            <p class="mono" style="color: var(--v2-gris-texte)">{{ t()("superadmin.profil.stat.perms") }}</p>
-            <p class="kpi-val">{{ nf.format(p.permissions.length) }}</p>
-            <p class="kpi-sub">{{ t()("superadmin.profil.field.roleLabel") }} · {{ store.roleLabel(p.role) }}</p>
-          </div>
+          @if (isSuperAdmin()) {
+            <div class="kpi-card">
+              <p class="mono" style="color: var(--v2-gris-texte)">{{ t()("superadmin.profil.stat.perms") }}</p>
+              <p class="kpi-val">{{ nf.format(p.permissions.length) }}</p>
+              <p class="kpi-sub">{{ t()("superadmin.profil.field.roleLabel") }} · {{ store.roleLabel(p.role) }}</p>
+            </div>
+          }
           <div class="kpi-card">
             <p class="mono" style="color: var(--v2-gris-texte)">{{ t()("superadmin.profil.stat.scope") }}</p>
             <p class="kpi-val">{{ p.isConsolidated ? t()("superadmin.profil.stat.scopeAll") : nf.format(p.scoopIds.length) }}</p>
@@ -534,6 +538,7 @@ type SexValue = "F" | "H" | "";
             <ui-icon name="person" [size]="16" />
             <span>{{ t()("superadmin.profil.tab.info") }}</span>
           </button>
+          @if (isSuperAdmin()) {
           <button
             type="button"
             role="tab"
@@ -546,6 +551,7 @@ type SexValue = "F" | "H" | "";
             <span>{{ t()("superadmin.profil.tab.permissions") }}</span>
             <span class="n">{{ nf.format(p.permissions.length) }}</span>
           </button>
+          }
           @if (apiMode && canManageDevices()) {
             <button
               type="button"
@@ -738,7 +744,7 @@ type SexValue = "F" | "H" | "";
               </div>
             </section>
           </div>
-        } @else if (tab() === "permissions") {
+        } @else if (tab() === "permissions" && isSuperAdmin()) {
           <section class="rise mt-5">
             <div class="search-box max-w-md">
               <ui-icon name="search" [size]="18" style="color: var(--v2-gris-texte)" />
@@ -936,6 +942,9 @@ export default class SuperAdminProfilPage {
     const names = p.scoopIds.map((id) => scoops.find((s) => s.id === id)?.name ?? id);
     return names.length > 0 ? names.join(", ") : this.t()("superadmin.profil.stat.scopeCountSub", { count: p.scoopIds.length });
   });
+
+  /** Seul le super administrateur voit ses droits effectifs ; les autres rôles ne les consultent pas. */
+  protected readonly isSuperAdmin = computed(() => this.profile()?.role === "superadmin");
 
   protected readonly filteredPermissions = computed(() => {
     const p = this.profile();

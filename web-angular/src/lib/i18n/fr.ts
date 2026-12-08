@@ -1,5 +1,6 @@
 import { audit } from "./messages/audit";
 import { mobileApi } from "./messages/mobile-api";
+import { planStats } from "./messages/plan-stats";
 import { common } from "./messages/common";
 import { cooperatives } from "./messages/cooperatives";
 import { cotisations } from "./messages/cotisations";
@@ -84,6 +85,7 @@ export const fr = {
 
   ...audit,
   ...mobileApi,
+  ...planStats,
   ...common,
   ...cooperatives,
   ...cotisations,

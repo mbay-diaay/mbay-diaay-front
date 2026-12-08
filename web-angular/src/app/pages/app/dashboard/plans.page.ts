@@ -21,6 +21,7 @@ import { listPlots, type ApiPlot } from "@/lib/api/plots";
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
 import { AppShellComponent } from "@shared/app-shell.component";
+import { PlanStatsDetailComponent } from "@shared/plan-stats-detail.component";
 import { LocaleService } from "@shared/locale.service";
 import { createServerPager } from "@shared/pager";
 import { StoreService } from "@shared/store.service";
@@ -52,6 +53,7 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
   selector: "app-plans-page",
   imports: [
     AppShellComponent,
+    PlanStatsDetailComponent,
     UiPageHeaderComponent,
     UiEmptyComponent,
     UiEmptyStateComponent,
@@ -83,6 +85,17 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
       @if (apiMode) {
         <ui-stat-cards class="rise mt-6" [stats]="stats()" />
 
+        <div class="mt-4" style="display: flex; justify-content: flex-end">
+          <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="showStats.set(!showStats())">
+            {{ showStats() ? t()("plans.stats.hide") : t()("plans.stats.show") }}
+          </button>
+        </div>
+        @if (showStats()) {
+          <div class="mt-4">
+            <app-plan-stats-detail [scoopId]="scoopFilter()" [refresh]="reloadTick()" />
+          </div>
+        }
+
         <div class="toolbar card mt-6">
           <div class="search">
             <ui-icon name="search" [size]="18" />
@@ -100,7 +113,8 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
             />
           }
           <ui-select variant="compact" label="Statut" [options]="statusOptions" [value]="status()" [highlight]="!!status()" (valueChange)="onFilterChange('status', $event)" />
-          @if (q() || status() || scoopFilter()) {
+          <ui-select variant="compact" [label]="t()('plans.filter.scope')" [options]="scopeOptions()" [value]="campaignScope()" [highlight]="!!campaignScope()" (valueChange)="onFilterChange('campaignScope', $event)" />
+          @if (q() || status() || scoopFilter() || campaignScope()) {
             <button type="button" class="btn btn-ghost" style="height: 40px; padding: 0 14px; font-size: 13px" (click)="resetFilters()">
               Réinitialiser
             </button>
@@ -125,7 +139,15 @@ const emptyLine = (): DraftLine => ({ crop: "", areaHa: "", sowingMonth: "", plo
                 <tr class="row-link" (click)="openDetail(row)">
                   <td class="font-bold">{{ row.producerName }}</td>
                   <td>{{ scoopLabel(row.scoopId) }}</td>
-                  <td>{{ row.campaign }}</td>
+                  <td>
+                    {{ row.campaign }}
+                    @if (row.campaignScope === "personnelle") {
+                      <span class="badge" style="margin-left: 6px" [style]="tone('à jour')">{{ t()("plans.badge.personal") }}</span>
+                    }
+                    @if (origin(row); as origin) {
+                      <span class="sub" style="display: block; font-size: 12px; color: var(--v2-gris-texte)">{{ t()(origin) }}</span>
+                    }
+                  </td>
                   <td>{{ crops(row) }}</td>
                   <td class="num">{{ area(row) }}</td>
                   <td><span class="badge" [style]="tone(row.status)">{{ row.status }}</span></td>
@@ -359,6 +381,8 @@ export default class PlansPage {
 
   protected readonly q = signal("");
   protected readonly status = signal("");
+  protected readonly campaignScope = signal("");
+  protected readonly showStats = signal(false);
   protected readonly scoopFilter = signal("");
   protected readonly page = signal(1);
   protected readonly limit = signal(20);
@@ -410,6 +434,11 @@ export default class PlansPage {
   protected readonly formCampaignOptions = computed<SelectOption[]>(() =>
     this.formCampaigns().map((c) => ({ value: c.name, label: `${c.name} (${c.status})` })),
   );
+  protected readonly scopeOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("plans.filter.scopeAll") },
+    { value: "cooperative", label: this.t()("plans.filter.scopeCooperative") },
+    { value: "personnelle", label: this.t()("plans.filter.scopePersonal") },
+  ]);
   protected readonly statusOptions: SelectOption[] = [
     { value: "", label: "Tous les statuts" },
     { value: "brouillon", label: "Brouillon" },
@@ -438,16 +467,17 @@ export default class PlansPage {
       const q = this.q();
       const status = this.status();
       const scoopId = this.scoopFilter();
+      const campaignScope = this.campaignScope();
       this.reloadTick();
-      void this.load(page, limit, q, status, scoopId);
+      void this.load(page, limit, q, status, scoopId, campaignScope);
     });
   }
 
-  private async load(page: number, limit: number, q: string, status: string, scoopId: string) {
+  private async load(page: number, limit: number, q: string, status: string, scoopId: string, campaignScope: string) {
     this.loading.set(true);
     try {
       const [res, overview, camps] = await Promise.all([
-        listPlans({ page, limit, q, status: status || undefined, scoopId: scoopId || undefined }),
+        listPlans({ page, limit, q, status: status || undefined, scoopId: scoopId || undefined, campaignScope: campaignScope || undefined }),
         getAgronomyStats(),
         listCampaigns({ limit: 100 }),
       ]);
@@ -463,6 +493,12 @@ export default class PlansPage {
   protected scoopLabel(id: string) {
     return this.scoopName().get(id) ?? id;
   }
+  /** Qui a saisi le plan, quand ce n'est pas la coopérative : à relire avant de le valider. */
+  protected origin(plan: PlanDto): "plans.badge.byProducer" | "plans.badge.byTechnician" | "" {
+    if (plan.createdByRole === "producteur") return "plans.badge.byProducer";
+    if (plan.createdByRole === "technicien") return "plans.badge.byTechnician";
+    return "";
+  }
   protected crops(p: PlanDto) {
     return p.lines.map((l) => l.crop).join(", ") || "—";
   }
@@ -474,14 +510,16 @@ export default class PlansPage {
     this.q.set(v);
     this.page.set(1);
   }
-  protected onFilterChange(kind: "scoop" | "status", v: string) {
+  protected onFilterChange(kind: "scoop" | "status" | "campaignScope", v: string) {
     if (kind === "scoop") this.scoopFilter.set(v);
+    else if (kind === "campaignScope") this.campaignScope.set(v);
     else this.status.set(v);
     this.page.set(1);
   }
   protected resetFilters() {
     this.q.set("");
     this.status.set("");
+    this.campaignScope.set("");
     this.scoopFilter.set("");
     this.page.set(1);
   }

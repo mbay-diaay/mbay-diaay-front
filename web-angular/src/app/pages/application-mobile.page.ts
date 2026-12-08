@@ -190,6 +190,8 @@ export default class ApplicationMobilePage {
         { title: "mobileApi.tech.c2.t", lines: ["mobileApi.tech.c2.1", "mobileApi.tech.c2.2", "mobileApi.tech.c2.3"] },
         { title: "mobileApi.tech.c3.t", lines: ["mobileApi.tech.c3.1", "mobileApi.tech.c3.2", "mobileApi.tech.c3.3"] },
         { title: "mobileApi.tech.c4.t", lines: ["mobileApi.tech.c4.1", "mobileApi.tech.c4.2"] },
+        { title: "mobileApi.tech.c5.t", lines: ["mobileApi.tech.c5.1", "mobileApi.tech.c5.2", "mobileApi.tech.c5.3", "mobileApi.tech.c5.4"] },
+        { title: "mobileApi.tech.c6.t", lines: ["mobileApi.tech.c6.1"] },
       ],
     },
     {
@@ -202,6 +204,9 @@ export default class ApplicationMobilePage {
         { title: "mobileApi.prod.c2.t", lines: ["mobileApi.prod.c2.1", "mobileApi.prod.c2.2", "mobileApi.prod.c2.3"] },
         { title: "mobileApi.prod.c3.t", lines: ["mobileApi.prod.c3.1", "mobileApi.prod.c3.2"] },
         { title: "mobileApi.prod.c4.t", lines: ["mobileApi.prod.c4.1"] },
+        { title: "mobileApi.prod.c5.t", lines: ["mobileApi.prod.c5.1", "mobileApi.prod.c5.2", "mobileApi.prod.c5.3", "mobileApi.prod.c5.4"] },
+        { title: "mobileApi.prod.c6.t", lines: ["mobileApi.prod.c6.1"] },
+        { title: "mobileApi.prod.c7.t", lines: ["mobileApi.prod.c7.1"] },
       ],
       note: "mobileApi.prod.note",
     },
@@ -211,6 +216,7 @@ export default class ApplicationMobilePage {
     { title: "mobileApi.rules.2.t", lines: ["mobileApi.rules.2.1", "mobileApi.rules.2.2"] },
     { title: "mobileApi.rules.3.t", lines: ["mobileApi.rules.3.1", "mobileApi.rules.3.2"] },
     { title: "mobileApi.rules.4.t", lines: ["mobileApi.rules.4.1", "mobileApi.rules.4.2"] },
+    { title: "mobileApi.rules.5.t", lines: ["mobileApi.rules.5.1", "mobileApi.rules.5.2"] },
   ];
   protected readonly todo: { title: MessageKey; text: MessageKey }[] = [
     { title: "mobileApi.todo.1.t", text: "mobileApi.todo.1.1" },

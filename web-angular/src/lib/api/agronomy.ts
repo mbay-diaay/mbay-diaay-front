@@ -35,6 +35,8 @@ export type CampaignDto = {
   startDate: string;
   endDate: string;
   status: CampaignStatusDto;
+  /** Vide : campagne officielle. Sinon : fiche du producteur propriétaire d'une campagne personnelle. */
+  producerId?: string;
   history: HistoryEntryDto[];
 };
 
@@ -89,6 +91,10 @@ export type PlanDto = {
   lines: PlanLineDto[];
   notes: string;
   status: PlanStatusDto;
+  /** `cooperative` : campagne officielle ; `personnelle` : campagne du producteur, hors des chiffres de la coopérative. */
+  campaignScope?: "cooperative" | "personnelle";
+  /** Rôle de l'auteur : producteur, technicien, gestionnaire… */
+  createdByRole?: string;
   updatedAt: string;
 };
 
@@ -167,7 +173,7 @@ export const getAgronomyStats = () => apiFetch<AgronomyStatsDto>("/agronomy/stat
 
 export const listCampaigns = (filters: Filters = {}) =>
   apiFetch<Page<CampaignDto>>(`/agronomy/campaigns${query(filters)}`);
-export const createCampaign = (body: { scoopId?: string; name: string; startDate: string; endDate: string }) =>
+export const createCampaign = (body: { scoopId?: string; producerId?: string; name: string; startDate: string; endDate: string }) =>
   apiFetch<CampaignDto>("/agronomy/campaigns", { method: "POST", body });
 export const setCampaignStatus = (id: string, status: CampaignStatusDto) =>
   apiFetch<CampaignDto>(`/agronomy/campaigns/${id}/status`, { method: "PATCH", body: { status } });
@@ -282,3 +288,26 @@ export async function addOperationPhoto(id: string, image: Blob): Promise<Operat
 }
 export const removeOperationPhoto = (id: string, slot: string) =>
   apiFetch<OperationDto>(`/agronomy/operations/${id}/photos/${encodeURIComponent(slot)}`, { method: "DELETE" });
+
+export type StatsGroupDto = {
+  producers: number;
+  plans: number;
+  areaHa: number;
+  expectedKg: number;
+  harvestedKg: number;
+  yieldKgHa: number | null;
+};
+
+export type StatsBlockDto = Omit<StatsGroupDto, "plans"> & {
+  plans: { total: number; byStatus: Record<string, number> };
+  campaigns: number;
+  byCrop: (StatsGroupDto & { crop: string })[];
+  byCampaign: (StatsGroupDto & { campaign: string })[];
+  byScoop: (StatsGroupDto & { scoopId: string })[];
+};
+
+/** Statistiques détaillées : campagnes officielles et personnelles, toujours séparées. */
+export type StatsDetailDto = { scope: string; cooperative: StatsBlockDto | null; personnelle: StatsBlockDto | null };
+
+export const getStatsDetail = (filters: { scoopId?: string; campaign?: string; scope?: string } = {}) =>
+  apiFetch<StatsDetailDto>(`/agronomy/stats/detail${query(filters)}`);

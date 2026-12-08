@@ -74,5 +74,7 @@ export type PhoneSignInResponse = {
 
 /** Connexion d'un technicien ou d'un producteur : téléphone + code à 5 chiffres. */
 export function signInByPhone(phone: string, code: string) {
-  return apiFetch<PhoneSignInResponse>("/auth/phone/sign-in", { method: "POST", body: { phone, password: code }, auth: false });
+  // Le site de test déclare son type d'appareil ; l'application mobile envoie aussi sa position (latitude, longitude).
+  const device = { type: "web", model: typeof navigator === "undefined" ? "" : navigator.userAgent.slice(0, 120) };
+  return apiFetch<PhoneSignInResponse>("/auth/phone/sign-in", { method: "POST", body: { phone, password: code, device }, auth: false });
 }

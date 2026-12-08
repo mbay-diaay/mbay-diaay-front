@@ -71,6 +71,7 @@ export type Permission =
   | "finance.write"
   | "own.read"
   | "own.write"
+  | "plan.assist"
   | "exploitation.read"
   | "norm.manage"
   | "price.read"
@@ -363,6 +364,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "calendar.read",
     "operation.read",
     "operation.write",
+    "plan.assist",
     "price.read",
     "price.write",
     "dashboard.read",
@@ -573,6 +575,7 @@ export const PERMISSION_GROUPS: readonly { key: string; permissions: readonly Pe
       "plot.validate",
       "plan.read",
       "plan.write",
+      "plan.assist",
       "campaign.read",
       "campaign.manage",
       "calendar.read",

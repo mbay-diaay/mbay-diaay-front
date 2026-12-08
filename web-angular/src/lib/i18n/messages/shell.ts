@@ -305,6 +305,7 @@ export const shell = {
   "perm.finance.read": "Consulter les finances de la coopérative",
   "perm.finance.write": "Enregistrer les recettes et dépenses de la coopérative",
   "perm.own.read": "Voir ses propres charges, ventes et crédits (producteur)",
+  "perm.plan.assist": "Aider un producteur à préparer sa campagne et son plan (sans valider)",
   "perm.own.write": "Saisir ses propres charges et ventes (producteur, ventes à valider)",
   "nav.item.finances": "Charges et recettes de la coopérative",
   "perm.exploitation.read": "Consulter les comptes d'exploitation et les marges",

@@ -60,7 +60,8 @@ export class AppShellComponent {
     if (!session) return false;
     const perm = this.perm();
     const perms: readonly Permission[] = Array.isArray(perm) ? perm : [perm as Permission];
-    if (!perms.some((p) => session.permissions.includes(p))) return false;
+    // Liste vide : page ouverte à tout compte connecté (ex. Mon profil), quel que soit son rôle.
+    if (perms.length > 0 && !perms.some((p) => session.permissions.includes(p))) return false;
     if (session.allowedPages) {
       const path = this.router.url.split("?")[0];
       const home = `/dashboard/${session.role}`;
