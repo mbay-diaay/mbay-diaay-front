@@ -108,6 +108,8 @@ export const mobileApi = {
   "mobileApi.route.66": "Modifier le plan d'un producteur (brouillon ou plan de campagne personnelle)",
   "mobileApi.body.ownCampaign": "Sa campagne personnelle : hors des chiffres de la coopérative. Un technicien envoie la même chose sur POST /agronomy/campaigns avec producerId.",
   "mobileApi.body.ownPlan": "Son plan. Sur une campagne de la coopérative il attend la validation ; sur sa campagne personnelle il est validé tout de suite.",
+  "mobileApi.route.69": "Lister mes parcelles (surface, cultures) pour les lier à mes plans",
+  "mobileApi.route.70": "Relever une parcelle (contour GPS ou surface déclarée) : le plan refuse ensuite une surface qui dépasse celle de la parcelle (PLOT_AREA_EXCEEDED)",
   "mobileApi.route.67": "Déposer une pièce (CNI, photo, justificatif) directement dans son dossier : plus besoin du technicien",
   "mobileApi.route.68": "Lister les pièces du dossier (liens de téléchargement sur /documents/:documentId/link)",
   "mobileApi.body.birthDate": "Champ facultatif birthDate (AAAA-MM-JJ) dans le brouillon du dossier : l'âge reste obligatoire, la date le complète.",

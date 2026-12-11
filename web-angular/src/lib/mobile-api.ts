@@ -69,6 +69,8 @@ export const MOBILE_API_ROUTES: readonly MobileApiRoute[] = [
   { method: "POST", path: "/agronomy/campaigns", who: "tech", perm: "plan.assist", labelKey: "mobileApi.route.64" as MessageKey },
   { method: "POST", path: "/agronomy/plans", who: "tech", perm: "plan.assist", labelKey: "mobileApi.route.65" as MessageKey },
   { method: "PATCH", path: "/agronomy/plans/:id", who: "tech", perm: "plan.assist", labelKey: "mobileApi.route.66" as MessageKey },
+  { method: "GET", path: "/me/plots", who: "prod", perm: "own.read", labelKey: "mobileApi.route.69" as MessageKey },
+  { method: "POST", path: "/me/plots", who: "prod", perm: "own.write", labelKey: "mobileApi.route.70" as MessageKey },
   { method: "POST", path: "/dossiers/:id/files", who: "both", perm: "dossier.create", labelKey: "mobileApi.route.67" as MessageKey },
   { method: "GET", path: "/dossiers/:id/documents", who: "both", perm: "dossier.create", labelKey: "mobileApi.route.68" as MessageKey },
   { method: "GET", path: "/me/campaigns", who: "prod", perm: "own.read", labelKey: "mobileApi.route.59" as MessageKey },
