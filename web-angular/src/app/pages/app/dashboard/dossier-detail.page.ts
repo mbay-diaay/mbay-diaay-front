@@ -3,6 +3,8 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { map } from "rxjs";
 
+import { isApiMode } from "@/lib/api/config";
+import { listDossierPieces, type DossierPiece } from "@/lib/api/producers";
 import { KIND_KEY } from "@/lib/dossier-labels";
 import { decisionCheck, draftFormatIssues } from "@/lib/dossiers";
 import { fmtDate, fmtDateTime, maskCni, maskPhone } from "@/lib/format";
@@ -723,7 +725,7 @@ export default class DossierDetailPage {
   private readonly snackbar = inject(SnackbarService);
   readonly refusalReasons = REFUSAL_REASONS;
   readonly refusalOptions: SelectOption[] = REFUSAL_REASONS.map((r) => ({ value: r, label: r }));
-  readonly kindKey = KIND_KEY;
+  readonly kindKey: Record<string, MessageKey | undefined> = KIND_KEY;
 
   readonly dialog = signal<DialogKind>(null);
   comment = "";
@@ -762,11 +764,19 @@ export default class DossierDetailPage {
     );
   });
 
-  readonly docs = computed(() => {
+  /** Pièces déposées directement dans le dossier (par le producteur ou son technicien), lues auprès de l'API. */
+  private readonly apiPieces = signal<DossierPiece[]>([]);
+
+  readonly docs = computed<DossierPiece[]>(() => {
     const d = this.dossier();
     if (!d) return [];
     const ids = new Set(d.documentIds);
-    return this.store.state().documents.filter((doc) => ids.has(doc.id));
+    const fromLibrary: DossierPiece[] = this.store
+      .state()
+      .documents.filter((doc) => ids.has(doc.id))
+      .map((doc) => ({ id: doc.id, name: doc.name, sizeKb: doc.sizeKb, kind: doc.kind, sensitive: doc.sensitive }));
+    const known = new Set(fromLibrary.map((doc) => doc.id));
+    return [...fromLibrary, ...this.apiPieces().filter((piece) => ids.has(piece.id) && !known.has(piece.id))];
   });
 
   readonly orgsForScoop = computed(() => {
@@ -799,6 +809,16 @@ export default class DossierDetailPage {
   });
 
   constructor() {
+    effect(() => {
+      const d = this.dossier();
+      if (!d || !isApiMode() || d.documentIds.length === 0) {
+        this.apiPieces.set([]);
+        return;
+      }
+      void listDossierPieces(d.id)
+        .then((pieces) => this.apiPieces.set(pieces))
+        .catch(() => this.apiPieces.set([]));
+    });
     effect(() => {
       const d = this.dossier();
       if (!d) return;

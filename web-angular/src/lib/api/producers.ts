@@ -282,6 +282,12 @@ export const updateDossierOnApi = (id: string, draft: Partial<DossierDraft>) =>
 export const attachDocumentOnApi = (id: string, documentId: string) =>
   apiFetch<ApiDossier>(dossierPath(id, "/documents"), { method: "POST", body: { documentId } }).then(dossierFromApi);
 
+/** Une pièce du dossier telle que l'API la décrit (CNI, photo, justificatif ; toujours sensible). */
+export type DossierPiece = { id: string; name: string; sizeKb: number; kind: string; sensitive: boolean };
+
+/** Les pièces du dossier, y compris celles que le producteur a déposées lui-même (hors bibliothèque). */
+export const listDossierPieces = (id: string) => apiFetch<DossierPiece[]>(dossierPath(id, "/documents"));
+
 export const detachDocumentOnApi = (id: string, documentId: string) =>
   apiFetch<ApiDossier>(dossierPath(id, `/documents/${encodeURIComponent(documentId)}`), { method: "DELETE" }).then(
     dossierFromApi,
