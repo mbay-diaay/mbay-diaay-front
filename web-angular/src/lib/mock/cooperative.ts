@@ -143,6 +143,8 @@ export interface DossierDraft {
   lastName: string;
   sex: Sex;
   age: number | null;
+  /** Date de naissance (AAAA-MM-JJ), facultative. */
+  birthDate?: string | null | undefined;
   phone: string;
   cni: string;
   village: string;

@@ -344,6 +344,12 @@ type DialogKind = "approve" | "complement" | "refuse" | null;
                   (valueChange)="editAge = $event"
                 />
                 <ui-text-field
+                  type="date"
+                  [label]="t()('dossiers.field.birthDate')"
+                  [value]="editBirthDate"
+                  (valueChange)="editBirthDate = $event"
+                />
+                <ui-text-field
                   preset="phone"
                   [label]="t()('dossiers.detail.info.phone')"
                   [value]="editPhone"
@@ -424,6 +430,15 @@ type DialogKind = "approve" | "complement" | "refuse" | null;
                     </p>
                   </div>
                 </div>
+                @if (current.draft.birthDate) {
+                  <div class="fact">
+                    <span class="fact-ico"><ui-icon name="calendar_month" [size]="18" /></span>
+                    <div>
+                      <p class="dt">{{ t()("producteurs.detail.birthDate") }}</p>
+                      <p class="dd">{{ fmtDate(current.draft.birthDate) }}</p>
+                    </div>
+                  </div>
+                }
                 <div class="fact">
                   <span class="fact-ico"><ui-icon name="call" [size]="18" /></span>
                   <div>
@@ -725,6 +740,7 @@ export default class DossierDetailPage {
   private readonly snackbar = inject(SnackbarService);
   readonly refusalReasons = REFUSAL_REASONS;
   readonly refusalOptions: SelectOption[] = REFUSAL_REASONS.map((r) => ({ value: r, label: r }));
+  protected readonly fmtDate = fmtDate;
   readonly kindKey: Record<string, MessageKey | undefined> = KIND_KEY;
 
   readonly dialog = signal<DialogKind>(null);
@@ -737,6 +753,7 @@ export default class DossierDetailPage {
   editLast = "";
   editSex: "F" | "H" = "F";
   editAge = "";
+  editBirthDate = "";
   editPhone = "";
   editCni = "";
   editVillage = "";
@@ -826,6 +843,7 @@ export default class DossierDetailPage {
       this.editLast = d.draft.lastName;
       this.editSex = d.draft.sex;
       this.editAge = d.draft.age === null ? "" : String(d.draft.age);
+      this.editBirthDate = d.draft.birthDate ?? "";
       this.editPhone = d.draft.phone;
       this.editCni = d.draft.cni;
       this.editVillage = d.draft.village;
@@ -866,6 +884,7 @@ export default class DossierDetailPage {
       lastName: this.editLast.trim(),
       sex: this.editSex,
       age: Number.isFinite(age) ? age : null,
+      birthDate: this.editBirthDate || null,
       phone: this.editPhone.trim(),
       cni: this.editCni.trim(),
       village: this.editVillage.trim(),

@@ -67,6 +67,19 @@ export interface DraftIssue {
 }
 
 const CNI = /^[12]\d{12}$/;
+
+/** Date de naissance facultative : une vraie date passée qui donne entre 15 et 100 ans (même règle que l'API). */
+export function birthDateOk(value: string | null | undefined, today: Date = new Date()): boolean {
+  if (!value) return true;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const born = new Date(Date.UTC(year, month - 1, day));
+  if (born.getUTCFullYear() !== year || born.getUTCMonth() !== month - 1 || born.getUTCDate() !== day) return false;
+  let age = today.getUTCFullYear() - year;
+  if (today.getUTCMonth() < month - 1 || (today.getUTCMonth() === month - 1 && today.getUTCDate() < day)) age -= 1;
+  return age >= 15 && age <= 100;
+}
 const norm = (s: string) =>
   s
     .toLowerCase()
@@ -114,6 +127,8 @@ export function validateDraft(d: DossierDraft, documentCount: number): DraftIssu
     issues.push({ field: "orgId", message: tNow("errors.dossier.lOrganisationEstObligatoire") });
   if (d.age === null || !Number.isInteger(d.age) || d.age < 15 || d.age > 100)
     issues.push({ field: "age", message: tNow("errors.dossier.lAgeDoitEtreCompris") });
+  if (!birthDateOk(d.birthDate))
+    issues.push({ field: "birthDate", message: tNow("errors.dossier.laDateDeNaissanceDoitEtre") });
   if (!d.phone.trim() || !isSenegalPhone(d.phone.trim()))
     issues.push({ field: "phone", message: tNow("errors.dossier.leTelephoneDoitRessemblerA") });
   if (!CNI.test(digits(d.cni)))
@@ -133,8 +148,10 @@ export function validateDraft(d: DossierDraft, documentCount: number): DraftIssu
  * Format du téléphone et de la CNI quand ils sont renseignés : un brouillon peut rester incomplet, mais jamais contenir
  * une valeur mal formée.
  */
-export function draftFormatIssues(d: Pick<DossierDraft, "phone" | "cni">): DraftIssue[] {
+export function draftFormatIssues(d: Pick<DossierDraft, "phone" | "cni"> & { birthDate?: string | null | undefined }): DraftIssue[] {
   const issues: DraftIssue[] = [];
+  if (!birthDateOk(d.birthDate))
+    issues.push({ field: "birthDate", message: tNow("errors.dossier.laDateDeNaissanceDoitEtre") });
   if (d.phone.trim() && !isSenegalPhone(d.phone.trim()))
     issues.push({ field: "phone", message: tNow("errors.dossier.leTelephoneDoitRessemblerA") });
   if (d.cni.trim() && !CNI.test(digits(d.cni)))

@@ -144,6 +144,7 @@ export const errors = {
   "errors.library.kind": "Ce type de document n'est pas proposé pour la bibliothèque.",
   "errors.dossier.joignezAuMoinsUnePiece":
     "Joignez au moins une pièce (photo de la CNI par exemple).",
+  "errors.dossier.laDateDeNaissanceDoitEtre": "La date de naissance doit être une date valide qui donne entre 15 et 100 ans.",
   "errors.dossier.lAgeDoitEtreCompris": "L'âge doit être compris entre 15 et 100 ans.",
   "errors.dossier.lOrganisationEstObligatoire": "L'organisation est obligatoire.",
   "errors.dossier.laCniDoitComporter13":

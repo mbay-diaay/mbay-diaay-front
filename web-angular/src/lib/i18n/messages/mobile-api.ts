@@ -110,6 +110,7 @@ export const mobileApi = {
   "mobileApi.body.ownPlan": "Son plan. Sur une campagne de la coopérative il attend la validation ; sur sa campagne personnelle il est validé tout de suite.",
   "mobileApi.route.67": "Déposer une pièce (CNI, photo, justificatif) directement dans son dossier : plus besoin du technicien",
   "mobileApi.route.68": "Lister les pièces du dossier (liens de téléchargement sur /documents/:documentId/link)",
+  "mobileApi.body.birthDate": "Champ facultatif birthDate (AAAA-MM-JJ) dans le brouillon du dossier : l'âge reste obligatoire, la date le complète.",
   "mobileApi.body.dossierFile": "Envoi multipart. La pièce est rattachée au dossier tout de suite ; ensuite POST /dossiers/:id/submit. Aucune création directe POST /producers : une fiche naît d'un dossier approuvé.",
   "mobileApi.todo.title": "À faire côté mobile",
   "mobileApi.todo.1.t": "Inscription à mettre à jour",

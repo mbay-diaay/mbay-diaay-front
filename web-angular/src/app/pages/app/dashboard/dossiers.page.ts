@@ -72,6 +72,7 @@ type NewForm = {
   lastName: string;
   sex: "F" | "H";
   age: string;
+  birthDate: string;
   phone: string;
   cni: string;
   village: string;
@@ -150,6 +151,7 @@ const emptyForm = (scoopId: string): NewForm => ({
   lastName: "",
   sex: "F",
   age: "",
+  birthDate: "",
   phone: "",
   cni: "",
   village: "",
@@ -662,6 +664,14 @@ const emptyForm = (scoopId: string): NewForm => ({
                 [value]="form().age"
                 [error]="err('age')"
                 (valueChange)="setField('age', $event)"
+              />
+              <ui-text-field
+                type="date"
+                [label]="t()('dossiers.field.birthDate')"
+                [hint]="t()('dossiers.field.birthDateHint')"
+                [value]="form().birthDate"
+                [error]="err('birthDate')"
+                (valueChange)="setField('birthDate', $event)"
               />
             </div>
 
@@ -1433,6 +1443,7 @@ export default class DossiersPage {
       lastName: f.lastName.trim(),
       sex: f.sex,
       age: Number.isFinite(age) ? age : null,
+      birthDate: f.birthDate || null,
       phone: f.phone.trim(),
       cni: f.cni.replace(/\s/g, ""),
       village: f.village.trim(),
