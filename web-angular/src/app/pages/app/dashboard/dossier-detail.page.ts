@@ -53,6 +53,7 @@ const STEP: Record<DossierStatus, number> = {
 const KIND_ICON: Record<string, IconName> = {
   cni: "badge",
   photo: "account_circle",
+  terrain: "photo_library",
   justificatif: "description",
   autre: "folder_open",
 };

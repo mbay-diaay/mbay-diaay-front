@@ -1388,6 +1388,7 @@ export default class DossiersPage {
     const icon: Record<DossierDocumentKind, IconName> = {
       cni: "badge",
       photo: "account_circle",
+      terrain: "photo_library",
       justificatif: "description",
       autre: "folder_open",
     };

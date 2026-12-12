@@ -43,7 +43,7 @@ export interface Member extends RecordOrigin {
 
 // ============ Documents ============
 
-export type DossierDocumentKind = "cni" | "photo" | "justificatif" | "autre";
+export type DossierDocumentKind = "cni" | "photo" | "terrain" | "justificatif" | "autre";
 /** Documents propres à la coopérative (bibliothèque) : statuts, règlement, procès-verbaux, conventions. */
 export type LibraryDocumentKind =
   "statuts" | "règlement" | "procès-verbal" | "convention" | "justificatif" | "autre";
@@ -52,6 +52,7 @@ export type DocumentKind = DossierDocumentKind | LibraryDocumentKind;
 export const DOCUMENT_KINDS: readonly DossierDocumentKind[] = [
   "cni",
   "photo",
+  "terrain",
   "justificatif",
   "autre",
 ];

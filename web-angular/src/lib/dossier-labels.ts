@@ -71,6 +71,7 @@ export const EVENT_LABEL: Record<DossierAction, MessageKey> = {
 export const KIND_KEY: Record<DocumentKind, MessageKey> = {
   cni: "dossiers.kind.cni",
   photo: "dossiers.kind.photo",
+  terrain: "dossiers.kind.terrain",
   justificatif: "dossiers.kind.justificatif",
   autre: "dossiers.kind.autre",
   statuts: "dossiers.kind.statuts",
@@ -86,6 +87,7 @@ export const KIND_KEY: Record<DocumentKind, MessageKey> = {
 export const KIND_LABEL: Record<DocumentKind, string> = {
   cni: fr[KIND_KEY.cni],
   photo: fr[KIND_KEY.photo],
+  terrain: fr[KIND_KEY.terrain],
   justificatif: fr[KIND_KEY.justificatif],
   autre: fr[KIND_KEY.autre],
   statuts: fr[KIND_KEY.statuts],
