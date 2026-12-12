@@ -34,6 +34,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
       { key: "testAccountsFixedCode", label: "settings.features.testCode", hint: "settings.features.testCode.hint", danger: "settings.features.testCode.on" },
       { key: "apiDocs", label: "settings.features.apiDocs", hint: "settings.features.apiDocs.hint", danger: "settings.features.apiDocs.on" },
       { key: "selfRegistration", label: "settings.registration.title", hint: "settings.registration.text" },
+      { key: "autoApproveTechnicianDossiers", label: "settings.autoApprove.title", hint: "settings.autoApprove.text" },
     ],
   },
 ];

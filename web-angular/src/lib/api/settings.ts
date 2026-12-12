@@ -10,7 +10,8 @@ export type FeatureKey =
   | "alertsOperation"
   | "testAccountsFixedCode"
   | "apiDocs"
-  | "selfRegistration";
+  | "selfRegistration"
+  | "autoApproveTechnicianDossiers";
 
 export type SessionUnit = "minutes" | "hours" | "days";
 /** Durée d'une session (temps sans activité avant de se reconnecter), ou aucune limite. */

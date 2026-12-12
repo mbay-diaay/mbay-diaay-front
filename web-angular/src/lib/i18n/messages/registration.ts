@@ -66,6 +66,8 @@ export const registration = {
 
   "settings.registration.title": "Inscription par soi-même",
   "settings.registration.text": "Les techniciens et les producteurs créent eux-mêmes leur compte depuis l'application ou le site. Leur coopérative valide chaque demande. Éteint : plus personne ne peut s'inscrire.",
+  "settings.autoApprove.title": "Validation automatique des dossiers de technicien",
+  "settings.autoApprove.text": "Un dossier complet et sans doublon saisi par un technicien crée la fiche tout de suite. Ceux des producteurs restent validés par la coopérative. Éteint : tous sont validés par la coopérative.",
   "settings.sessions.title": "Durée des sessions",
   "settings.sessions.text": "Temps passé sans activité avant de devoir se reconnecter. Réglez-le séparément pour le site web et pour l'application mobile.",
   "settings.sessions.web": "Site web",
