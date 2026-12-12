@@ -745,6 +745,7 @@ Cette partie répond à une seule question par module : **qu'est-ce qui existe, 
 | Alertes et recommandations par stade | Non commencé (second rang dans la note) | | |
 | Saisie hors connexion sur le terrain | Non commencé (application mobile) | | |
 | 12 déc. 2026 | Ajout d'un producteur sur mobile : photo du producteur et photo du terrain facultatives, reportées sur la fiche (portrait et galerie) à l'approbation ; type de pièce « Photo du terrain » ; activité du jour du technicien comptée par le serveur | Tests API (546) et analyse mobile |
+| 12 déc. 2026 | Connexion : une page ouverte avant une mise en ligne se recharge au lieu d'afficher une erreur ; un script disparu répond 404. Carte mobile : contours des parcelles colorés par culture et fiche au toucher | Tests web et mobile |
 
 **Décisions en attente** : D18 (définition d'une campagne), D19 (qui rédige et valide les calendriers), D20 (photos), modèle de plan des techniciens (D6). Les calendriers de démonstration (oignon, tomate, pomme de terre, chou validés ; carotte en brouillon) sont indicatifs.
 
