@@ -22,6 +22,7 @@ export type Permission =
   | "alert.manage"
   | "map.read"
   | "plot.validate"
+  | "plot.survey"
   | "map.export"
   | "report.generate"
   | "user.manage"
@@ -301,6 +302,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
     "producer.export_nominatif",
     "quality.merge",
     "plot.validate",
+  "plot.survey",
     "map.export",
     "import.manage",
     "account.manage",
@@ -359,6 +361,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
   ],
   // Technicien : il recense les producteurs et les GIE de ses coopératives, et y suit les opérations de culture.
   technicien: [
+    "plot.survey",
     "plan.read",
     "campaign.read",
     "calendar.read",
@@ -573,6 +576,7 @@ export const PERMISSION_GROUPS: readonly { key: string; permissions: readonly Pe
       "map.read",
       "map.export",
       "plot.validate",
+  "plot.survey",
       "plan.read",
       "plan.write",
       "plan.assist",

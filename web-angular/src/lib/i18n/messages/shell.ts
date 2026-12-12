@@ -148,6 +148,7 @@ export const shell = {
   "perm.alert.manage": "Traiter les alertes",
   "perm.map.read": "Consulter la carte",
   "perm.plot.validate": "Valider les parcelles",
+  "perm.plot.survey": "Relever les parcelles et cultures",
   "perm.map.export": "Export cartographique",
   "perm.report.generate": "Générer des rapports",
   "perm.user.manage": "Gérer utilisateurs et rôles",
