@@ -35,11 +35,12 @@ describe("matrice M1 par défaut", () => {
   });
 
   it("applique les lignes de la matrice", () => {
-    // Technicien : il recense les producteurs et les GIE, rien de plus.
+    // Technicien : il recense les producteurs et les GIE et corrige leurs fiches.
     expect(allows("technicien", "org.read")).toBe(true);
     expect(allows("technicien", "dossier.create")).toBe(true);
     expect(allows("technicien", "dossier.submit")).toBe(true);
-    expect(allows("technicien", "producer.edit")).toBe(false);
+    expect(allows("technicien", "producer.edit")).toBe(true);
+    expect(allows("technicien", "identity.read_full")).toBe(false);
     expect(allows("technicien", "meeting.manage")).toBe(false);
     expect(allows("technicien", "member.manage")).toBe(false);
     expect(allows("technicien", "contribution.read")).toBe(false);

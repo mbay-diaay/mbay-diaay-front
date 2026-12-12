@@ -362,6 +362,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltInRoleId, Permission[]> = {
   // Technicien : il recense les producteurs et les GIE de ses coopératives, et y suit les opérations de culture.
   technicien: [
     "plot.survey",
+    "producer.edit",
     "plan.read",
     "campaign.read",
     "calendar.read",
