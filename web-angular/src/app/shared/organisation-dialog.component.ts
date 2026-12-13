@@ -21,7 +21,7 @@ const DEFAULT_TYPE: OrgType = "GIE";
 const HIDDEN_AT_CREATION: readonly OrgType[] = ["Individuel", "Autre", "À préciser"];
 
 /**
- * Nouveau GIE ou organisation dans une coopérative (charte V2). Droit `org.manage` ; le serveur vérifie aussi le périmètre.
+ * Ajouter une organisation dans une coopérative (charte V2). Droit `org.manage` ; le serveur vérifie aussi le périmètre.
  * `<app-organisation-dialog [(open)]="orgOpen" [scoopId]="id()" />`
  */
 @Component({

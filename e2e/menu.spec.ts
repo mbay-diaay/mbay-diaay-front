@@ -59,7 +59,7 @@ test.describe("menu Module 1 (Administratif)", () => {
   }) => {
     await signIn(page, "faitiere");
     const menu = page.getByRole("navigation").first();
-    await menu.getByRole("link", { name: "GIE & Organisation" }).click();
+    await menu.getByRole("link", { name: "GIE & Association" }).click();
     await expect(page.getByRole("heading", { name: "Organisations", level: 1 })).toBeVisible();
     await expect(page.getByRole("checkbox")).toHaveCount(0);
   });

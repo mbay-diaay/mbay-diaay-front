@@ -6,9 +6,9 @@ test.describe("téléphone 360 px", () => {
   test("le menu s'ouvre dans un tiroir et mène à une page", async ({ page }) => {
     await signIn(page, "admin");
     await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-    await page.getByRole("dialog").getByRole("link", { name: "GIE & Organisation" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "GIE & Association" }).click();
     await expect(page).toHaveURL(/\/organisations/);
-    await expect(page.getByRole("heading", { name: "GIE & Organisation", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "GIE et associations de producteurs", level: 1 })).toBeVisible();
     // Le tiroir se referme après le choix.
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -19,7 +19,7 @@ test.describe("téléphone 360 px", () => {
     await signIn(page, "admin");
     const pages: [string, RegExp][] = [
       ["/dashboard/producteurs", /Producteurs/],
-      ["/dashboard/organisations", /GIE & Organisation/],
+      ["/dashboard/organisations", /GIE et associations/],
       ["/dashboard/comptes", /Comptes & liaisons/],
       ["/dashboard/appareils", /Appareils/],
       ["/dashboard/imports", /Imports/],

@@ -51,7 +51,7 @@ const CHAPTERS: readonly GuideChapter[] = [
     categoryLabel: "Réseau & coopératives",
     title: "Gérer les 11 coopératives et les rattachements HCR",
     summary:
-      "Consulter les statistiques réelles de chaque SCOOP, qualifier les organisations (GIE, Union, Groupement) et transférer les fiches hors coopérative.",
+      "Consulter les statistiques réelles de chaque SCOOP, qualifier les organisations (GIE, Association, Union) et transférer les fiches hors coopérative.",
     icon: "folder_open",
     tone: TONE.culture,
     steps: [

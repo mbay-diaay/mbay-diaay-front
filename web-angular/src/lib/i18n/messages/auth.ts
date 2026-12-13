@@ -112,9 +112,6 @@ export const auth = {
   "auth.step.code": "Vérification",
   "auth.step.progress": "Étape {current} / {total}",
 
-  "auth.cradesc.carriedBy": "Porté par",
-  "auth.cradesc.fullName":
-    "Centre de Recherche et d'Action sur les Droits Économiques, Sociaux et Culturels",
   "auth.cradesc.slogan": "Action pour une justice sociale en Afrique",
   "auth.cradesc.logoAlt": "Logo du CRADESC",
   "auth.cradesc.visit": "Visiter le site du CRADESC (nouvel onglet)",

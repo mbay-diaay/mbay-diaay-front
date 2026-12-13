@@ -517,7 +517,7 @@ import {
             <ui-select
               variant="compact"
               [drop]="dropDir"
-              label="Groupement"
+              [label]="t()('sig.carte.filter.org')"
               leadingIcon="apartment"
               [options]="orgOptions()"
               [value]="selectedOrgId()"

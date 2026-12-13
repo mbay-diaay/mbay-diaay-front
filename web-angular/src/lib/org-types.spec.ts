@@ -9,13 +9,17 @@ describe("types d'organisation (Q-18)", () => {
       "Individuel",
       "GIE",
       "Union",
-      "Groupement",
       "Section",
       "Association",
       "OP",
       "Autre",
       "À préciser",
     ]);
+  });
+
+  it("n'ont plus de type « Groupement » (retour CRADESC)", () => {
+    expect(ORG_TYPES as readonly string[]).not.toContain("Groupement");
+    expect("organisations.type.Groupement" in fr).toBe(false);
   });
 
   it("ont tous un libellé et une aide d'une phrase en français", () => {

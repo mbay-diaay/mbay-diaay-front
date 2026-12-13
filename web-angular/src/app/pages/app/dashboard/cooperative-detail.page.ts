@@ -1048,6 +1048,10 @@ const initials = (name: string) =>
               <app-coop-finance-overview [scoopId]="id()" />
             }
             @if (current === "gie") {
+              <header class="mt-6">
+                <h2 class="text-[20px] font-extrabold tracking-[-0.02em]">{{ t()("cooperatives.fiche.gie.heading") }}</h2>
+                <p class="mt-1 max-w-[60ch] text-[14px]" style="color: var(--v2-gris-texte)">{{ t()("cooperatives.fiche.gie.explain") }}</p>
+              </header>
               @if (canManageOrgs()) {
                 <div class="mt-6 flex justify-end">
                   <button type="button" class="btn btn-primary" (click)="orgOpen.set(true)">
@@ -1892,7 +1896,7 @@ export default class CooperativeDetailPage {
 
   /**
    * Pourquoi une organisation est « À qualifier » : son type n'a pas pu être déduit. On dit le problème précis, pour que
-   * le gestionnaire sache quoi corriger (nom vide, « Non précisé », nom sans GIE/Association/Section/Groupement, ou
+   * le gestionnaire sache quoi corriger (nom vide, « Non précisé », nom sans GIE/Association/Section, ou
    * organisation sans aucun producteur).
    */
   protected qualifyIssue(org: { name: string; type?: string | null; producers?: number }): string {

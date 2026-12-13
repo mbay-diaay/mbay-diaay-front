@@ -134,7 +134,6 @@ export const cni = {
     "Ce sont des étiquettes de classement provisoire, en attendant les informations du CRADESC. Un type peut changer sans modifier les membres ni la coopérative de l'organisation.",
   "orgtype.help.GIE": "Groupement d'intérêt économique : des producteurs qui s'associent pour une activité commune (production, achat, vente).",
   "orgtype.help.Union": "Regroupement de plusieurs groupements ou coopératives qui se fédèrent pour agir ensemble.",
-  "orgtype.help.Groupement": "Groupe de producteurs, plus informel qu'un GIE, sans statut précisé dans le fichier.",
   "orgtype.help.Section": "Subdivision d'une coopérative (par village ou par zone), sans existence juridique propre.",
   "orgtype.help.Individuel": "Producteur qui n'est rattaché à aucun groupe : il est son propre « groupe ».",
   "orgtype.help.Association": "Groupe de personnes réunies autour d'un objectif commun, sans activité économique propre précisée.",

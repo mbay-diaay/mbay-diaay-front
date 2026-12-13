@@ -11,7 +11,6 @@ const HELP_KEY: Partial<Record<string, MessageKey>> = {
   Autre: "orgtype.help.Autre",
   GIE: "orgtype.help.GIE",
   Union: "orgtype.help.Union",
-  Groupement: "orgtype.help.Groupement",
   Section: "orgtype.help.Section",
   OP: "orgtype.help.OP",
   "À préciser": "orgtype.help.aPreciser",
@@ -23,19 +22,18 @@ const NAME_KEY: Partial<Record<string, MessageKey>> = {
   Autre: "orgtype.name.Autre",
   GIE: "organisations.type.GIE",
   Union: "organisations.type.Union",
-  Groupement: "organisations.type.Groupement",
   Section: "organisations.type.Section",
   OP: "orgtype.name.OP",
   "À préciser": "orgtype.name.aPreciser",
 };
 
 /** Ordre d'affichage de la liste complète. */
-const ALL_TYPES = ["Individuel", "GIE", "Union", "Groupement", "Section", "Association", "OP", "Autre", "À préciser"] as const;
+const ALL_TYPES = ["Individuel", "GIE", "Union", "Section", "Association", "OP", "Autre", "À préciser"] as const;
 
 /**
  * Aide en français sur les types d'organisation.
  * - `<app-org-type-help [type]="type" />` : la phrase du type donné (type vide : « À préciser »).
- * - `<app-org-type-help [showAll]="true" />` : les neuf définitions (Individuel, GIE, Union, Groupement, Section, Association, OP, Autre, À préciser).
+ * - `<app-org-type-help [showAll]="true" />` : les huit définitions (Individuel, GIE, Union, Section, Association, OP, Autre, À préciser).
  * Une seule colonne de lecture, texte court.
  */
 @Component({

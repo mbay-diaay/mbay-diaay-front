@@ -13,7 +13,7 @@ import { BrandLogoComponent, IconComponent } from "@shared/ui";
 
 /**
  * Page publique d'un lien de paiement de cotisation, dans le style de la connexion (charte V2) : sur grand écran,
- * panneau identité (jardins maraîchers sous voile forêt, logo, carte « Porté par CRADESC ») ; à droite, sur le crème,
+ * panneau identité (jardins maraîchers sous voile forêt, logo, petit emblème CRADESC) ; à droite, sur le crème,
  * la cotisation à payer (membre, montant), le choix du moyen de paiement (logos officiels), le bouton forêt à pastille
  * citron et l'aide du CRADESC. Sur téléphone : logo, carte CRADESC, puis le paiement.
  *
@@ -256,14 +256,11 @@ import { BrandLogoComponent, IconComponent } from "@shared/ui";
               <span class="mt-[0.7em] h-[3px] w-10 shrink-0 rounded-full" style="background: var(--v2-citron)"></span>
               <p class="text-[18px] font-bold leading-snug tracking-[-0.01em] text-balance" style="color: var(--v2-citron)">{{ t()("pay.layout.lead") }}</p>
             </div>
-            <a [href]="cradesc.url" target="_blank" rel="noopener noreferrer" class="ghost mt-10 flex max-w-md items-center gap-4 rounded-[20px] p-3 pr-5" style="background: var(--v2-blanc); color: var(--v2-encre)" [attr.aria-label]="t()('auth.cradesc.visit')">
-              <img [src]="cradesc.emblem" [alt]="t()('auth.cradesc.logoAlt')" width="80" height="70" class="h-16 w-auto shrink-0" />
-              <span class="min-w-0">
-                <span class="mono block" style="color: var(--v2-foret-clair)">{{ t()("auth.cradesc.carriedBy") }}</span>
-                <span class="block text-[20px] font-extrabold leading-tight tracking-[-0.02em]" style="color: var(--v2-terre)">{{ cradesc.acronym }}</span>
-                <span class="block text-xs font-semibold leading-snug" style="color: var(--v2-ardoise)">{{ t()("auth.cradesc.fullName") }}</span>
-                <span class="link mt-1.5 inline-flex items-center gap-1 text-[13px]">{{ cradesc.urlLabel }}</span>
+            <a [href]="cradesc.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t()('auth.cradesc.visit')" class="ghost mt-10 inline-flex items-center gap-2.5 opacity-80 transition-opacity hover:opacity-100">
+              <span class="grid size-9 shrink-0 place-items-center rounded-[10px]" style="background: var(--v2-blanc)">
+                <img [src]="cradesc.emblem" [alt]="t()('auth.cradesc.logoAlt')" width="28" height="24" class="h-5 w-auto" />
               </span>
+              <span class="mono" style="color: var(--v2-blanc)">{{ cradesc.acronym }}</span>
             </a>
           </div>
         </div>
@@ -289,13 +286,9 @@ import { BrandLogoComponent, IconComponent } from "@shared/ui";
         </header>
 
         <!-- Porteur sur mobile : visible dès l'arrivée -->
-        <a [href]="cradesc.url" target="_blank" rel="noopener noreferrer" class="ghost flex items-center gap-3 rounded-[20px] border p-3 lg:hidden" style="border-color: var(--v2-bord-carte); background: var(--v2-blanc)" [attr.aria-label]="t()('auth.cradesc.visit')">
-          <img [src]="cradesc.emblem" alt="" width="60" height="52" class="h-11 w-auto shrink-0" />
-          <span class="min-w-0">
-            <span class="mono block" style="color: var(--v2-gris-texte)">{{ t()("auth.cradesc.carriedBy") }}</span>
-            <span class="block text-[15px] font-extrabold" style="color: var(--v2-terre)">{{ cradesc.acronym }}</span>
-            <span class="block truncate text-xs font-medium" style="color: var(--v2-gris-texte)">{{ t()("auth.cradesc.fullName") }}</span>
-          </span>
+        <a [href]="cradesc.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t()('auth.cradesc.visit')" class="ghost mt-4 inline-flex items-center gap-2 self-start lg:hidden">
+          <img [src]="cradesc.emblem" alt="" width="28" height="24" class="h-5 w-auto shrink-0" />
+          <span class="mono" style="color: var(--v2-gris-texte)">{{ cradesc.acronym }}</span>
         </a>
 
         <div class="flex flex-1 items-start justify-center py-7 lg:items-center lg:py-4">

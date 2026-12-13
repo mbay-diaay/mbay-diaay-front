@@ -260,7 +260,7 @@ const UPDATED_AT = "2 décembre 2026";
       }
 
       <footer>
-        Mbay Diaay · porté par le {{ cradesc.acronym }}. Ce texte peut évoluer : la date de mise à jour ci-dessus indique la
+        Mbay Diaay. Ce texte peut évoluer : la date de mise à jour ci-dessus indique la
         dernière version.
       </footer>
     </div>

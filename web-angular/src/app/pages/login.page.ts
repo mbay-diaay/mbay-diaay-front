@@ -45,7 +45,7 @@ type Step = { name: "credentials" } | { name: "code"; challengeId: string; sent:
 /**
  * Connexion (charte graphique V2) : e-mail + mot de passe, puis code à usage unique.
  *
- * Règle absolue : le CRADESC, porteur de la plateforme, est mis en avant (carte « Porté par »
+ * CRADESC : présence discrète (retour du CRADESC), petit emblème et sigle (
  * en tête des partenaires sur grand écran, bandeau dès le haut de l'écran sur mobile).
  * Forêt pour l'identité, crème pour le travail. Le citron reste rare : jamais sur crème ni blanc,
  * il n'apparaît que sur la forêt (signature, puce d'action du bouton principal).
@@ -275,40 +275,11 @@ type Step = { name: "credentials" } | { name: "code"; challengeId: string; sent:
             </div>
 
             <!-- Porteur : CRADESC -->
-            <a
-              [href]="cradesc.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="ghost mt-10 flex max-w-md items-center gap-4 rounded-[20px] p-3 pr-5"
-              style="background: var(--v2-blanc); color: var(--v2-encre)"
-              [attr.aria-label]="t()('auth.cradesc.visit')"
-            >
-              <img
-                [src]="cradesc.emblem"
-                [alt]="t()('auth.cradesc.logoAlt')"
-                width="80"
-                height="70"
-                class="h-16 w-auto shrink-0"
-              />
-              <span class="min-w-0">
-                <span class="mono block" style="color: var(--v2-foret-clair)">{{
-                  t()("auth.cradesc.carriedBy")
-                }}</span>
-                <span
-                  class="block text-[20px] font-extrabold leading-tight tracking-[-0.02em]"
-                  style="color: var(--v2-terre)"
-                  >{{ cradesc.acronym }}</span
-                >
-                <span
-                  class="block text-xs font-semibold leading-snug"
-                  style="color: var(--v2-ardoise)"
-                  >{{ t()("auth.cradesc.fullName") }}</span
-                >
-                <span class="link mt-1.5 inline-flex items-center gap-1 text-[13px]">
-                  {{ cradesc.urlLabel }}
-                  <lucide-angular [img]="icons.external" [size]="13" />
-                </span>
+            <a [href]="cradesc.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t()('auth.cradesc.visit')" class="ghost mt-10 inline-flex items-center gap-2.5 opacity-80 transition-opacity hover:opacity-100">
+              <span class="grid size-9 shrink-0 place-items-center rounded-[10px]" style="background: var(--v2-blanc)">
+                <img [src]="cradesc.emblem" [alt]="t()('auth.cradesc.logoAlt')" width="28" height="24" class="h-5 w-auto" />
               </span>
+              <span class="mono" style="color: var(--v2-blanc)">{{ cradesc.acronym }}</span>
             </a>
           </div>
         </div>
@@ -343,29 +314,9 @@ type Step = { name: "credentials" } | { name: "code"; challengeId: string; sent:
         </header>
 
         <!-- Porteur sur mobile : visible dès l'arrivée -->
-        <a
-          [href]="cradesc.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="ghost mt-5 flex items-center gap-3 rounded-[20px] border p-3 lg:hidden"
-          style="border-color: var(--v2-bord-carte); background: var(--v2-blanc)"
-          [attr.aria-label]="t()('auth.cradesc.visit')"
-        >
-          <img [src]="cradesc.emblem" alt="" width="60" height="52" class="h-11 w-auto shrink-0" />
-          <span class="min-w-0">
-            <span class="mono block" style="color: var(--v2-gris-texte)">{{
-              t()("auth.cradesc.carriedBy")
-            }}</span>
-            <span class="block text-[15px] font-extrabold" style="color: var(--v2-terre)">{{
-              cradesc.acronym
-            }}</span>
-            <span class="block truncate text-xs font-medium" style="color: var(--v2-gris-texte)">{{
-              t()("auth.cradesc.fullName")
-            }}</span>
-            <span class="link mt-0.5 inline-flex items-center gap-1 text-xs"
-              >{{ cradesc.urlLabel }}<lucide-angular [img]="icons.external" [size]="12"
-            /></span>
-          </span>
+        <a [href]="cradesc.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t()('auth.cradesc.visit')" class="ghost mt-4 inline-flex items-center gap-2 self-start lg:hidden">
+          <img [src]="cradesc.emblem" alt="" width="28" height="24" class="h-5 w-auto shrink-0" />
+          <span class="mono" style="color: var(--v2-gris-texte)">{{ cradesc.acronym }}</span>
         </a>
 
         <div class="flex flex-1 items-start justify-center py-8 lg:items-center lg:py-4">

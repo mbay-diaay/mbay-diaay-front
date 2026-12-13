@@ -193,7 +193,9 @@ export function buildPlan(sheets: MappedSheet[], base: Base, opt: PlanOptions): 
         if (v("scoop") && !scoop) reject("SCOOP", `SCOOP inconnue : « ${v("scoop")} »`);
         let type: OrgType | null = null;
         if (v("type")) {
-          type = ORG_TYPES.find((t) => norm(t) === norm(v("type"))) ?? null;
+          // « Groupement » n'est plus un type (retour CRADESC) : ces organisations sont des associations.
+          const asked = norm(v("type")) === norm("Groupement") ? "Association" : v("type");
+          type = ORG_TYPES.find((t) => norm(t) === norm(asked)) ?? null;
           if (!type) warn("Type", `Type « ${v("type")} » non reconnu : organisation à qualifier`);
         }
         if (v("village") && !villages.has(norm(v("village"))))

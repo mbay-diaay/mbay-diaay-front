@@ -626,29 +626,22 @@ function ensureSessionHydrated(): Promise<void> {
           <app-sidebar-nav [session]="currentSession" [path]="path()" [badge]="badgeFn" [collapsed]="rail" />
         }
 
-        <!-- Porteur : CRADESC -->
+        <!-- CRADESC : présence discrète -->
         <div class="mt-auto shrink-0 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style="border-color: var(--v2-foret-trait)">
           <a
             [href]="cradesc.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="cradesc-card flex items-center gap-3 rounded-[16px] p-2"
+            class="cradesc-card flex items-center gap-2 rounded-[12px] px-2 py-1 opacity-75 transition-opacity hover:opacity-100"
             [class.justify-center]="rail"
-            style="background: var(--v2-blanc); color: var(--v2-encre)"
             [attr.aria-label]="t()('auth.cradesc.visit')"
             [attr.title]="rail ? cradesc.acronym : null"
           >
-            <img [src]="cradesc.emblem" alt="" width="48" height="42" class="h-9 w-auto shrink-0" />
+            <span class="grid size-8 shrink-0 place-items-center rounded-[9px]" style="background: var(--v2-blanc)">
+              <img [src]="cradesc.emblem" alt="" width="24" height="21" class="h-[18px] w-auto" />
+            </span>
             @if (!rail) {
-              <span class="min-w-0 leading-tight">
-                <span
-                  class="block text-[10px] font-bold uppercase tracking-[0.08em]"
-                  style="font-family: var(--v2-font-mono); color: var(--v2-foret-clair)"
-                  >{{ t()("auth.cradesc.carriedBy") }}</span
-                >
-                <span class="block text-[15px] font-extrabold" style="color: var(--v2-terre)">{{ cradesc.acronym }}</span>
-                <span class="block truncate text-[11px] font-semibold" style="color: var(--v2-foret-clair)">{{ cradesc.urlLabel }}</span>
-              </span>
+              <span class="text-[11px] font-bold uppercase tracking-[0.1em]" style="font-family: var(--v2-font-mono); color: var(--v2-blanc)">{{ cradesc.acronym }}</span>
             }
           </a>
         </div>

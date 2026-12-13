@@ -1,10 +1,10 @@
 /** Organisations : liste et fiche. Les valeurs de type d'organisation restent des identifiants français. */
 export const organisations = {
-  "organisations.area": "GIE & Organisation",
+  "organisations.area": "GIE & Association",
   "organisations.eyebrow": "Administratif",
-  "organisations.title": "GIE & Organisation",
+  "organisations.title": "GIE et associations de producteurs",
   "organisations.description":
-    "Faîtière USCN → SCOOP → organisation de base → producteurs. Ouvrez une organisation pour voir ses membres, ses parcelles et ses alertes.",
+    "Les groupes de producteurs rattachés à chaque coopérative. Ouvrez-en un pour voir ses membres, ses parcelles et ses alertes.",
   "organisations.uscn": "Faîtière USCN",
   "organisations.exportCsv": "Exporter CSV",
   "organisations.exported": "Export prêt",
@@ -12,7 +12,6 @@ export const organisations = {
   "organisations.toQualify": "à qualifier",
   "organisations.type.GIE": "GIE",
   "organisations.type.Section": "Section",
-  "organisations.type.Groupement": "Groupement",
   "organisations.type.Union": "Union",
   "organisations.type.Individuel": "Individuel",
   "organisations.type.Association": "Association",

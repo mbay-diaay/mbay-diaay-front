@@ -387,7 +387,7 @@ export const TREES = {
 │   ├── Ma coopérative · Coopératives
 │   ├── Personnel · Techniciens
 │   ├── Producteurs · Dossiers producteurs
-│   ├── GIE & Organisation
+│   ├── GIE & Association
 │   ├── Cotisations · Réunions
 │   ├── Documents · Rappels
 │   └── Qualité des données     (alertes, doublons, corrections)

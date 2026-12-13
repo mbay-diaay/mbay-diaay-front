@@ -72,8 +72,6 @@ export const BROUILLONS_A_RELIRE: Partial<Messages> = {
   "auth.password.hide": "Nëbb",
   "auth.snack.close": "Tëj bataaxal bi",
   "auth.help.title": "Soxla nga ndimbal ngir duggu?",
-  "auth.cradesc.carriedBy": "Ci njiitu",
-  "auth.cradesc.fullName": "Centre de Recherche et d'Action sur les Droits Économiques, Sociaux et Culturels",
   "auth.cradesc.logoAlt": "Logo CRADESC",
   "auth.cradesc.visit": "Seet situ CRADESC (palanteer bu bees)",
   "auth.error.invalid_credentials": "Adaras e-mail bi walla baatu jàll bi baaxul.",

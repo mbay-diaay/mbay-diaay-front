@@ -7,7 +7,7 @@ import { buildFixtureData, CAMPAIGN } from "./fixture";
 export type Sex = "F" | "H";
 export type Quality = "validé" | "à vérifier" | "doublon" | "invalide";
 export type OrgType =
-  "Individuel" | "GIE" | "Union" | "Groupement" | "Section" | "Association" | "OP" | "Autre" | "À préciser";
+  "Individuel" | "GIE" | "Union" | "Section" | "Association" | "OP" | "Autre" | "À préciser";
 export type PlotStatus = "relevée" | "validée" | "à reprendre" | "chevauchement";
 
 export interface Scoop {
@@ -270,7 +270,6 @@ export const ORG_TYPES: OrgType[] = [
   "Individuel",
   "GIE",
   "Union",
-  "Groupement",
   "Section",
   "Association",
   "OP",
