@@ -17,6 +17,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
       { key: "mailMeetings", label: "settings.features.mailMeetings", hint: "settings.features.mailMeetings.hint", needsMail: true },
       { key: "mailCoopRequests", label: "settings.features.mailCoopRequests", hint: "settings.features.mailCoopRequests.hint", needsMail: true },
       { key: "mailAlertsDaily", label: "settings.features.mailAlertsDaily", hint: "settings.features.mailAlertsDaily.hint", needsMail: true },
+      { key: "mailRemindersDaily", label: "settings.features.mailRemindersDaily", hint: "settings.features.mailRemindersDaily.hint", needsMail: true },
     ],
   },
   {

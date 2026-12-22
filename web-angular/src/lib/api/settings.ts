@@ -5,6 +5,7 @@ export type FeatureKey =
   | "mailMeetings"
   | "mailCoopRequests"
   | "mailAlertsDaily"
+  | "mailRemindersDaily"
   | "alertsStock"
   | "alertsCredit"
   | "alertsOperation"

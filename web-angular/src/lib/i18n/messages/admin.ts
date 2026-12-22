@@ -239,6 +239,8 @@ export const admin = {
   "settings.features.mailCoopRequests.hint": "E-mail au gestionnaire quand une demande lui est adressée.",
   "settings.features.mailAlertsDaily": "Alertes chaque matin",
   "settings.features.mailAlertsDaily.hint": "Chaque gestionnaire reçoit à partir de 7 h les nouvelles alertes de sa coopérative.",
+  "settings.features.mailRemindersDaily": "Rappels chaque matin",
+  "settings.features.mailRemindersDaily.hint": "Les rappels réglés par chaque coopérative (réunion, décision, dossier, cotisation) partent par e-mail à partir de 7 h.",
   "settings.features.alertsStock": "Stocks bas",
   "settings.features.alertsStock.hint": "Lots arrivés à leur seuil d'alerte.",
   "settings.features.alertsCredit": "Échéances de crédit",
