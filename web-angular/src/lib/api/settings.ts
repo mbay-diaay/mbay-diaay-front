@@ -9,6 +9,7 @@ export type FeatureKey =
   | "alertsStock"
   | "alertsCredit"
   | "alertsOperation"
+  | "alertsWeather"
   | "testAccountsFixedCode"
   | "apiDocs"
   | "selfRegistration"

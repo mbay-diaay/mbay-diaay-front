@@ -40,7 +40,7 @@ export type CreatePriceBody = {
   note?: string;
 };
 
-export type AlertType = "stock" | "credit" | "operation";
+export type AlertType = "stock" | "credit" | "operation" | "weather";
 
 export type AlertDto = {
   key: string;
@@ -53,7 +53,7 @@ export type AlertDto = {
 };
 
 export type AlertsDto = Page<AlertDto> & {
-  counts: { stock: number; credit: number; operation: number; late: number };
+  counts: { stock: number; credit: number; operation: number; weather: number; late: number };
   mailEnabled: boolean;
   dailyMailEnabled: boolean;
 };

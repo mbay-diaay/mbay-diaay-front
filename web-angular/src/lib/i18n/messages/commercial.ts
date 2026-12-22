@@ -120,6 +120,7 @@ export const commercial = {
   "commercial.alerts.stock": "Stocks",
   "commercial.alerts.credit": "Crédits",
   "commercial.alerts.operation": "Cultures",
+  "commercial.alerts.weather": "Météo",
   "commercial.alerts.late": "En retard",
   "commercial.alerts.soon": "À suivre",
   "commercial.alerts.type": "Sujet",

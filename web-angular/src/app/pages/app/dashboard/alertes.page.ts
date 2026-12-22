@@ -13,7 +13,7 @@ import { IconComponent, PaginationComponent, SnackbarService, TONE, UiEmptyCompo
 
 import { PageTabsComponent, type PageTab } from "../../../features/commercial/page-tabs.component";
 
-const TYPES: AlertType[] = ["stock", "credit", "operation"];
+const TYPES: AlertType[] = ["stock", "credit", "operation", "weather"];
 
 /** Alertes en cours : stocks bas, échéances de crédit, opérations culturales à venir. */
 @Component({
@@ -103,7 +103,7 @@ export default class AlertesPage {
 
   protected readonly tabs = computed<PageTab[]>(() => {
     const counts = this.summary()?.counts;
-    const total = counts ? counts.stock + counts.credit + counts.operation : 0;
+    const total = counts ? counts.stock + counts.credit + counts.operation + counts.weather : 0;
     return [
       { value: "all", label: `${this.t()("commercial.alerts.all")} (${nf.format(total)})` },
       ...TYPES.map((type) => ({ value: type, label: `${this.typeLabel(type)} (${nf.format(counts?.[type] ?? 0)})` })),

@@ -221,7 +221,7 @@ type StatusFilter = "all" | "enabled" | "paused";
 /**
  * Rappels (charte V2) : statistiques, recherche et filtres (type, état, coopérative), tableau paginé avec
  * interrupteur actif / en pause, détail en modale, création et modification pas à pas (4 étapes) dans une modale.
- * Mode API : module `reminders` du serveur (l'envoi automatique n'est pas encore actif, `lastSentAt` reste vide).
+ * Mode API : module `reminders` du serveur (l'envoi par e-mail chaque matin renseigne `lastSentAt`, si le super administrateur l'a activé).
  * Mode démonstration : liste gardée en mémoire dans le navigateur.
  */
 @Component({

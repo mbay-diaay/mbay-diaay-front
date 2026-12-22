@@ -247,6 +247,8 @@ export const admin = {
   "settings.features.alertsCredit.hint": "Échéances des 7 prochains jours ou en retard.",
   "settings.features.alertsOperation": "Opérations culturales",
   "settings.features.alertsOperation.hint": "Travaux prévus dans les 7 jours et pas encore faits.",
+  "settings.features.alertsWeather": "Météo à risque",
+  "settings.features.alertsWeather.hint": "Forte pluie, vent ou chaleur prévus dans les 3 jours (service Open-Meteo ; seules des coordonnées arrondies sont envoyées).",
   "settings.features.siteGate": "Rideau « site en construction »",
   "settings.features.siteGate.hint": "Un code d'accès est demandé avant d'entrer sur le site. Prise en compte en moins d'une minute.",
   "settings.features.testCode": "Code fixe des comptes de test",

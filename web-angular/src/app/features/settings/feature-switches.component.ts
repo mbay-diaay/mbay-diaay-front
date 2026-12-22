@@ -26,6 +26,7 @@ const GROUPS: { title: MessageKey; switches: Switch[] }[] = [
       { key: "alertsStock", label: "settings.features.alertsStock", hint: "settings.features.alertsStock.hint" },
       { key: "alertsCredit", label: "settings.features.alertsCredit", hint: "settings.features.alertsCredit.hint" },
       { key: "alertsOperation", label: "settings.features.alertsOperation", hint: "settings.features.alertsOperation.hint" },
+      { key: "alertsWeather", label: "settings.features.alertsWeather", hint: "settings.features.alertsWeather.hint" },
     ],
   },
   {
