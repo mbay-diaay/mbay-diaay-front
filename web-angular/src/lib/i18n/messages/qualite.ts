@@ -440,5 +440,12 @@ export const qualite = {
   "qualite.hub.empty": "Rien à traiter pour le moment.",
   "qualite.hub.emptyFilter": "Aucun élément pour ces critères.",
   "qualite.hub.demandesFailed": "Les demandes du CRADESC n'ont pas pu être lues : leur total est peut-être incomplet.",
+  "qualite.export.title": "Exporter les problèmes de données",
+  "qualite.export.intro": "Un fichier Excel prêt à corriger : fiches incomplètes, CNI à vérifier, incohérences, doublons, fiches sans coopérative et parcelles à corriger. Sans CNI ni téléphone en clair.",
+  "qualite.export.scoop": "Coopérative",
+  "qualite.export.all": "Toutes les coopératives",
+  "qualite.export.button": "Télécharger l'export Excel",
+  "qualite.export.busy": "Préparation du fichier…",
+  "qualite.export.failed": "Le fichier n'a pas pu être préparé. Réessayez dans un instant.",
   "qualite.hub.filterCard": "Filtrer le tableau sur : {label}",
 } as const;

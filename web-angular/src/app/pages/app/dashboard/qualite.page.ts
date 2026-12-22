@@ -5,6 +5,7 @@ import { Router, RouterLink } from "@angular/router";
 import { isApiMode } from "@/lib/api/config";
 import { listCoopRequests, type CoopRequestDto } from "@/lib/api/coop-requests";
 import { fetchAllPages } from "@/lib/api/pagination";
+import { downloadProblemsExport, saveBlobAsFile } from "@/lib/api/reports";
 import {
   dataSourceOf,
   describeSource,
@@ -284,6 +285,40 @@ interface QueueRow {
         }
       </div>
 
+      @if (apiMode && store.can("quality.review")) {
+        <section class="card mt-8 p-6" aria-labelledby="export-title">
+          <h2 id="export-title" class="text-[20px] font-extrabold tracking-[-0.01em]">
+            {{ t()("qualite.export.title") }}
+          </h2>
+          <p class="sub mt-1 max-w-3xl">{{ t()("qualite.export.intro") }}</p>
+          <div class="mt-4 flex flex-wrap items-end justify-between gap-4">
+            @if (exportScoopOptions().length > 2) {
+              <div>
+                <p class="lbl mb-1">{{ t()("qualite.export.scoop") }}</p>
+                <ui-select
+                  class="min-w-[260px]"
+                  variant="compact"
+                  leadingIcon="apartment"
+                  [label]="t()('qualite.export.scoop')"
+                  [options]="exportScoopOptions()"
+                  [value]="exportScoop()"
+                  (valueChange)="exportScoop.set($event)"
+                />
+              </div>
+            } @else {
+              <span></span>
+            }
+            <button type="button" class="btn" [disabled]="exporting()" (click)="exportProblems()">
+              <ui-icon name="download" [size]="18" />
+              {{ exporting() ? t()("qualite.export.busy") : t()("qualite.export.button") }}
+            </button>
+          </div>
+          @if (exportFailed()) {
+            <p class="sub mt-3" role="alert">{{ t()("qualite.export.failed") }}</p>
+          }
+        </section>
+      }
+
       @if (apiMode && sections().length) {
         <h2 class="mt-10 text-[22px] font-extrabold tracking-[-0.01em]">
           {{ t()("qualite.hub.table.title") }}
@@ -461,6 +496,40 @@ export default class QualitePage {
   protected readonly typeFilter = signal<QueueType | "">("");
   protected readonly scoopFilter = signal("");
   protected readonly sourceFilter = signal("");
+
+  protected readonly exportScoop = signal("");
+  protected readonly exporting = signal(false);
+  protected readonly exportFailed = signal(false);
+
+  /** Coopératives du périmètre de la session (le serveur refuse toute autre). */
+  protected readonly exportScoopOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.t()("qualite.export.all") },
+    ...[...this.store.state().scoops]
+      .sort((first, second) => first.name.localeCompare(second.name, "fr"))
+      .map((scoop) => ({ value: scoop.id, label: scoop.name })),
+  ]);
+
+  protected async exportProblems(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.exportFailed.set(false);
+    try {
+      const scoopId = this.exportScoop();
+      const blob = await downloadProblemsExport(scoopId);
+      const name = scoopId ? this.scoopName(scoopId) : "toutes-les-cooperatives";
+      const slug = name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .toLowerCase();
+      saveBlobAsFile(blob, `problemes-${slug}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch {
+      this.exportFailed.set(true);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
 
   constructor() {
     effect(() => {

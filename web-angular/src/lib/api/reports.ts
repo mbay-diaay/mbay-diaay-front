@@ -79,3 +79,8 @@ export function saveBlobAsFile(blob: Blob, fileName: string): void {
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+/** Export Excel des problèmes de données (une coopérative, ou toutes celles du périmètre). Le téléchargement est audité. */
+export function downloadProblemsExport(scoopId = "") {
+  return apiFetchBlob(`/quality/problems/export${scoopId ? `?scoopId=${encodeURIComponent(scoopId)}` : ""}`);
+}
