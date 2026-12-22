@@ -578,7 +578,7 @@ let state: State = {
   operations: FIELD_OPERATIONS,
   plans: PLANS,
   reports: [],
-  contributionRules: CONTRIBUTION_RULES,
+  contributionRules: isApiMode() ? [] : CONTRIBUTION_RULES,
   payments: isApiMode() ? [] : CONTRIBUTION_PAYMENTS,
   paymentLinks: [],
   meetings: isApiMode() ? [] : MEETINGS,
@@ -4043,6 +4043,24 @@ export const actions = {
 
   // ============ Réunions et procès-verbaux (plan 4.6, M1-4) ============
 
+  /** Mode API : remplace règles et paiements de cotisation par ceux du serveur. */
+  replaceContributionsFromApi(rules: ContributionRule[], payments: ContributionPayment[]) {
+    set({ contributionRules: rules, payments });
+  },
+  /** Mode API : range une règle renvoyée par le serveur. */
+  mergeContributionRuleFromApi(rule: ContributionRule) {
+    set((s) => ({
+      contributionRules: [...s.contributionRules.filter((r) => r.scoopId !== rule.scoopId), rule],
+    }));
+  },
+  /** Mode API : range des paiements renvoyés par le serveur (création, annulation et contre-écriture). */
+  mergeContributionPaymentsFromApi(items: ContributionPayment[]) {
+    set((s) => {
+      const byId = new Map(s.payments.map((p) => [p.id, p]));
+      for (const item of items) byId.set(item.id, item);
+      return { payments: [...byId.values()] };
+    });
+  },
   /** Mode API : remplace les réunions locales par celles du serveur. */
   replaceMeetingsFromApi(items: Meeting[]) {
     set({ meetings: items });

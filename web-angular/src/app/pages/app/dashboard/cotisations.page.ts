@@ -2,6 +2,7 @@ import { UiEmptyStateComponent } from "@shared/ui/empty-state.component";
 import { Component, computed, inject, signal } from "@angular/core";
 
 import { isApiMode } from "@/lib/api/config";
+import { contributionActions, loadContributionsIntoStore } from "@/lib/api/contributions";
 import { addMemberViaApi } from "@/lib/api/members";
 import { memberDues, scoopTotals, type DueState, type MemberDues } from "@/lib/contributions";
 import { activeMembers } from "@/lib/membership";
@@ -1234,6 +1235,11 @@ export default class CotisationsPage {
 
   protected readonly canManage = computed(() => this.store.can("contribution.manage"));
 
+  constructor() {
+    // Mode API : règles et paiements viennent du serveur (aucun effet en démonstration).
+    void loadContributionsIntoStore();
+  }
+
   /** Membres actifs du périmètre, avec leur situation de cotisation. */
   protected readonly rows = computed<Row[]>(() => {
     const s = this.store.state();
@@ -1756,7 +1762,7 @@ export default class CotisationsPage {
     );
   }
 
-  protected submitPay(): void {
+  protected async submitPay(): Promise<void> {
     const r = this.payFor();
     if (!r) return;
     const amount = Number(this.payAmount());
@@ -1766,7 +1772,7 @@ export default class CotisationsPage {
     }
     const period = this.payPeriod() === OTHER ? this.payOther().trim() : this.payPeriod();
     const day = this.payDate();
-    const res = actions.recordPayment({
+    const res = await contributionActions.record({
       memberId: r.member.id,
       amount,
       period,
@@ -1926,9 +1932,9 @@ ${rc.p.voided ? `<div class="void">${esc(t("cotisations.receipt.voided", { date:
     this.voidId.set(id);
   }
 
-  protected submitVoid(id: string): void {
+  protected async submitVoid(id: string): Promise<void> {
     const pay = this.voidPay();
-    const res = actions.voidPayment(id, this.voidReason());
+    const res = await contributionActions.void(id, this.voidReason());
     if (!res.ok) {
       this.snackbar.error(this.locale.tNow(res.error as MessageKey));
       return;
@@ -1978,7 +1984,7 @@ ${rc.p.voided ? `<div class="void">${esc(t("cotisations.receipt.voided", { date:
     this.ruleFor.set(scoopId);
   }
 
-  protected submitRule(scoopId: string): void {
+  protected async submitRule(scoopId: string): Promise<void> {
     const t = this.t();
     const amount = Number(this.rAmount());
     const day = Number(this.rDay());
@@ -1990,7 +1996,7 @@ ${rc.p.voided ? `<div class="void">${esc(t("cotisations.receipt.voided", { date:
     if (!/^\d{4}$/.test(this.rYear().trim())) err.year = t("cotisations.ruleDialog.invalidYear");
     this.rErr.set(err);
     if (Object.keys(err).length) return;
-    const res = actions.setContributionRule(scoopId, {
+    const res = await contributionActions.setRule(scoopId, {
       amount,
       periodicity: this.rPeriodicity(),
       dueDate:
