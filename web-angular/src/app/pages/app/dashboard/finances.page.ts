@@ -10,8 +10,10 @@ import {
   type FinanceEntryDto,
   type FinanceFilters,
   type FinanceKind,
+  downloadFinanceTemplate,
   type FinanceSummaryDto,
 } from "@/lib/api/finance";
+import { saveBlobAsFile } from "@/lib/api/reports";
 import type { PageMeta } from "@/lib/api/pagination";
 import { fmtDate, nf } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
@@ -85,6 +87,12 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
   template: `
     <app-shell perm="finance.read" [area]="t()('nav.item.finances')">
       <ui-page-header [title]="t()('nav.item.finances')" [description]="t()('finance.description')">
+        @if (apiMode) {
+          <button actions type="button" class="btn btn-ghost" [title]="t()('finance.template.hint')" (click)="downloadTemplate()">
+            <ui-icon name="download" [size]="18" />
+            <span>{{ t()("finance.template.button") }}</span>
+          </button>
+        }
         @if (store.can("finance.write")) {
           <button actions type="button" class="btn btn-primary" (click)="openCreate()">
             <span>{{ t()("finance.new") }}</span>
@@ -289,6 +297,14 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
 export default class FinancesPage {
   protected readonly store = inject(StoreService);
   private readonly snackbar = inject(SnackbarService);
+
+  protected async downloadTemplate(): Promise<void> {
+    try {
+      saveBlobAsFile(await downloadFinanceTemplate(), "modele-suivi-financier.xlsx");
+    } catch {
+      this.snackbar.error(this.t()("finance.template.failed"));
+    }
+  }
   protected readonly t = inject(LocaleService).t;
   protected readonly apiMode = isApiMode();
   protected readonly nf = nf;

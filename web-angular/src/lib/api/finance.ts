@@ -1,4 +1,4 @@
-import { apiFetch } from "./client";
+import { apiFetch, apiFetchBlob } from "./client";
 import { withPage, type Page, type PageQuery } from "./pagination";
 
 export type FinanceKind = "recette" | "dépense";
@@ -180,4 +180,9 @@ export type OperatingAccountDto = {
 
 export function getOperatingAccount(filters: { scoopId?: string; year: number }): Promise<OperatingAccountDto> {
   return apiFetch<OperatingAccountDto>(plainPath("/finance/operating-account", { scoopId: filters.scoopId, year: String(filters.year) }));
+}
+
+/** Modèle Excel de suivi financier à remettre aux coopératives. */
+export function downloadFinanceTemplate() {
+  return apiFetchBlob("/finance/template");
 }

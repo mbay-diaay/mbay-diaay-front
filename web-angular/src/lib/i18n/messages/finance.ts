@@ -1,6 +1,9 @@
 /** Finances de la coopérative : recettes, dépenses, solde et synthèse. */
 export const finance = {
   "finance.description": "Les recettes et les dépenses propres de la coopérative : cotisations, subventions, salaires, fonctionnement et autres charges.",
+  "finance.template.button": "Télécharger le modèle Excel",
+  "finance.template.hint": "Un fichier à remettre à chaque coopérative : mêmes colonnes et mêmes catégories pour tous.",
+  "finance.template.failed": "Le modèle n'a pas pu être téléchargé. Réessayez dans un instant.",
   "finance.new": "Nouvelle écriture",
   "finance.tab.label": "Affichage des finances",
   "finance.tab.entries": "Écritures",
