@@ -22,6 +22,7 @@ import {
 } from "@shared/ui";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
+type PickName = "skipSimilar" | "includeCancelled" | "skipTracked";
 
 /** Import du modèle financier rempli : choisir le fichier, vérifier l'aperçu, puis enregistrer. */
 @Component({
@@ -91,10 +92,10 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
           <p class="font-bold">
             {{ t()("finance.import.totals", { income: nf.format(data.counts.incomeFcfa), expense: nf.format(data.counts.expenseFcfa) }) }}
           </p>
-          @if (data.trackedCount) {
+          @for (choice of choices(); track choice.name) {
             <label class="note flex items-start gap-3" [style.background]="tone.attente.bg" [style.color]="tone.attente.fg">
-              <input type="checkbox" class="mt-1" [checked]="skipTracked()" [disabled]="busy()" (change)="changeSkip($any($event.target).checked)" />
-              <span>{{ t()("finance.import.skipTracked", { count: data.trackedCount }) }}</span>
+              <input type="checkbox" class="mt-1" [checked]="picks()[choice.name]" [disabled]="busy()" (change)="changePick(choice.name, $any($event.target).checked)" />
+              <span>{{ choice.label }}</span>
             </label>
           }
           <div class="overflow-x-auto">
@@ -170,7 +171,7 @@ export class FinanceImportDialogComponent {
   });
   protected readonly scoopLabel = computed(() => this.scoops().find((option) => option.value === this.scoopId())?.label ?? "");
   protected readonly file = signal<File | null>(null);
-  protected readonly skipTracked = signal(false);
+  protected readonly picks = signal({ skipSimilar: false, includeCancelled: false, skipTracked: false });
   protected readonly preview = signal<FinanceImportPreview | null>(null);
   protected readonly failure = signal("");
   protected readonly checking = signal(false);
@@ -178,6 +179,17 @@ export class FinanceImportDialogComponent {
   protected readonly busy = computed(() => this.checking() || this.saving());
   protected readonly newCount = computed(() => this.preview()?.counts.new ?? 0);
   protected readonly canImport = computed(() => !this.busy() && this.newCount() > 0);
+  /** Cases à cocher utiles pour ce fichier seulement. */
+  protected readonly choices = computed(() => {
+    const data = this.preview();
+    if (!data) return [];
+    const all: { name: PickName; count: number }[] = [
+      { name: "skipSimilar", count: data.similarCount },
+      { name: "includeCancelled", count: data.cancelledCount },
+      { name: "skipTracked", count: data.trackedCount },
+    ];
+    return all.filter(({ count }) => count > 0).map(({ name, count }) => ({ name, label: this.t()(`finance.import.${name}`, { count }) }));
+  });
   protected readonly badges = computed(() => {
     const counts = this.preview()?.counts;
     if (!counts) return [];
@@ -185,6 +197,7 @@ export class FinanceImportDialogComponent {
       ["new", counts.new],
       ["error", counts.errors],
       ["known", counts.known],
+      ["cancelled", counts.cancelled],
       ["skipped", counts.skipped],
     ];
     return byStatus.filter(([, count]) => count > 0).map(([status, count]) => ({ status, count, label: this.statusLabel(status), ...this.look(status) }));
@@ -197,7 +210,7 @@ export class FinanceImportDialogComponent {
   }
 
   protected look(status: FinanceImportStatus) {
-    return { new: TONE.succes, error: TONE.erreur, known: TONE.info, skipped: TONE.attente }[status];
+    return { new: TONE.succes, error: TONE.erreur, known: TONE.info, cancelled: TONE.attente, skipped: TONE.attente }[status];
   }
 
   protected sign(kind?: FinanceKind): string {
@@ -218,22 +231,29 @@ export class FinanceImportDialogComponent {
   }
 
   private choose(file: File) {
+    this.resetPicks();
     this.file.set(file);
     void this.check();
   }
 
   protected changeScoop(scoopId: string) {
     this.chosenScoop.set(scoopId);
+    this.resetPicks();
     void this.check();
   }
 
-  protected changeSkip(skip: boolean) {
-    this.skipTracked.set(skip);
+  protected changePick(name: PickName, checked: boolean) {
+    this.picks.update((picks) => ({ ...picks, [name]: checked }));
     void this.check();
+  }
+
+  /** Autre fichier ou autre coopérative : les choix précédents ne s'appliquent plus. */
+  private resetPicks() {
+    this.picks.set({ skipSimilar: false, includeCancelled: false, skipTracked: false });
   }
 
   private options() {
-    return { scoopId: this.scoopId(), skipTracked: this.skipTracked() };
+    return { scoopId: this.scoopId(), ...this.picks() };
   }
 
   private async check() {

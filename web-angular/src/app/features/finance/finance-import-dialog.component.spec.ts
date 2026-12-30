@@ -10,7 +10,7 @@ const COOPERATIVES = [
   { value: "s1", label: "Coopérative A" },
   { value: "s2", label: "Coopérative B" },
 ];
-const counts = { total: 3, new: 1, known: 1, skipped: 0, errors: 1, incomeFcfa: 75000, expenseFcfa: 0 };
+const counts = { total: 3, new: 1, known: 1, cancelled: 0, skipped: 0, errors: 1, incomeFcfa: 75000, expenseFcfa: 0 };
 const preview = {
   scoopId: "s1",
   cooperativeInFile: "Coopérative B",
@@ -18,6 +18,8 @@ const preview = {
   year: 2025,
   counts,
   trackedCount: 0,
+  similarCount: 0,
+  cancelledCount: 0,
   items: [
     { row: 9, status: "error", errors: ["La date manque."], warnings: [] },
     { row: 7, status: "new", kind: "recette", label: "Cotisation", amountFcfa: 75000, entryDate: "2025-01-13", errors: [], warnings: [] },
@@ -79,6 +81,19 @@ describe("Import du modèle financier rempli", () => {
     await settle();
     expect(fetchMock.mock.calls[1][0]).toBe("http://api.test/v1/finance/import");
     expect(imported).toHaveBeenCalledTimes(1);
+  });
+
+  it("propose d'écarter une ligne qui ressemble et de reprendre une ligne annulée", async () => {
+    open([COOPERATIVES[0]]);
+    fetchMock.mockImplementation(() => Promise.resolve(json({ ...preview, similarCount: 1, cancelledCount: 1 })));
+    await drop();
+    const boxes = () => [...page().querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    expect(boxes()).toHaveLength(2);
+    const sent = (index: number, name: string) => (fetchMock.mock.calls[index][1].body as FormData).get(name);
+    expect([sent(0, "skipSimilar"), sent(0, "includeCancelled")]).toEqual(["false", "false"]);
+    boxes()[0].click();
+    await settle();
+    expect([sent(1, "skipSimilar"), sent(1, "includeCancelled")]).toEqual(["true", "false"]);
   });
 
   it("plusieurs coopératives : aucune n'est choisie d'office", async () => {

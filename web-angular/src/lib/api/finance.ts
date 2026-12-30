@@ -192,10 +192,10 @@ export function downloadFinanceTemplate() {
   return apiFetchBlob("/finance/template");
 }
 
-/** `new` : à enregistrer ; `known` : déjà enregistrée ; `skipped` : écartée à la demande ; `error` : à corriger. */
-export type FinanceImportStatus = "new" | "known" | "skipped" | "error";
+/** `new` : à enregistrer ; `known` : déjà enregistrée ; `cancelled` : annulée sur la plateforme ; `skipped` : écartée à la demande ; `error` : à corriger. */
+export type FinanceImportStatus = "new" | "known" | "cancelled" | "skipped" | "error";
 
-export type FinanceImportCounts = { total: number; new: number; known: number; skipped: number; errors: number; incomeFcfa: number; expenseFcfa: number };
+export type FinanceImportCounts = { total: number; new: number; known: number; cancelled: number; skipped: number; errors: number; incomeFcfa: number; expenseFcfa: number };
 
 export type FinanceImportLine = {
   /** Numéro de la ligne dans le fichier Excel. */
@@ -218,15 +218,21 @@ export type FinanceImportPreview = {
   counts: FinanceImportCounts;
   /** Lignes peut-être déjà comptées par les stocks et les crédits. */
   trackedCount: number;
+  /** Lignes qui ressemblent à une écriture enregistrée, sans lui être identiques. */
+  similarCount: number;
+  /** Lignes identiques à une écriture annulée. */
+  cancelledCount: number;
   items: FinanceImportLine[];
 };
 
-export type FinanceImportOptions = { scoopId: string; skipTracked: boolean };
+export type FinanceImportOptions = { scoopId: string; skipTracked: boolean; skipSimilar: boolean; includeCancelled: boolean };
 
 function importForm(file: File, options: FinanceImportOptions): FormData {
   const form = new FormData();
   form.append("scoopId", options.scoopId);
   form.append("skipTracked", String(options.skipTracked));
+  form.append("skipSimilar", String(options.skipSimilar));
+  form.append("includeCancelled", String(options.includeCancelled));
   form.append("file", file, file.name);
   return form;
 }
