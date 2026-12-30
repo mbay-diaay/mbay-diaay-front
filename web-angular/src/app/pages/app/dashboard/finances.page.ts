@@ -12,6 +12,7 @@ import {
   type FinanceKind,
   downloadFinanceTemplate,
   type FinanceSummaryDto,
+  updateFinanceEntry,
 } from "@/lib/api/finance";
 import { saveBlobAsFile } from "@/lib/api/reports";
 import type { PageMeta } from "@/lib/api/pagination";
@@ -175,7 +176,13 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
                       @if (row.cancelledAt) {
                         <span class="badge" [style.background]="tone.erreur.bg" [style.color]="tone.erreur.fg" [title]="row.cancelReason ?? ''">{{ t()("finance.cancelled") }}</span>
                       } @else if (owners.canManage("finance.write", row.scoopId)) {
-                        <button type="button" class="btn btn-ghost" (click)="openCancel(row)">{{ t()("finance.cancel") }}</button>
+                        <div class="flex justify-end gap-2">
+                          <button type="button" class="btn btn-ghost" (click)="openCancel(row)">{{ t()("finance.cancel") }}</button>
+                          <button type="button" class="btn btn-ghost" (click)="openEdit(row)">
+                            <ui-icon name="edit" [size]="16" />
+                            <span>{{ t()("finance.edit") }}</span>
+                          </button>
+                        </div>
                       }
                     </td>
                   </tr>
@@ -245,9 +252,9 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
     }
 
     @if (createOpen()) {
-      <ui-modal [open]="true" [title]="t()('finance.form.title')" [description]="t()('finance.form.hint')" icon="account_balance" tone="brand" (closed)="createOpen.set(false)">
+      <ui-modal [open]="true" [title]="t()(editTarget() ? 'finance.edit.title' : 'finance.form.title')" [description]="t()(editTarget() ? 'finance.edit.hint' : 'finance.form.hint')" icon="account_balance" tone="brand" (closed)="createOpen.set(false)">
         <div class="grid gap-4">
-          @if (scoopChoices().length > 1) {
+          @if (!editTarget() && scoopChoices().length > 1) {
             <div>
               <p class="lbl mb-2">{{ t()("finance.form.scoop") }}</p>
               <ui-select [label]="t()('finance.form.scoop')" [options]="scoopChoices()" [value]="formScoop()" (valueChange)="formScoop.set($event)" />
@@ -286,8 +293,8 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
         </div>
         <div modal-footer class="flex justify-end gap-3">
           <button type="button" class="btn btn-ghost" (click)="createOpen.set(false)">{{ t()("common.cancel") }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="submitCreate()">
-            <span>{{ t()("finance.form.save") }}</span>
+          <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="submitForm()">
+            <span>{{ t()(editTarget() ? "finance.edit.save" : "finance.form.save") }}</span>
             <span class="btn-chip" aria-hidden="true"><ui-icon name="arrow_forward" [size]="16" /></span>
           </button>
         </div>
@@ -372,6 +379,8 @@ export default class FinancesPage {
 
   protected readonly importOpen = signal(false);
   protected readonly createOpen = signal(false);
+  /** Écriture en cours de modification ; `null` : le formulaire en crée une nouvelle. */
+  protected readonly editTarget = signal<FinanceEntryDto | null>(null);
   protected readonly formScoop = signal("");
   protected readonly formKind = signal<FinanceKind>("dépense");
   protected readonly formCategory = signal("fonctionnement");
@@ -485,6 +494,7 @@ export default class FinancesPage {
   }
 
   protected openCreate() {
+    this.editTarget.set(null);
     this.formScoop.set(this.scoopFilter() || this.scoopChoices()[0]?.value || "");
     this.changeKind("dépense");
     this.formLabel.set("");
@@ -498,25 +508,50 @@ export default class FinancesPage {
     this.createOpen.set(true);
   }
 
-  protected async submitCreate() {
+  protected openEdit(row: FinanceEntryDto) {
+    const categories = row.kind === "recette" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    // « autre » demande une précision : une valeur en toutes lettres la remplit, et « autre » tout court reste « autre ».
+    const isListed = (codes: string[], value: string) => value !== OTHER && codes.includes(value);
+    this.editTarget.set(row);
+    this.formScoop.set(row.scoopId);
+    this.formKind.set(row.kind);
+    this.formCategory.set(isListed(categories, row.category) ? row.category : OTHER);
+    this.formOtherCategory.set(isListed(categories, row.category) ? "" : row.category);
+    this.formLabel.set(row.label);
+    this.formAmount.set(String(row.amountFcfa));
+    this.formDate.set(row.entryDate);
+    this.formMethod.set(!row.paymentMethod || isListed(PAYMENT_METHODS, row.paymentMethod) ? row.paymentMethod : OTHER);
+    this.formOtherMethod.set(isListed(PAYMENT_METHODS, row.paymentMethod) ? "" : row.paymentMethod);
+    this.formCounterparty.set(row.counterparty);
+    this.formReference.set(row.reference);
+    this.formNote.set(row.note);
+    this.createOpen.set(true);
+  }
+
+  protected async submitForm() {
     if (!this.canSave()) return;
     this.saving.set(true);
     try {
-      await createFinanceEntry({
-        scoopId: this.formScoop(),
+      const target = this.editTarget();
+      const fields = {
         kind: this.formKind(),
         category: this.formCategory() === OTHER ? this.formOtherCategory().trim() : this.formCategory(),
         label: this.formLabel().trim(),
         amountFcfa: Math.round(Number(this.formAmount())),
         entryDate: this.formDate(),
         paymentMethod: this.formMethod() === OTHER ? this.formOtherMethod().trim() : this.formMethod(),
-        counterparty: this.formCounterparty().trim() || undefined,
-        reference: this.formReference().trim() || undefined,
-        note: this.formNote().trim() || undefined,
-      });
+        counterparty: this.formCounterparty().trim(),
+        reference: this.formReference().trim(),
+        note: this.formNote().trim(),
+      };
+      if (target) await updateFinanceEntry(target.id, fields);
+      else await createFinanceEntry({ scoopId: this.formScoop(), ...fields });
       this.createOpen.set(false);
       this.reloadTick.update((tick) => tick + 1);
-      this.snackbar.success(this.t()("finance.saved"));
+      this.snackbar.success(this.t()(target ? "finance.edit.done" : "finance.saved"));
+    } catch (error) {
+      if (!this.editTarget()) throw error;
+      this.snackbar.error(this.t()("finance.edit.failed"));
     } finally {
       this.saving.set(false);
     }

@@ -72,6 +72,11 @@ export function createFinanceEntry(body: CreateFinanceEntryBody): Promise<Financ
   return apiFetch<FinanceEntryDto>("/finance/entries", { method: "POST", body });
 }
 
+/** Corrige une écriture non annulée ; sa coopérative ne change jamais. */
+export function updateFinanceEntry(entryId: string, body: Omit<CreateFinanceEntryBody, "scoopId" | "campaign">): Promise<FinanceEntryDto> {
+  return apiFetch<FinanceEntryDto>(`/finance/entries/${encodeURIComponent(entryId)}`, { method: "PATCH", body });
+}
+
 export function cancelFinanceEntry(entryId: string, reason: string): Promise<FinanceEntryDto> {
   return apiFetch<FinanceEntryDto>(`/finance/entries/${encodeURIComponent(entryId)}/cancel`, { method: "POST", body: { reason } });
 }
