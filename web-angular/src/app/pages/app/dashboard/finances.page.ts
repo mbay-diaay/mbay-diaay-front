@@ -40,6 +40,7 @@ import {
 } from "@shared/ui";
 
 import { injectOwners } from "../../../features/agronomy/owners";
+import { FinanceImportDialogComponent } from "../../../features/finance/finance-import-dialog.component";
 import { PageTabsComponent, type PageTab } from "../../../features/commercial/page-tabs.component";
 
 const INCOME_CATEGORIES = ["cotisations", "subventions", "prestations", "location", "dons", "autre"];
@@ -70,6 +71,7 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
   selector: "app-finances-page",
   imports: [
     AppShellComponent,
+    FinanceImportDialogComponent,
     PageTabsComponent,
     RouterLink,
     UiPageHeaderComponent,
@@ -91,6 +93,12 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
           <button actions type="button" class="btn btn-ghost" [title]="t()('finance.template.hint')" (click)="downloadTemplate()">
             <ui-icon name="download" [size]="18" />
             <span>{{ t()("finance.template.button") }}</span>
+          </button>
+        }
+        @if (apiMode && store.can("finance.write")) {
+          <button actions type="button" class="btn btn-ghost" (click)="importOpen.set(true)">
+            <ui-icon name="upload_file" [size]="18" />
+            <span>{{ t()("finance.import.button") }}</span>
           </button>
         }
         @if (store.can("finance.write")) {
@@ -232,6 +240,10 @@ const fcfa = (value: number) => `${nf.format(value)} FCFA`;
       }
     </app-shell>
 
+    @if (importOpen()) {
+      <app-finance-import-dialog [scoops]="scoopChoices()" [initialScoop]="scoopFilter()" (closed)="importOpen.set(false)" (imported)="afterImport()" />
+    }
+
     @if (createOpen()) {
       <ui-modal [open]="true" [title]="t()('finance.form.title')" [description]="t()('finance.form.hint')" icon="account_balance" tone="brand" (closed)="createOpen.set(false)">
         <div class="grid gap-4">
@@ -358,6 +370,7 @@ export default class FinancesPage {
     return [{ value: "", label: this.t()("finance.filter.allCategories") }, ...income, ...expense];
   });
 
+  protected readonly importOpen = signal(false);
   protected readonly createOpen = signal(false);
   protected readonly formScoop = signal("");
   protected readonly formKind = signal<FinanceKind>("dépense");
@@ -463,6 +476,12 @@ export default class FinancesPage {
     this.formKind.set(value as FinanceKind);
     this.formCategory.set(value === "recette" ? "cotisations" : "fonctionnement");
     this.formOtherCategory.set("");
+  }
+
+  protected afterImport() {
+    this.importOpen.set(false);
+    this.page.set(1);
+    this.reloadTick.update((tick) => tick + 1);
   }
 
   protected openCreate() {

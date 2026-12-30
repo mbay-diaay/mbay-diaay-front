@@ -186,3 +186,52 @@ export function getOperatingAccount(filters: { scoopId?: string; year: number })
 export function downloadFinanceTemplate() {
   return apiFetchBlob("/finance/template");
 }
+
+/** `new` : à enregistrer ; `known` : déjà enregistrée ; `skipped` : écartée à la demande ; `error` : à corriger. */
+export type FinanceImportStatus = "new" | "known" | "skipped" | "error";
+
+export type FinanceImportCounts = { total: number; new: number; known: number; skipped: number; errors: number; incomeFcfa: number; expenseFcfa: number };
+
+export type FinanceImportLine = {
+  /** Numéro de la ligne dans le fichier Excel. */
+  row: number;
+  status: FinanceImportStatus;
+  kind?: FinanceKind;
+  category?: string;
+  label?: string;
+  amountFcfa?: number;
+  entryDate?: string;
+  errors: string[];
+  warnings: string[];
+};
+
+export type FinanceImportPreview = {
+  scoopId: string;
+  cooperativeInFile: string;
+  cooperativeMatches: boolean;
+  year: number | null;
+  counts: FinanceImportCounts;
+  /** Lignes peut-être déjà comptées par les stocks et les crédits. */
+  trackedCount: number;
+  items: FinanceImportLine[];
+};
+
+export type FinanceImportOptions = { scoopId: string; skipTracked: boolean };
+
+function importForm(file: File, options: FinanceImportOptions): FormData {
+  const form = new FormData();
+  form.append("scoopId", options.scoopId);
+  form.append("skipTracked", String(options.skipTracked));
+  form.append("file", file, file.name);
+  return form;
+}
+
+/** Vérifie un modèle rempli : rien n'est enregistré. */
+export function previewFinanceImport(file: File, options: FinanceImportOptions): Promise<FinanceImportPreview> {
+  return apiFetch<FinanceImportPreview>("/finance/import/preview", { method: "POST", body: importForm(file, options) });
+}
+
+/** Enregistre les lignes valides et nouvelles du modèle rempli. */
+export function importFinanceFile(file: File, options: FinanceImportOptions): Promise<{ scoopId: string; counts: FinanceImportCounts }> {
+  return apiFetch("/finance/import", { method: "POST", body: importForm(file, options) });
+}
